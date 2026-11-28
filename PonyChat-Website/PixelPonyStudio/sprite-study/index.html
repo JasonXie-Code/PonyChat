@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="四匹使用 41×52 原生像素绘制的原创小马，可以对照站姿和走路。">
+  <meta name="theme-color" content="#eceee5">
+  <title>四匹像素小马 · 41×52</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="sprites.js" defer></script>
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="heading">
+      <div>
+        <p class="eyebrow">像素小马 · 比例对照</p>
+        <h1>四匹像素小马</h1>
+        <p class="description">窄身、立颈、错开的四蹄。切换站姿和走路，对照同一套比例。</p>
+      </div>
+      <div class="dimensions" aria-label="原生图幅 41 乘 52 像素">
+        <span>原生图幅</span>
+        <strong>41×52 px</strong>
+      </div>
+    </header>
+    <div class="controls">
+      <fieldset class="options">
+        <legend>动作</legend>
+        <label><input type="radio" name="pose" value="stand" checked><span>站姿</span></label>
+        <label><input type="radio" name="pose" value="walk"><span>走路</span></label>
+      </fieldset>
+      <fieldset class="options">
+        <legend>倍率</legend>
+        <label><input type="radio" name="zoom" value="1"><span>1×</span></label>
+        <label><input type="radio" name="zoom" value="2"><span>2×</span></label>
+        <label><input type="radio" name="zoom" value="3" checked><span>3×</span></label>
+      </fieldset>
+      <button class="flip" id="flip" type="button" aria-pressed="false">转向</button>
+    </div>
+    <section class="gallery" id="gallery" aria-label="四匹原创小马"></section>
+    <noscript><p>请启用 JavaScript 查看角色和走路动画。</p></noscript>
+  </main>
+</body>
+</html>

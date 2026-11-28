@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四匹小马 · 像素站姿</title>
+<style>
+:root {color-scheme:light; font-family:Geist,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#2c3237; background:#f6f5ef}
+* {box-sizing:border-box}
+body {margin:0}
+main {--w:164px; --h:208px; max-width:1180px; margin:0 auto; padding:clamp(14px,4vw,48px)}
+main:has(#native:checked) {--w:41px; --h:52px}
+main:has(#double:checked) {--w:82px; --h:104px}
+main:has(#six:checked) {--w:246px; --h:312px}
+h1 {font-size:clamp(2rem,5vw,3.3rem); line-height:1.12; margin:0; letter-spacing:-.04em}
+.intro {margin:8px 0 20px; color:#56645d; line-height:1.55}
+nav {display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; padding-block:12px; border-block:1px solid #ced1c6}
+fieldset {display:flex; align-items:center; gap:4px; border:0; margin:0; padding:0}
+legend {float:left; margin-right:9px; padding:0; font-size:.875rem}
+label {position:relative; cursor:pointer}
+label input {position:absolute; opacity:0; width:1px; height:1px}
+label span,.download {display:inline-grid; place-items:center; padding:6px 9px; min-height:34px; border-radius:5px; border:1px solid #c6ccc1; background:#fff; font-size:.875rem; color:inherit; text-decoration:none}
+input:checked + span {background:#374c43; color:#fff; border-color:#374c43}
+a:focus-visible,input:focus-visible + span {outline:2px solid #bc684e; outline-offset:2px}
+.gallery {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, max(180px, calc(var(--w) + 20px))),1fr)); gap:12px; margin-top:15px}
+article {border:1px solid #d5d7ca; border-radius:10px; background:white; overflow:hidden}
+.stage {position:relative; isolation:isolate; display:grid; place-items:center; min-height:max(249px,calc(var(--h) + 34px))}
+.stage::before {content:""; position:absolute; top:calc(50% + var(--h) / 2 - var(--h) * .03); width:calc(var(--w) * .77); height:calc(var(--h) * .065); border-radius:50%; background:#dfdfda; z-index:-1}
+img {display:block; width:var(--w); height:var(--h); image-rendering:pixelated}
+.caption {padding:12px 14px 14px; border-top:1px solid #e1e1d9}
+h2 {margin:0 0 5px; font-size:1.15rem}
+.caption p {margin:0; color:#58635e; font-size:.9rem}
+</style>
+</head>
+<body><main>
+<h1>四匹像素小马</h1>
+<p class="intro">41×52 原生像素 · 站姿对照</p>
+<nav aria-label="预览选项">
+  <fieldset><legend>显示倍率</legend>
+    <label><input type="radio" name="zoom" id="native"><span>1×</span></label>
+    <label><input type="radio" name="zoom" id="double"><span>2×</span></label>
+    <label><input type="radio" name="zoom" checked><span>4×</span></label>
+    <label><input type="radio" name="zoom" id="six"><span>6×</span></label>
+  </fieldset>
+  <a class="download" href="four-ponies.zip" download>下载 PNG 和分层点阵</a>
+</nav>
+<section class="gallery" aria-label="四款原创角色">
+  <article><div class="stage"><img src="pomelo.png" width="41" height="52" alt="绯柚，浅奶油色身体，莓红鬃辫，尾尖向上回卷"></div><div class="caption"><h2>绯柚</h2><p>垂辫 · 回钩尾</p></div></article>
+  <article><div class="stage"><img src="chestnut.png" width="41" height="52" alt="栗砾，栗色斑毛，短棘鬃，额上白纹和浅色蹄袜"></div><div class="caption"><h2>栗砾</h2><p>短棘鬃 · 白袜</p></div></article>
+  <article><div class="stage"><img src="tide.png" width="41" height="52" alt="暮汐，雾蓝色独角小马，夜紫鬃毛和波浪尾"></div><div class="caption"><h2>暮汐</h2><p>独角 · 波浪尾</p></div></article>
+  <article><div class="stage"><img src="moss.png" width="41" height="52" alt="苔铃，苔绿色身体，蜂蜜色卷鬃，高束尾和耳花"></div><div class="caption"><h2>苔铃</h2><p>绒卷鬃 · 高束尾</p></div></article>
+</section>
+</main></body>
+</html>
