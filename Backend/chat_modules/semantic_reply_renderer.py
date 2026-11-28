@@ -25,7 +25,8 @@ from .system_instructions import description_self_reference, description_user_re
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
     BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING, DESCRIPTION_WRITING,
-    INSTANT_WRITING, PHYSICAL_SCENE_WRITING, POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, build_writer_system_prompt,
+    INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING, POSTURE_ONLY_WRITING, ROLEPLAY_WRITING,
+    build_writer_system_prompt,
 )
 
 
@@ -182,6 +183,11 @@ def _name_pattern(name):
     return rf'(?<![a-z0-9]){escaped}(?![a-z0-9])' if name.isascii() else escaped
 
 
+def _profile_character_name(profile):
+    name_line = re.search(r'^名称：[ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
+    return name_line[1].strip() if name_line else ''
+
+
 def _resolve_description_references(material, display_name, user_reference, *, pure_description,
                                     roleplay=False, self_reference='我'):
     # Resolve a writer-only copy from the Agent's named entities to the output perspective.
@@ -190,9 +196,7 @@ def _resolve_description_references(material, display_name, user_reference, *, p
     alias = re.compile(user_pattern, re.IGNORECASE) if user_pattern else None
     self_alias = None
     if pure_description or roleplay:
-        profile = material.get('character_profile')
-        name_line = re.search(r'^名称：[ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
-        narrator = name_line[1].strip() if name_line else ''
+        narrator = _profile_character_name(material.get('character_profile'))
         narrator_pattern = _name_pattern(narrator)
         if narrator_pattern and narrator.casefold() != user_name.casefold():
             self_alias = re.compile(narrator_pattern, re.IGNORECASE)
@@ -348,8 +352,12 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     if is_description and kind not in DESCRIPTION_TARGET_WRITING:
         raise ValueError('描写系统指令缺少后端指定的描写类型')
     thought_only = kind == 'thought'
-    packet.pop('needs_anatomy', None)
-    material = {'anatomy_constraints': character_body}
+    is_story = bool(context.get('story_shortcut_contract'))
+    is_roleplay = is_story or uses_physical_scene
+    instant_messaging = not (is_description or is_roleplay)
+    needs_anatomy = packet.pop('needs_anatomy', False)
+    anatomy = INSTANT_ANATOMY if instant_messaging and not needs_anatomy else character_body
+    material = {'anatomy_constraints': anatomy}
     if 'character_profile' in context:
         material['character_profile'] = context['character_profile']
     profile = context.get('user_profile')
@@ -357,6 +365,13 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         basics = {key: profile[key] for key in ('display_name', 'gender', 'species', 'age') if profile.get(key)}
         if basics:
             material['user_profile'] = basics
+    if instant_messaging:
+        character_name = _profile_character_name(material.get('character_profile'))
+        user_name = material.get('user_profile', {}).get('display_name')
+        material['participants'] = {
+            'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
+            'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
+        }
     history = context.get('recent_raw_messages', [])
     current_batch = context.get('current_user_batch', [])
     instruction_ids = {row['message_id'] for row in history + current_batch
@@ -379,8 +394,6 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         'reply_language': data.get('reply_language'),
         'semantic_packet': packet,
     })
-    is_story = bool(context.get('story_shortcut_contract'))
-    is_roleplay = is_story or uses_physical_scene
     constraints = context.get('reply_constraints') or {}
     instruction = constraints.get('system_instruction')
     user_reference = description_user_reference(packet.pop('description_user_pronoun_evidence', None),
@@ -460,20 +473,23 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         punctuation = dash_policy({'current_user_batch': request_rows}, '')
     source_summary = context.get('overlength_source_summary')
     system = build_writer_system_prompt(guidance, writer_punctuation_instruction(punctuation),
-                                        user_reference=user_reference, self_reference=self_reference, thought_only=thought_only)
+                                        user_reference=user_reference, self_reference=self_reference,
+                                        thought_only=thought_only, instant_messaging=instant_messaging)
     if placements is not None:
         system += '\n\n' + BODY_PLACEMENT_WRITING
     if describe_posture_only:
-        # A current-position report only needs facts, not rejected hypotheses from the planning fields.
+        # The query needs the checked facts and constraints, without optional scene progression.
         system += '\n' + POSTURE_ONLY_WRITING
         material['semantic_packet'] = {
+            'intent': packet['intent'],
             'state': {'relationship': packet['state']['relationship']},
             'verbatim': packet['verbatim'],
+            'forbidden': packet['forbidden'],
             'writing_preferences': packet.get('writing_preferences', []),
             'physical_scene': {key: scene[key] for key in ('location', 'character_position', 'user_position',
-                                                           'line_of_sight', 'body_placements') if key in scene},
+                                                           'contact', 'line_of_sight', 'body_placements') if key in scene},
         }
-        material.pop('required', None)
+        material['required'] = material['required'] or material.get('confirmed_body_placements', [])
         material.pop('optional', None)
     if source_summary:
         length_markers = (str(source_summary['characters']), str(SOURCE_VERBATIM_LIMIT))
