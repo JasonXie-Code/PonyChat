@@ -4,7 +4,9 @@ import json
 import sqlite3
 from types import SimpleNamespace
 
-from Backend.chat_modules.autonomous_delivery import delivery_state, configure_delivery
+import pytest
+
+from Backend.chat_modules.autonomous_delivery import delivery_state, configure_delivery, keep_text_delivery
 from Backend.chat_modules.autonomous_history import read_history
 from Backend.chat_modules.reply_language_state import encode_language, decode_language
 
@@ -88,9 +90,62 @@ def test_voice_decision_roundtrip_without_language(tmp_path):
     assert decode_voice('plain legacy text') is None
 
 
-def test_voice_client_gate_does_not_rewrite_continuation_setting():
+def test_legacy_client_voice_flag_does_not_rewrite_delivery_or_continuation():
     request = SimpleNamespace(_normal_planner_result={}, voice_enabled=False)
     configure_delivery(request, {'envelope': json.dumps({'reply_language': {'language': 'Chinese'},
         'voice_reply': {'enabled': True, 'continuation_enabled': True}, 'bubbles': []})})
-    assert request._normal_planner_result['voice_reply']['enabled'] is False
+    assert request._normal_planner_result['voice_reply']['enabled'] is True
     assert request._normal_reply_voice['continuation_enabled'] is True
+
+
+def legacy_rewrite(instruction):
+    return [
+        {'role': 'user', 'content': '以后用英语语音回答。'},
+        {'role': 'assistant', 'content': 'Hello there.', 'voice_reply': {'enabled': True, 'continuation_enabled': True},
+         'reply_language': {'language': 'English'}},
+        {'role': 'user', 'content': instruction},
+        {'role': 'assistant', 'content': '嘿，是你呀！', 'voice_reply': {'enabled': False, 'continuation_enabled': True},
+         'reply_language': {'language': 'Chinese', 'continuation_language': 'English'}},
+    ]
+
+
+def test_explicit_chinese_text_rewrite_supersedes_stale_english_voice():
+    rows = legacy_rewrite('请用中文文字重新回答。')
+    rows.extend([{'role': 'user', 'content': '最好的事情就是你还在呀。'},
+                 {'role': 'assistant', 'content': 'Wait, me?', 'voice_reply': {'enabled': True},
+                  'reply_language': {'language': 'English'}}])
+    assert state(rows)['voice_reply'] is False
+    assert state(rows)['previous_reply_language'] == 'Chinese'
+
+
+@pytest.mark.parametrize('instruction', ('仅这一次请用中文文字重新回答。', '我用文本编辑器看到了。'))
+def test_text_history_requires_an_explicit_non_temporary_switch(instruction):
+    result = state(legacy_rewrite(instruction))
+    assert result['voice_reply'] is True
+    assert result['previous_reply_language'] == 'English'
+
+
+def test_new_explicit_voice_switch_takes_precedence_over_text_history():
+    rows = legacy_rewrite('请用中文文字重新回答。')
+    rows.extend([{'role': 'user', 'content': '以后用英语语音回复吧。'},
+                 {'role': 'assistant', 'content': 'Hello again.', 'voice_reply': {'enabled': True},
+                  'reply_language': {'language': 'English'}}])
+    assert state(rows)['voice_reply'] is True
+    assert state(rows)['previous_reply_language'] == 'English'
+
+
+def test_delivery_keeps_text_with_an_explicit_one_off_voice_exception():
+    rows = legacy_rewrite('请用中文文字重新回答。')
+    reply = {'voice_reply': {'enabled': True, 'continuation_enabled': True},
+             'reply_language': {'language': 'Chinese', 'continuation_language': 'English'}}
+    raw = json.dumps(reply)
+    def apply(content, value=raw):
+        return json.loads(keep_text_delivery(value, rows, [{'role': 'user', 'content': content}],
+                                            speaker='pony', main='pony'))
+    result = apply('最好的事情就是你还在呀。')
+    assert result['voice_reply']['enabled'] is False
+    assert result['voice_reply']['continuation_enabled'] is False
+    assert result['reply_language']['continuation_language'] == 'Chinese'
+    assert apply('这一次请用中文语音告诉我。') == reply
+    with pytest.raises(ValueError, match='中文文字'):
+        apply('最好的事情就是你还在呀。', json.dumps({**reply, 'reply_language': {'language': 'English'}}))

@@ -1,0 +1,594 @@
+"""Turn a Harness delivery plan into typed PonyChat message text."""
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+
+import httpx
+
+from .agent_logging import write
+from .AgentPlanPrompts import PLAN_CONTRACT
+from .AgentPrompts import character_body
+from .autonomous_contracts import delivery_metadata
+from .autonomous_delivery import _spoken_text
+from .autonomous_reply import render_envelope, reply_envelope
+from .expression_context import emoji_occurrences, emoji_symbols
+from .normal_parts import _NORMAL_STAGE3_PART_KINDS
+from .normal_plain_text import normal_plain_text
+from .normal_reply_count import has_multiple_sentences, requested_ascii_action_suffixes
+from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
+from .reply_json import close_complete_json
+from .semantic_delivery import has_unprovided_image_link, is_sticker_delivery
+from .system_instructions import description_self_reference, description_user_reference
+from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
+from .WriterPrompts import (
+    BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING, DESCRIPTION_WRITING,
+    INSTANT_WRITING, PHYSICAL_SCENE_WRITING, POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, build_writer_system_prompt,
+)
+
+
+MODEL = 'gemma4-12b-hauhau-balanced'
+RENDERER_CONFIG_KEY = 'normal_reply_renderer'
+ENDPOINT = 'http://127.0.0.1:18797/v1/chat/completions'
+EMOJI_POLICIES = {'forbidden', 'allowed', 'preferred'}
+BUBBLE_SUGGESTIONS = ('1-2', '2-3', '3-5', '4-6')
+MAX_CHAT_BUBBLES = 6
+_PHYSICAL_TEXT_FIELDS = {'location', 'surroundings', 'character_position', 'user_position', 'contact', 'line_of_sight'}
+_PHYSICAL_LIST_FIELDS = {'visible', 'not_visible', 'visible_changes'}
+_BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
+_VISUAL_THREE_PARAGRAPHS = r'''root ::= paragraph "\n\n" paragraph "\n\n" paragraph
+paragraph ::= line ("\n" line)*
+line ::= [^ \t\r\n] [^\r\n]*'''
+
+
+
+
+class SemanticRenderError(ValueError):
+    """The local model could not deliver a valid composition."""
+
+
+def _notes(value, maximum):
+    if (not isinstance(value, list) or len(value) > maximum
+            or any(not isinstance(item, str) or not item.strip() or len(item) > 1200 for item in value)):
+        raise ValueError('语义包的内容或约束必须是有效的字符串数组')
+    return value
+
+
+def _plan(data, *, include_physical_scene):
+    bubbles, count = data.get('bubbles'), data.get('bubble_count')
+    if type(count) is not int or not 0 <= count <= 6 or not isinstance(bubbles, list) or len(bubbles) != count:
+        raise ValueError('语义包的气泡数量无效')
+    if not count:
+        return [], {}
+    packet = data.get('semantic_packet')
+    optional_fields = {'emoji_policy', 'needs_anatomy', 'suggested_bubble_range', 'continuity_facts', 'writing_preferences',
+                       'description_user_pronoun_evidence', 'description_self_pronoun_evidence', 'physical_scene'}
+    if not isinstance(packet, dict) or set(packet) - optional_fields != {'intent', 'state', 'verbatim', 'forbidden'}:
+        raise ValueError('语义包必须包含 intent、state、verbatim 和 forbidden')
+    if type(packet.get('needs_anatomy', False)) is not bool:
+        raise ValueError('needs_anatomy 必须是布尔值')
+    emoji_policy = packet.get('emoji_policy', 'forbidden')
+    if not isinstance(emoji_policy, str) or emoji_policy not in EMOJI_POLICIES:
+        raise ValueError('emoji_policy 必须是 forbidden、allowed 或 preferred')
+    packet = {**packet, 'emoji_policy': emoji_policy}
+    if not include_physical_scene:
+        packet.pop('physical_scene', None)
+    if packet.get('suggested_bubble_range') not in BUBBLE_SUGGESTIONS:
+        packet.pop('suggested_bubble_range', None)
+    intent, state = packet['intent'], packet['state']
+    if (not isinstance(intent, str) or not intent.strip() or len(intent) > 500
+            or not isinstance(state, dict) or set(state) != {'emotion', 'physical', 'relationship'}
+            or any(not isinstance(value, str) or len(value) > 300 for value in state.values())):
+        raise ValueError('语义包的意图或状态格式无效')
+    if 'physical_scene' in packet:
+        scene = packet['physical_scene']
+        extra_fields = {'body_placements', 'describe_posture_only'}
+        if not isinstance(scene, dict) or set(scene) - (_PHYSICAL_TEXT_FIELDS | _PHYSICAL_LIST_FIELDS | extra_fields):
+            raise ValueError('physical_scene 的当前姿势与视线格式无效')
+        if (type(scene.get('describe_posture_only', False)) is not bool
+                or (scene.get('describe_posture_only') and 'body_placements' not in scene)):
+            raise ValueError('physical_scene.describe_posture_only 必须是布尔值，启用时需提供 body_placements')
+        for field, value in scene.items():
+            if field in _PHYSICAL_LIST_FIELDS:
+                _notes(value, 8)
+            elif field == 'body_placements':
+                if (not isinstance(value, list) or len(value) > 8 or any(
+                        not isinstance(item, dict) or set(item) != _BODY_PLACEMENT_FIELDS
+                        or any(not isinstance(text, str) or not text.strip() or len(text) > 120 for text in item.values())
+                        or item['relation'] not in BODY_PLACEMENT_PHRASES for item in value)):
+                    raise ValueError('physical_scene.body_placements 需要有效的部位、关系和落点')
+            elif field in _PHYSICAL_TEXT_FIELDS and value is not None and (
+                    not isinstance(value, str) or not value.strip() or len(value) > 600):
+                raise ValueError('physical_scene 的朝向或接触状态无效')
+    _notes(packet['verbatim'], 16)
+    _notes(packet.get('continuity_facts', []), 6)
+    _notes(packet.get('writing_preferences', []), 8)
+    forbidden = packet['forbidden']
+    if not isinstance(forbidden, dict) or set(forbidden) != {'literal', 'semantic'}:
+        raise ValueError('forbidden 必须包含 literal 和 semantic 数组')
+    _notes(forbidden['literal'], 8)
+    _notes(forbidden['semantic'], 8)
+    slots = []
+    for index, bubble in enumerate(bubbles, 1):
+        if (not isinstance(bubble, dict) or type(bubble.get('index')) is not int
+                or bubble['index'] != index):
+            raise ValueError('语义包气泡序号无效')
+        parts = bubble.get('parts')
+        if not isinstance(parts, list) or not 1 <= len(parts) <= 32:
+            raise ValueError('语义包的气泡片段数量无效')
+        for part in parts:
+            if (not isinstance(part, dict) or set(part) != {'kind', 'required', 'optional'}
+                    or not isinstance(part['kind'], str) or part['kind'] not in _NORMAL_STAGE3_PART_KINDS):
+                raise ValueError('语义片段只接受 kind、required 和 optional')
+            _notes(part['required'], 8)
+            optional = part['optional']
+            if not isinstance(optional, dict) or set(optional) != {'preferred', 'allowed'}:
+                raise ValueError('optional 必须包含 preferred 和 allowed 数组')
+            _notes(optional['preferred'], 6)
+            _notes(optional['allowed'], 6)
+            slots.append(part)
+    return slots, packet
+
+
+def reply_emoji_constraints(packet: dict, messages: list, *, shortcut: bool, approved_options=()) -> dict:
+    options = list(approved_options) if not shortcut else []
+    constraints = {'emoji_policy': 'allowed' if options else 'forbidden'}
+    if options:
+        constraints['emoji_options'] = options
+    if not shortcut:
+        user_texts = [str(row.get('content') or '') for row in messages
+                      if isinstance(row, dict) and row.get('role') == 'user']
+        exact = [literal for literal in packet['verbatim']
+                 if literal not in options and emoji_symbols(literal) and any(literal in text for text in user_texts)]
+        if exact:
+            constraints['emoji_verbatim'] = exact
+    return constraints
+
+
+def reply_constraint_violation(envelope: str, constraints: dict) -> str | None:
+    verbatim = constraints['verbatim']
+    no_emoji = constraints.get('emoji_policy') == 'forbidden'
+    one_sentence = constraints.get('required_sentence_count') == 1
+    emoji_options = constraints.get('emoji_options')
+    if not (verbatim or no_emoji or emoji_options or one_sentence):
+        return None
+    data = json.loads(envelope)
+    visible = render_envelope(data)
+    parts = [part for bubble in data['bubbles'] for part in bubble['parts']]
+    if any(literal not in visible or not any(literal in part['text'] for part in parts) for literal in verbatim):
+        return 'missing_verbatim'
+    if no_emoji or emoji_options:
+        outside_quotes = visible
+        for literal in constraints.get('emoji_verbatim', ()):
+            outside_quotes = outside_quotes.replace(literal, '', 1)
+        sequence = emoji_occurrences(outside_quotes)
+        if no_emoji and sequence:
+            return 'forbidden_emoji'
+        if emoji_options and sequence not in [emoji_occurrences(option) for option in emoji_options]:
+            return 'unapproved_emoji_choice'
+    if one_sentence:
+        speech = '\n'.join(_spoken_text(part['text']) for part in parts if part['kind'] == 'speech')
+        if has_multiple_sentences(speech):
+            return 'plain_sentence_count'
+    return None
+
+
+def _name_pattern(name):
+    if len(name) < 2:
+        return None
+    escaped = re.escape(name)
+    return rf'(?<![a-z0-9]){escaped}(?![a-z0-9])' if name.isascii() else escaped
+
+
+def _resolve_description_references(material, display_name, user_reference, *, pure_description,
+                                    roleplay=False, self_reference='我'):
+    # Resolve a writer-only copy from the Agent's named entities to the output perspective.
+    user_name = str(display_name or '').strip()
+    user_pattern = _name_pattern(user_name)
+    alias = re.compile(user_pattern, re.IGNORECASE) if user_pattern else None
+    self_alias = None
+    if pure_description or roleplay:
+        profile = material.get('character_profile')
+        name_line = re.search(r'^名称：[ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
+        narrator = name_line[1].strip() if name_line else ''
+        narrator_pattern = _name_pattern(narrator)
+        if narrator_pattern and narrator.casefold() != user_name.casefold():
+            self_alias = re.compile(narrator_pattern, re.IGNORECASE)
+
+    quoted = re.compile(r'(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*")')
+
+    def without_name(text, reference):
+        return ''.join(fragment if index % 2 else alias.sub(reference, fragment)
+                       for index, fragment in enumerate(quoted.split(text))) if alias is not None else text
+
+    def resolve(text):
+        def transform(fragment):
+            fragment = re.sub(r'(?:当前)?用户(?!界面|设置|偏好|账号|名|端)', user_reference, fragment)
+            if alias is not None:
+                fragment = alias.sub(user_reference, fragment)
+            return self_alias.sub(self_reference, fragment) if self_alias is not None else fragment
+
+        return ''.join(fragment if index % 2 else transform(fragment)
+                       for index, fragment in enumerate(quoted.split(text)))
+
+    packet = material['semantic_packet']
+    packet['intent'] = resolve(packet['intent'])
+    packet['state'] = {key: resolve(text) for key, text in packet['state'].items()}
+    if 'continuity_facts' in packet:
+        packet['continuity_facts'] = [resolve(text) for text in packet['continuity_facts']]
+    if 'physical_scene' in packet:
+        scene = packet['physical_scene']
+        projected_scene = {key: resolve(value) if isinstance(value, str) else value for key, value in scene.items()}
+        for key in _PHYSICAL_LIST_FIELDS & scene.keys():
+            projected_scene[key] = [resolve(note) for note in scene[key]]
+        if 'body_placements' in scene:
+            projected_scene['body_placements'] = [
+                {**item, 'subject': resolve(item['subject']), 'target': resolve(item['target'])}
+                for item in scene['body_placements']
+            ]
+        packet['physical_scene'] = projected_scene
+    if 'confirmed_body_placements' in material:
+        material['confirmed_body_placements'] = [resolve(note) for note in material['confirmed_body_placements']]
+    if 'writing_preferences' in packet:
+        packet['writing_preferences'] = [
+            without_name(text, '当前用户') if pure_description or '描写' in text or '括号' in text else text
+            for text in packet['writing_preferences']
+        ]
+    packet['forbidden'] = {**packet['forbidden'], 'semantic': [
+        without_name(text, '当前用户') for text in packet['forbidden']['semantic']
+    ]}
+    material['required'] = [resolve(text) for text in material['required']]
+    material['optional'] = {tier: [resolve(text) for text in notes]
+                            for tier, notes in material['optional'].items()}
+    if pure_description and alias is not None:
+        material['recent_raw_messages'] = [
+            {**row, 'content': without_name(row['content'], user_reference)}
+            if row.get('role') == 'assistant' and isinstance(row.get('content'), str) else row
+            for row in material['recent_raw_messages']
+        ]
+
+
+def _transcript(rows, instruction_ids):
+    transcript = []
+    for row in rows:
+        if not isinstance(row, dict) or row.get('system_instruction'):
+            continue
+        visible = {key: row[key] for key in ('role', 'speaker_name', 'content') if key in row}
+        quote = row.get('quoted_message')
+        if isinstance(quote, dict) and not quote.get('system_instruction') and quote.get('message_id') not in instruction_ids:
+            visible['quoted_message'] = quote
+        transcript.append(visible)
+    return transcript
+
+
+async def _complete(request: dict, timeout_seconds: float) -> dict:
+    async with httpx.AsyncClient(timeout=timeout_seconds, trust_env=False) as client:
+        response = await client.post(ENDPOINT, json=request)
+        response.raise_for_status()
+        return response.json()
+
+
+def _message_array_grammar(count):
+    elements = ' "," ws '.join(['text'] * count)
+    return f'root ::= "[" ws {elements} "]" ws\n' + r'''text ::= "\"" ([^"\\\x00-\x1f] | "\\" ["\\/bfnrt] | "\\u" [0-9a-fA-F]{4})* "\"" ws
+ws ::= [ \t\r\n]*'''
+
+
+def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixes, verbatim, reply_layout=()):
+    normalized = output.replace('\r\n', '\n').replace('\r', '\n').strip()
+    if normalized.startswith(('{', chr(96) * 3)):
+        try:
+            wrapped = json.loads(close_complete_json(normalized))
+        except json.JSONDecodeError:
+            wrapped = None
+        if isinstance(wrapped, dict) and (
+                set(wrapped) == {'parts'} or {'bubbles', 'bubble_count'} <= set(wrapped)):
+            raise SemanticRenderError('unexpected_render_json')
+    if len(reply_layout) > 1:
+        texts = json.loads(normalized)
+        if not isinstance(texts, list) or len(texts) != len(reply_layout) or any(
+                not isinstance(part, str) or not part.strip() for part in texts):
+            raise SemanticRenderError('plain_message_layout', f'应交付包含 {len(reply_layout)} 条消息的字符串数组')
+    elif reply_layout:
+        texts = [normalized]
+    else:
+        texts = [paragraph.strip() for paragraph in re.split(r'\n(?:[^\S\n]*\n)+', normalized)
+                 if paragraph.strip()]
+    if not texts:
+        raise SemanticRenderError('invalid_composition')
+    if expected_count is not None and expected_count != len(texts):
+        raise SemanticRenderError('plain_bubble_count', f'需要 {expected_count} 条，收到 {len(texts)} 条')
+    formatted = False
+    for index in ascii_action_suffixes:
+        if index <= len(texts):
+            text = texts[index - 1]
+            suffix = re.search(r'（([^（）()\n]+)）$', text)
+            if suffix and _spoken_text(text[:suffix.start()]):
+                updated = text[:suffix.start()] + f'({suffix[1]})'
+                if all(literal not in text or literal in updated for literal in verbatim):
+                    texts[index - 1] = updated
+                    formatted = True
+    if kind != 'speech':
+        # The shortcut already identifies each paragraph as pure description.
+        texts = [f'（{text}）' if _spoken_text(text) else text for text in texts]
+    bubbles = []
+    for index, text in enumerate(texts, 1):
+        purpose = 'long_text' if reply_layout and reply_layout[index - 1] == 'long_text' else 'answer_user'
+        if purpose == 'answer_user':
+            plain = normal_plain_text(text)
+            if not plain:
+                raise SemanticRenderError('invalid_composition', '普通气泡必须包含可读正文。')
+            if all(literal not in text or literal in plain for literal in verbatim):
+                text = plain
+        bubbles.append({'index': index, 'type': 'text', 'purpose': purpose,
+                        'parts': [{'kind': kind, 'text': text}]})
+    return {**data, 'bubble_count': len(bubbles), 'bubbles': bubbles}, formatted
+
+
+async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: float,
+                                shortcut_validator=None) -> tuple[str, dict]:
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError('语义包必须是一个 JSON 对象')
+    uses_physical_scene = context.get('interaction_mode') == 'virtual_roleplay'
+    slots, packet = _plan(data, include_physical_scene=uses_physical_scene)
+    reply_layout = data.pop('reply_layout', None)
+    if reply_layout is not None and (not isinstance(reply_layout, list) or not 1 <= len(reply_layout) <= MAX_CHAT_BUBBLES
+                                     or any(item not in ('bubble', 'long_text') for item in reply_layout)):
+        raise ValueError('reply_layout 每项必须是 bubble 或 long_text。')
+    reply_layout = reply_layout if reply_layout and 'long_text' in reply_layout else []
+    delivery_metadata(raw)
+    data.pop('semantic_packet', None)
+    if not slots:
+        return json.dumps(data, ensure_ascii=False), {'status': 'no_text'}
+    is_description = bool(context.get('description_shortcut_contract'))
+    kind = context.get('description_kind') if is_description else 'speech'
+    if is_description and kind not in DESCRIPTION_TARGET_WRITING:
+        raise ValueError('描写系统指令缺少后端指定的描写类型')
+    thought_only = kind == 'thought'
+    packet.pop('needs_anatomy', None)
+    material = {'anatomy_constraints': character_body}
+    if 'character_profile' in context:
+        material['character_profile'] = context['character_profile']
+    profile = context.get('user_profile')
+    if isinstance(profile, dict):
+        basics = {key: profile[key] for key in ('display_name', 'gender', 'species', 'age') if profile.get(key)}
+        if basics:
+            material['user_profile'] = basics
+    history = context.get('recent_raw_messages', [])
+    current_batch = context.get('current_user_batch', [])
+    instruction_ids = {row['message_id'] for row in history + current_batch
+                       if isinstance(row, dict) and row.get('system_instruction') and row.get('message_id')}
+    scene = packet.get('physical_scene') or {}
+    placements = None if thought_only else scene.get('body_placements')
+    describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
+    use_agent_material_only = thought_only or describe_posture_only
+    recent_messages = [] if use_agent_material_only else _transcript(history, instruction_ids)[-14:]
+    if placements is not None:
+        recent_messages = [row for row in recent_messages if row.get('role') != 'assistant']
+        material['confirmed_body_placements'] = [
+            f"{entry['subject']}的{entry['part']}"
+            + BODY_PLACEMENT_PHRASES[entry['relation']].format(target=entry['target'])
+            for entry in placements
+        ]
+    material.update({
+        'recent_raw_messages': recent_messages,
+        'current_user_batch': [] if use_agent_material_only else _transcript(current_batch, instruction_ids),
+        'reply_language': data.get('reply_language'),
+        'semantic_packet': packet,
+    })
+    is_story = bool(context.get('story_shortcut_contract'))
+    is_roleplay = is_story or uses_physical_scene
+    constraints = context.get('reply_constraints') or {}
+    instruction = constraints.get('system_instruction')
+    user_reference = description_user_reference(packet.pop('description_user_pronoun_evidence', None),
+                                                current_batch, instruction,
+                                                display_name=profile.get('display_name') if isinstance(profile, dict) else None)
+    self_reference = description_self_reference(packet.pop('description_self_pronoun_evidence', None),
+                                                current_batch, instruction)
+    request_rows = [{'role': 'user', 'content': instruction['content']}] if instruction else material['current_user_batch']
+    emoji = reply_emoji_constraints(packet, request_rows, shortcut=is_description or is_story,
+                                   approved_options=context.get('approved_emoji_options', ()))
+    packet['emoji_policy'] = emoji['emoji_policy']
+    if uses_physical_scene and is_description and kind == 'visual' and 'physical_scene' not in packet:
+        raise ValueError('画面描写必须在 semantic_packet.physical_scene 提供本轮已核对的姿势和视线，未知可见内容填空数组。')
+    expected_count = constraints.get('required_bubble_count')
+    if type(expected_count) is not int or not 1 <= expected_count <= MAX_CHAT_BUBBLES:
+        expected_count = None
+    if is_description:
+        expected_count = 3
+        reply_layout = []
+    if reply_layout and expected_count is not None and len(reply_layout) != expected_count:
+        raise ValueError(f'本轮明确要求 {expected_count} 条消息，reply_layout 必须提供对应条数。')
+    if expected_count is not None:
+        packet.pop('suggested_bubble_range', None)
+    if (is_description or is_story) and data.get('image_observation'):
+        material['image_observation'] = data['image_observation']
+    reply_constraints = {}
+    if expected_count is not None:
+        reply_constraints.update(required_bubble_count=expected_count, paragraph_unit='one_bubble')
+    if not is_description and not reply_layout and constraints.get('required_sentence_count') == 1:
+        reply_constraints['required_sentence_count'] = 1
+    if reply_constraints:
+        material['reply_constraints'] = reply_constraints
+    material['required'] = list(dict.fromkeys(fact for slot in slots for fact in slot['required']))
+    material['optional'] = {
+        tier: list(dict.fromkeys(note for slot in slots for note in slot['optional'][tier]))
+        for tier in ('preferred', 'allowed')
+    }
+    if is_description or is_roleplay:
+        _resolve_description_references(
+            material, profile.get('display_name') if isinstance(profile, dict) else None,
+            user_reference, pure_description=is_description, roleplay=is_roleplay, self_reference=self_reference,
+        )
+        scene = packet.get('physical_scene') or {}
+        if is_description and 'user_profile' in material:
+            material['user_profile'].pop('display_name', None)
+    if thought_only:
+        material['semantic_packet'] = {key: packet[key] for key in ('intent', 'state', 'verbatim', 'writing_preferences')
+                                       if key in packet}
+    attachments = context.get('delivery_attachments', [])
+    material['delivery'] = {
+        'voice': data['voice_reply']['enabled'],
+        **emoji,
+        'attachments': [asset for asset in attachments if not is_sticker_delivery(asset)],
+    }
+    image_link_sources = None
+    if attachments:
+        image_link_sources = [*material['required'], *packet['verbatim']]
+        image_link_sources.extend(str(row.get('content') or '') for row in material['current_user_batch'])
+    ascii_action_suffixes = set()
+    if not is_description and expected_count is not None:
+        current_text = '\n'.join(str(row.get('content') or '') for row in request_rows)
+        ascii_action_suffixes = requested_ascii_action_suffixes(current_text)
+    if is_description:
+        guidance = DESCRIPTION_WRITING + DESCRIPTION_TARGET_WRITING[kind]
+    elif describe_posture_only:
+        guidance = ''
+    else:
+        guidance = ROLEPLAY_WRITING if is_roleplay else INSTANT_WRITING
+    if uses_physical_scene and not use_agent_material_only:
+        guidance += '\n' + PHYSICAL_SCENE_WRITING
+    if not emoji.get('emoji_options'):
+        guidance += '\n本轮没有批准的 Emoji。回复中不加任何 Emoji，逐字引文里原有的符号照常保留。'
+    if relation_boundary := context.get('relationship_writing_boundary'):
+        guidance += '\n当前关系边界优先于旧互动和可选素材。' + relation_boundary
+    punctuation = context.get('visible_punctuation_policy')
+    if punctuation is None:
+        punctuation = dash_policy({'current_user_batch': request_rows}, '')
+    source_summary = context.get('overlength_source_summary')
+    system = build_writer_system_prompt(guidance, writer_punctuation_instruction(punctuation),
+                                        user_reference=user_reference, self_reference=self_reference, thought_only=thought_only)
+    if placements is not None:
+        system += '\n\n' + BODY_PLACEMENT_WRITING
+    if describe_posture_only:
+        # A current-position report only needs facts, not rejected hypotheses from the planning fields.
+        system += '\n' + POSTURE_ONLY_WRITING
+        material['semantic_packet'] = {
+            'state': {'relationship': packet['state']['relationship']},
+            'verbatim': packet['verbatim'],
+            'writing_preferences': packet.get('writing_preferences', []),
+            'physical_scene': {key: scene[key] for key in ('location', 'character_position', 'user_position',
+                                                           'line_of_sight', 'body_placements') if key in scene},
+        }
+        material.pop('required', None)
+        material.pop('optional', None)
+    if source_summary:
+        length_markers = (str(source_summary['characters']), str(SOURCE_VERBATIM_LIMIT))
+        summary_points = [fact for fact in material['required'] if all(n not in fact for n in length_markers)]
+        profile = str(material.get('character_profile') or '')
+        persona = [line for line in profile.splitlines() if line.startswith(('名称：', '性格：'))][:2]
+        material = {
+            'role': persona, 'language': (data.get('reply_language') or {}).get('language'),
+            'summary_points': summary_points, 'source_characters': source_summary['characters'],
+            'copy_limit': SOURCE_VERBATIM_LIMIT, 'coverage': source_summary['coverage'],
+        }
+        system = ('你负责用角色口吻向用户介绍一份查到的资料。第一句直接讲正文里的实际内容。'
+                  '先根据 summary_points 写两三个重点，省去找到了、超长了、以下是摘要之类的开场，也省去追问。'
+                  '写完内容后才在最后一句交代原文的字数和复制上限，两个数字都用阿拉伯数字。'
+                  'coverage 为 excerpts 时，说明摘要只覆盖读到的部分。只输出会发给用户的文字。')
+    if reply_layout:
+        system += ('\n本轮按以下顺序交付消息，此处覆盖普通的空行分隔规则。'
+                   'bubble 是纯文本气泡，按需要使用单换行，省略 Markdown。'
+                   'long_text 是一条全宽正文，可以用 Markdown，不铺垫发送过程。正文内保留段落换行。'
+                   '\n消息顺序 ' + json.dumps(reply_layout))
+        if len(reply_layout) > 1:
+            system += ('\n输出一个 JSON 字符串数组，按上面的顺序，每项只包含一条消息的正文。'
+                       '用 JSON 转义表示正文中的换行，不加代码围栏，不输出样式名称。')
+        else:
+            system += '\n直接输出一份完整的 Markdown 正文。'
+    request = {
+        'model': MODEL,
+        'messages': [{'role': 'system', 'content': system},
+                     {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
+        'chat_template_kwargs': {'enable_thinking': False},
+        'temperature': 0.35 if source_summary else 0.75,
+        'top_p': 0.92, 'top_k': 40,
+        'max_tokens': 3072 if reply_layout else 1024 if is_description or is_roleplay else 768,
+    }
+    if len(reply_layout) > 1:
+        request['grammar'] = _message_array_grammar(len(reply_layout))
+    started = time.monotonic()
+    for attempt in (1, 2):
+        await write('GEMMA_RENDER_REQUEST', {
+            'kind': 'gemma_render_request', 'status': 'dispatching', 'model': MODEL,
+            'output_format': 'message_array' if len(reply_layout) > 1 else 'plain', 'attempt': attempt,
+            'system_prompt': request['messages'][0]['content'],
+            **{key: material[key] for key in ('semantic_packet', 'delivery', 'reply_language', 'anatomy_constraints',
+                                             'required', 'optional', 'reply_constraints', 'confirmed_body_placements')
+               if key in material},
+            'system_instruction_type': instruction['kind'] if instruction else None,
+        })
+        output, finish_reason = None, None
+        phase = 'transport'
+        try:
+            remaining = timeout_seconds - (time.monotonic() - started)
+            if remaining <= 0:
+                raise asyncio.TimeoutError
+            response = await asyncio.wait_for(_complete(request, remaining), remaining)
+            phase = 'response'
+            choice = response['choices'][0]
+            finish_reason = choice.get('finish_reason')
+            output = choice['message']['content']
+            phase = 'decode_output'
+            if finish_reason == 'length':
+                raise SemanticRenderError('truncated_output')
+            if not isinstance(output, str):
+                raise SemanticRenderError('invalid_composition')
+            if image_link_sources is not None and has_unprovided_image_link(output, image_link_sources):
+                raise SemanticRenderError('unprovided_image_link', '图片由后端发送，正文只保留角色台词，省略额外的图片链接。')
+            composed, formatted = _with_model_text(data, output, kind=kind, expected_count=expected_count,
+                                                   ascii_action_suffixes=ascii_action_suffixes, verbatim=packet['verbatim'],
+                                                   reply_layout=reply_layout)
+            raw_reply = json.dumps(composed, ensure_ascii=False)
+            phase = 'reply_envelope'
+            envelope, _ = reply_envelope(raw_reply, preserve_text=True)
+            phase = 'semantic_constraints'
+            violation = reply_constraint_violation(envelope, {**packet, **emoji, **reply_constraints})
+            if violation:
+                raise SemanticRenderError(violation)
+            phase = 'delivery_metadata'
+            delivery_metadata(raw_reply)
+            if shortcut_validator is not None:
+                phase = 'shortcut_delivery'
+                error = shortcut_validator(json.loads(envelope))
+                if error:
+                    raise SemanticRenderError('shortcut_delivery_invalid', error)
+            if formatted:
+                await write('GEMMA_RENDER_RESULT', {
+                    'kind': 'gemma_render_result', 'status': 'success', 'model': MODEL,
+                    'output_format': 'plain', 'attempt': attempt, 'finish_reason': finish_reason,
+                    'raw_output': output, 'display_format': 'requested_ascii_action_suffix',
+                })
+            break
+        except (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError) as exc:
+            reason = str(exc.args[0]) if isinstance(exc, SemanticRenderError) else type(exc).__name__
+            detail = str(exc.args[1]) if isinstance(exc, SemanticRenderError) and len(exc.args) > 1 else str(exc)
+            await write('GEMMA_RENDER_RESULT', {
+                'kind': 'gemma_render_result', 'status': 'error', 'model': MODEL,
+                'output_format': 'plain', 'attempt': attempt, 'finish_reason': finish_reason,
+                'raw_output': output if isinstance(output, str) else None,
+                'error': {'phase': phase, 'reason': reason, 'detail': detail},
+            })
+            if attempt == 2 or phase == 'transport' or time.monotonic() - started >= timeout_seconds:
+                raise SemanticRenderError(reason) from exc
+            correction = (f'上一次输出未通过 {phase} 校验（{reason}）。'
+                          + (detail if phase in {'decode_output', 'reply_envelope', 'shortcut_delivery'} else '')
+                          + ('台词只保留一句完整的话。' if reason == 'plain_sentence_count' else '')
+                          + ('去掉额外 Emoji，逐字引文里的原符号照常保留。' if reason == 'forbidden_emoji' else '')
+                          + ('从 delivery.emoji_options 选一个候选原样使用一次。' if reason == 'unapproved_emoji_choice' else '')
+                          + '按同一份语义和交付要求重新写完整消息，遵守原输出格式。')
+            request = {**request, 'messages': [
+                {'role': 'system', 'content': system + '\n' + correction}, request['messages'][1],
+            ]}
+            if uses_physical_scene and kind == 'visual' and reason == 'plain_bubble_count':
+                request['grammar'] = _VISUAL_THREE_PARAGRAPHS
+    usage = response.get('usage') or {}
+    return raw_reply, {'status': 'rendered', 'model': MODEL,
+                       **({'reply_layout': reply_layout} if reply_layout else {}),
+                       'output_format': 'message_array' if len(reply_layout) > 1 else 'plain', 'attempts': attempt,
+                       'elapsed_ms': round((time.monotonic() - started) * 1000),
+                       'usage': {key: usage[key] for key in ('prompt_tokens', 'completion_tokens')
+                                 if isinstance(usage.get(key), int)}}

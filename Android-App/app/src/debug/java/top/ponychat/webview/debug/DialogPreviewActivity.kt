@@ -40,7 +40,13 @@ class DialogPreviewActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        if (intent.getBooleanExtra("creation_settings", false)) CreationSettingsPreview()
+                        if (intent.getBooleanExtra("source_quote", false)) {
+                            val layout = SourceQuotePreviewLayout.entries.firstOrNull {
+                                it.name == intent.getStringExtra("source_quote_layout")
+                            } ?: SourceQuotePreviewLayout.BetweenBubbles
+                            ChatSourceQuotePreview(layout)
+                        }
+                        else if (intent.getBooleanExtra("creation_settings", false)) CreationSettingsPreview()
                         else DialogPreview(dialogIndex)
                     }
                 }

@@ -535,7 +535,7 @@ async def run_harness_turn(
             result = await asyncio.wait_for(asyncio.shield(worker), remaining)
             reconcile_sdk_events(result.events)
             healthy = result.finish_reason == 'completed' and not any(
-                event.get('name') == 'read_web_image' for event in tool_events)
+                event.get('name') in {'read_web_image', 'read_user_avatar'} for event in tool_events)
             return {"final_response": result.final_response, "finish_reason": result.finish_reason,
                     "events": result.events, "tool_events": tool_events,
                     "tool_call_count": call_count,

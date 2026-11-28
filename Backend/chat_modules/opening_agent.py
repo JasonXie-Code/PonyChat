@@ -17,7 +17,7 @@ from .character import (
     character_profile_reference_guidance,
     load_character_from_db,
 )
-from .personal_preferences import personal_preferences_prompt
+from .personal_preferences import custom_preferences_prompt
 from .request_context import build_user_context
 
 
@@ -32,6 +32,7 @@ async def generate_opening_greeting(username: str, character_id: str) -> dict:
     request = ChatRequest(messages=[], username=username, character_id=character_id, mode='normal')
     environment = await build_user_context(request, username, is_new_contact_opening=True, compact=True)
     settings = await SettingsDAO(get_database()).load_settings(username)
+    preferences = custom_preferences_prompt(settings, character_id, 'normal')
     home = build_character_profile_prompt_block(character, include_guidance=False)
     reference = '\n\n'.join(filter(None, (home, character.get('prompt'))))
     attempt = {}
@@ -46,8 +47,7 @@ async def generate_opening_greeting(username: str, character_id: str) -> dict:
             character_profile=reference, home_profile=home,
             reference_guidance=character_profile_reference_guidance(character),
             user_background=getattr(request, '_normal_user_background', {}),
-            personal_preferences=personal_preferences_prompt(settings, character_id, 'normal'),
-            preference_guidance=personal_preferences_prompt(settings, character_id, 'normal'),
+            personal_preferences=preferences,
             environment=environment, model_config=model,
             speaker_character_id=character_id, usage_sink=usage_sink,
         ), timeout=180.0)

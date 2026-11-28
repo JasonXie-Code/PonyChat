@@ -273,7 +273,10 @@ data class Message(
     /** UI-only：待服务端接受状态的起始时间，用于 10 秒超时提示。 */
     val pendingServerAcceptStartedAt: Long = 0L,
     /** 用户消息是否已被撤回：撤回后隐藏 UI 原文，后续上下文只保留「撤回了消息」提示。*/
-    val isRetracted: Boolean = false
+    val isRetracted: Boolean = false,
+    @SerializedName("content_format") val contentFormat: String? = null,
+    @SerializedName("source_quote_has_intro") val sourceQuoteHasIntro: Boolean = false,
+    @SerializedName("system_instruction") val systemInstruction: String? = null
 ) {
     fun isUser() = role == "user"
     fun isAssistant() = role == "assistant"
@@ -333,7 +336,10 @@ data class ChatMessage(
     @SerializedName("debug_playable") val voiceDebugPlayable: Boolean? = null,
     @SerializedName("speaker_character_id") val speakerCharacterId: String? = null,
     @SerializedName("speaker_name") val speakerName: String? = null,
-    @SerializedName("speaker_avatar") val speakerAvatar: String? = null
+    @SerializedName("speaker_avatar") val speakerAvatar: String? = null,
+    @SerializedName("content_format") val contentFormat: String? = null,
+    @SerializedName("source_quote_has_intro") val sourceQuoteHasIntro: Boolean = false,
+    @SerializedName("system_instruction") val systemInstruction: String? = null
 )
 
 @Immutable

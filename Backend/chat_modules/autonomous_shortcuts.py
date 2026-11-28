@@ -3,29 +3,7 @@ from .Prompts import AUTONOMOUS_SHORTCUTS_TEXT, shortcut
 import json
 import re
 
-_DESCRIPTION_SHORTCUTS = {
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_1'],
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_2'],
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_3'],
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_4'],
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_5'],
-    AUTONOMOUS_SHORTCUTS_TEXT['DESCRIPTION_SHORTCUTS_6'],
-}
-_STORY_SHORTCUT = "（请推进剧情发展）"
-
-
-
-def _shortcut_text(text):
-    return re.sub(r"^\s*[@＠][^\s@＠,，。！？!?;；:：、（）()\[\]【】》」』\"'“”‘’…]+[\s,，:：、]*", "", str(text or "")).strip()
-
-
-def is_description_shortcut(text):
-    return _shortcut_text(text) in _DESCRIPTION_SHORTCUTS
-
-
-def is_story_shortcut(text):
-    return _shortcut_text(text) == _STORY_SHORTCUT
-
+from .system_instructions import DESCRIPTION_TARGETS, current_system_instruction
 
 def _character_species(profile):
     """Read the current profile only; shortcut handling has no old reply dependency."""
@@ -34,16 +12,8 @@ def _character_species(profile):
     return match.group(1).strip() if match else ""
 
 
-def _shortcut_target(text):
-    if "身体状态" in str(text):
-        return "身体状态"
-    if "看到的画面" in str(text):
-        return "看到的画面"
-    return "心理活动"
-
-
-def _description_guidance(text, species, target):
-    if is_story_shortcut(text):
+def _description_guidance(kind, species, target):
+    if kind == "story":
         return shortcut + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_story']
     return (shortcut + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_description']
             + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_target'] + target + "。"
@@ -62,21 +32,39 @@ class ShortcutContract:
         from .autonomous_delivery import delivery_state
         self.history = messages
         self.scope = dict(current_speaker_character_id=speaker, main_character_id=main)
-        text = next((m.get('content','') for m in reversed(messages) if m.get('role')=='user'), '')
-        self.description = is_description_shortcut(text)
-        self.story = is_story_shortcut(text)
+        instruction = current_system_instruction(messages)
+        kind = instruction["kind"] if instruction else None
+        self.description = kind in DESCRIPTION_TARGETS
+        self.story = kind == "story"
         self.species = _character_species(profile)
-        canonical = text.replace('详细描写出', '详细写出')
-        self.target = _shortcut_target(canonical)
+        self.target = DESCRIPTION_TARGETS.get(kind)
+        self.kind = kind
         state = delivery_state(messages, speaker=speaker, main=main)
         self.delivery = {
-            "voice_reply": {"enabled": False if self.description else state["voice_reply"]},
+            "voice_reply": {"enabled": state["voice_reply"]},
             "reply_language": {"language": state["previous_reply_language"]},
         }
         self.guidance = ''
         if self.description or self.story:
-            self.guidance = _description_guidance(canonical, self.species, self.target)
+            self.delivery['voice_reply'] = {'enabled': False, 'continuation_enabled': state['voice_reply']}
+            self.guidance = _description_guidance(kind, self.species, self.target)
             self.guidance += '\n本轮承载和语言合同：' + json.dumps(self.delivery, ensure_ascii=False)
+
+    @property
+    def description_kind(self):
+        return self.kind if self.description else None
+
+    def enforce_text_delivery(self, raw):
+        """Use text for this shortcut and keep the prior ordinary voice setting."""
+        data = json.loads(raw)
+        voice = data.get('voice_reply') if isinstance(data, dict) else None
+        if not isinstance(voice, dict) or type(voice.get('enabled')) is not bool:
+            return raw
+        policy = self.delivery['voice_reply']
+        if all(voice.get(key) is value for key, value in policy.items()):
+            return raw
+        voice.update(policy, reason='builtin_shortcut_text_only')
+        return json.dumps(data, ensure_ascii=False)
 
     def error(self, envelope):
         if not (self.description or self.story):
@@ -92,12 +80,10 @@ class ShortcutContract:
                 return AUTONOMOUS_SHORTCUTS_TEXT['error_4']
             if any(len(b['parts']) != 1 or b['parts'][0]['kind'].strip().lower()=='speech' for b in bubbles):
                 return AUTONOMOUS_SHORTCUTS_TEXT['error_5']
-            expected_kind = {'心理活动': 'thought', '身体状态': 'body_state', '看到的画面': 'visual'}[self.target]
+            expected_kind = self.description_kind
             if any(b['parts'][0]['kind'].strip().lower() != expected_kind for b in bubbles):
                 return AUTONOMOUS_SHORTCUTS_TEXT['target_kind_error'] + expected_kind
             text = '\n'.join(p['text'] for b in bubbles for p in b['parts'])
-            if re.search('[“”「」『』"]', text):
-                return AUTONOMOUS_SHORTCUTS_TEXT['error_6']
             error = _description_error(text, self.species)
             if error:
                 return error

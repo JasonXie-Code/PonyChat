@@ -65,13 +65,15 @@ async def business_for(job, payload):
         lifecycle=payload.get('dead'), schedules=[], followup_decision=None)
 
 
-def validate_result(data, payload, replies, store, business, snapshot):
+def validate_result(data, payload, replies, store, business, snapshot, *,
+                    preserve_incomplete_positions=False):
     from .autonomous_scene_state import validate_patch
     from .autonomous_followup import finalize_followup
     if not isinstance(data, dict) or set(data) != {'scene_patch', 'memories', 'followup_decision'}:
         raise ValueError('后台只返回scene_patch、memories、followup_decision三个字段')
     patch = validate_patch(data['scene_patch'], set(payload['evidence']),
-                           initial=not snapshot['fields'], previous=snapshot['fields'])
+                           initial=not snapshot['fields'], previous=snapshot['fields'],
+                           preserve_incomplete_positions=preserve_incomplete_positions)
     mode = payload.get('interaction_mode')
     if mode in ('instant_messaging', 'virtual_roleplay'):
         refs = payload['reply_ids'] or [m['message_id'] for m in payload['messages'] if m.get('message_id')][-1:]
@@ -114,7 +116,7 @@ def commit_result(path, job, payload, store, business, snapshot, patch):
     with closing(connect(path)) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
         current = conn.execute('SELECT status FROM normal_post_reply_jobs WHERE id=?', (job['id'],)).fetchone()
-        if not current or current['status'] in ('done', 'cancelled'):
+        if not current or current['status'] in ('done', 'cancelled', 'exhausted'):
             return
         if not valid_evidence(conn, job, payload):
             conn.execute("UPDATE normal_post_reply_jobs SET status='cancelled',payload='{}',updated_ms=? WHERE id=?",
@@ -122,8 +124,7 @@ def commit_result(path, job, payload, store, business, snapshot, patch):
             return
         store.commit_on_connection(conn, generation_is_current=lambda: True)
         commit_scene(conn, store, snapshot, patch, payload['reply_ids'])
-        # New queued user messages cancel optional follow-up, even though their
-        # generation is correctly waiting behind this job.
+        # A new user message supersedes optional follow-up for the older reply.
         anchor = conn.execute('SELECT MAX(sequence_number) FROM messages WHERE conversation_id=? '
             'AND message_id IN (' + ','.join('?' for _ in payload['reply_ids']) + ')',
             (job['conversation_id'], *payload['reply_ids'])).fetchone()[0] if payload['reply_ids'] else None
@@ -143,7 +144,8 @@ def commit_result(path, job, payload, store, business, snapshot, patch):
                      (int(time.time()*1000), job['id']))
 
 
-async def process(path, job, *, harness_runner=None, model_config=None):
+async def process(path, job, *, harness_runner=None, model_config=None,
+                  preserve_incomplete_positions=False):
     from .agent_logging import log_scope
     from types import SimpleNamespace
     payload = json.loads(job['payload'])
@@ -152,10 +154,12 @@ async def process(path, job, *, harness_runner=None, model_config=None):
             params={'trace_id': 'post_reply:' + job['id'], 'phase': 'background_memory',
                     'conversation_id': job['conversation_id'], 'post_reply_job_id': job['id']},
             model_config=model_config):
-        return await _process(path, job, harness_runner=harness_runner, model_config=model_config)
+        return await _process(path, job, harness_runner=harness_runner, model_config=model_config,
+                              preserve_incomplete_positions=preserve_incomplete_positions)
 
 
-async def _process(path, job, *, harness_runner=None, model_config=None):
+async def _process(path, job, *, harness_runner=None, model_config=None,
+                   preserve_incomplete_positions=False):
     from ..agent_memory.store import AgentMemoryStore
     from ..agent_memory.usage import record, meter_user
     from .autonomous_scene_state import load_scene
@@ -203,7 +207,8 @@ async def _process(path, job, *, harness_runner=None, model_config=None):
                 raise ValueError('后台状态生成未完成：' + str(result.get('finish_reason'))
                                  + '；只输出必要变化和简洁JSON，不重复历史或展开解释。')
             data = parse_state_response(result['final_response'])
-            patch = validate_result(data, payload, replies, store, business, snapshot)
+            patch = validate_result(data, payload, replies, store, business, snapshot,
+                                    preserve_incomplete_positions=preserve_incomplete_positions)
             if business.schedules:
                 import aiosqlite
                 from ..scheduled_followup import proactive_reply_limit_reached

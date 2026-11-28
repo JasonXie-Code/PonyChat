@@ -1,4 +1,4 @@
-"""Persist only delivery language metadata; never expose raw internal content."""
+"""Persist delivery metadata separately from the visible message."""
 import json
 import re
 
@@ -13,7 +13,10 @@ def language_metadata(value):
     return {'language': language.strip(), 'continuation_language': continuation.strip()}
 
 
-def encode_language(content, value, voice=None):
+SOURCE_QUOTE_FORMAT = "source_quote"
+
+
+def encode_language(content, value, voice=None, *, source_quote=False, source_quote_has_intro=False):
     meta = language_metadata(value)
     voice = voice_metadata(voice)
     data = {'content': content}
@@ -21,7 +24,25 @@ def encode_language(content, value, voice=None):
         data['ponychat_delivery_language'] = meta
     if voice:
         data['ponychat_delivery_voice'] = voice
-    return json.dumps(data, ensure_ascii=False) if meta or voice else content
+    if source_quote:
+        data['ponychat_content_format'] = SOURCE_QUOTE_FORMAT
+        if source_quote_has_intro:
+            data['ponychat_source_quote_has_intro'] = True
+    return json.dumps(data, ensure_ascii=False) if meta or voice or source_quote else content
+
+
+def decode_content_metadata(raw, content):
+    try:
+        data = json.loads(raw or '')
+    except (ValueError, TypeError):
+        return {}
+    if (isinstance(data, dict) and data.get('content') == content
+            and data.get('ponychat_content_format') == SOURCE_QUOTE_FORMAT):
+        metadata = {'content_format': SOURCE_QUOTE_FORMAT}
+        if data.get('ponychat_source_quote_has_intro') is True:
+            metadata['source_quote_has_intro'] = True
+        return metadata
+    return {}
 
 
 def decode_language(raw):

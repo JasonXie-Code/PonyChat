@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
 import io.noties.markwon.Markwon
+import io.noties.markwon.SoftBreakAddsNewLinePlugin
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TablePlugin
 import io.noties.markwon.ext.tasklist.TaskListPlugin
@@ -22,16 +23,27 @@ import io.noties.markwon.inlineparser.MarkwonInlineParserPlugin
 
 /** Preserve the model's original Markdown: no bubble JSON parsing or prose rewriting. */
 @Composable
-internal fun CreationMarkdownText(text: String, modifier: Modifier = Modifier, streaming: Boolean = false) {
+internal fun CreationMarkdownText(
+    text: String,
+    modifier: Modifier = Modifier,
+    streaming: Boolean = false,
+    sourceQuote: Boolean = false,
+) {
     val context = LocalContext.current
     val bodySizePx = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.fontSize.toPx() }
     val color = MaterialTheme.colorScheme.onSurface.toArgb()
     val link = MaterialTheme.colorScheme.primary.toArgb()
     val codeBackground = MaterialTheme.colorScheme.surfaceVariant.toArgb()
-    val markwon = remember(context, color, codeBackground, bodySizePx) {
-        Markwon.builder(context).usePlugin(StrikethroughPlugin.create())
+    val markwon = remember(context, color, codeBackground, bodySizePx, sourceQuote) {
+        val builder = Markwon.builder(context).usePlugin(StrikethroughPlugin.create())
             .usePlugin(TablePlugin.create(context)).usePlugin(TaskListPlugin.create(context))
-            .usePlugin(ImagesPlugin.create()).usePlugin(LinkifyPlugin.create()).usePlugin(HtmlPlugin.create())
+            .usePlugin(LinkifyPlugin.create())
+        if (sourceQuote) {
+            builder.usePlugin(SoftBreakAddsNewLinePlugin.create())
+        } else {
+            builder.usePlugin(ImagesPlugin.create()).usePlugin(HtmlPlugin.create())
+        }
+        builder
             .usePlugin(MarkwonInlineParserPlugin.create())
             .usePlugin(JLatexMathPlugin.create(bodySizePx) { builder ->
                 builder.inlinesEnabled(true).theme().textColor(color)
@@ -63,17 +75,23 @@ internal fun CreationMarkdownText(text: String, modifier: Modifier = Modifier, s
 }
 
 @Composable
-internal fun CreationMarkdown(text: String, modifier: Modifier = Modifier, streaming: Boolean = false) {
+internal fun CreationMarkdown(
+    text: String,
+    modifier: Modifier = Modifier,
+    streaming: Boolean = false,
+    sourceQuote: Boolean = false,
+) {
     val blocks = remember(text, streaming) { creationMarkdownBlocks(text, streaming) }
     androidx.compose.foundation.layout.Column(modifier) {
         blocks.forEach { block ->
             key(block.start, block.kind) {
                 when {
                     block.pending -> CreationBlockPending(block.kind)
-                    block.kind == CreationBlockKind.Diagram -> CreationMermaidBlock(block.text)
+                    block.kind == CreationBlockKind.Diagram && !sourceQuote -> CreationMermaidBlock(block.text)
+                    block.kind == CreationBlockKind.Diagram -> CreationCodeBlock(block.text, "mermaid")
                     block.kind == CreationBlockKind.Code -> CreationCodeBlock(block.text, block.language)
                     block.kind == CreationBlockKind.Table -> CreationTableBlock(block.text)
-                    else -> CreationMarkdownText(block.text, streaming = streaming)
+                    else -> CreationMarkdownText(block.text, streaming = streaming, sourceQuote = sourceQuote)
                 }
             }
         }

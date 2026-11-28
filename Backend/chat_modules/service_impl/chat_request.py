@@ -109,9 +109,9 @@ async def handle_chat_request(
     await _rebuild_android_normal_request_from_server_history(request, client_id=client_id)
     setattr(request, "_normal_enable_guest_direct_prewrite", not autonomous)
     await prepare_normal_reply_speaker(request)
-    from .autonomous_shortcuts import is_description_shortcut, is_story_shortcut
-    shortcut_text = next((m.content for m in reversed(request.messages or []) if m.role=='user' and not getattr(m,'isHidden',False)), '')
-    request._normal_shortcut_no_auxiliary = is_description_shortcut(shortcut_text) or is_story_shortcut(shortcut_text)
+    from Backend.chat_modules.system_instructions import BUILT_IN_INSTRUCTIONS, current_system_instruction
+    instruction = current_system_instruction(request.messages)
+    request._normal_shortcut_no_auxiliary = bool(instruction and instruction["kind"] in BUILT_IN_INSTRUCTIONS)
     if not autonomous:
         _collapse_unreplied_user_tail_for_model_context(request)
     request_tokens = int(getattr(request, "_android_delta_request_tokens", request_tokens) or request_tokens)
@@ -236,7 +236,9 @@ async def handle_chat_request(
                 messages = await await_normal_stage(prepare_autonomous_request(
                     request, active_model, profile=profile, environment=environment,
                     realtime_environment=realtime_environment,
-                    image_urls=preserved_image_urls), "NORMAL_AGENT_AUTONOMOUS")
+                    image_urls=preserved_image_urls,
+                    authenticated_username=effective_username if (x_chat_auth or "").strip() else None),
+                    "NORMAL_AGENT_AUTONOMOUS")
                 raise_if_normal_superseded("NORMAL_AGENT_BEFORE_DELIVERY")
             except NormalGenerationSuperseded as superseded:
                 return normal_superseded_response(superseded.stage)

@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS messages (
     sequence_number INTEGER,
     previous_message_id TEXT,
     quoted_message_json TEXT,  -- JSON: 被引用的消息快照
+    system_instruction TEXT,  -- 用户在本轮显式发送的系统指令类型
     speaker_character_id TEXT,
     speaker_name TEXT,
     speaker_avatar TEXT,

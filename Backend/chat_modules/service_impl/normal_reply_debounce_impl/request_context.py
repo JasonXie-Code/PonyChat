@@ -271,6 +271,7 @@ def _db_message_to_chat_message(msg: dict[str, Any]) -> ChatMessage | None:
         text_fragments=msg.get("text_fragments"),
         voice_error=msg.get("voice_error"),
         quoted_message=msg.get("quoted_message"),
+        system_instruction=msg.get("system_instruction") if role == "user" else None,
         speaker_character_id=msg.get("speaker_character_id") or msg.get("speakerCharacterId"),
         speaker_name=msg.get("speaker_name") or msg.get("speakerName"),
         speaker_avatar=msg.get("speaker_avatar") or msg.get("speakerAvatar"),
@@ -465,6 +466,7 @@ async def _rebuild_android_normal_request_from_server_history(
         mid = str(getattr(msg, "message_id", "") or "").strip()
         if mid and mid in existing_ids:
             if _is_retracted_user_message(msg):
+                msg = msg.model_copy(update={"system_instruction": None})
                 for idx, existing in enumerate(merged):
                     if str(getattr(existing, "message_id", "") or "").strip() != mid:
                         continue

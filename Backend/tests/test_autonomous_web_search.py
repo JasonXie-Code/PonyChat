@@ -129,7 +129,7 @@ def test_agent_calls_only_searxng_and_receives_calendar_context():
     tool, seen = search({'results': [{'title': 'Twilight', 'url': 'https://example.com', 'content': 'pony'}]})
     calendar = {'daily': [{'period': '2026-09-06', 'content': '今天的摘要'}], 'annual': []}
     async def runner(prompt, config, tools, **kw):
-        assert set(tools) == {'web_search'}
+        assert set(tools) == {'web_search', 'decide_chat_expression'}
         assert 'language' not in tools['web_search'].parameters['properties']
         assert 'url' in tools['web_search'].parameters['properties']
         assert tools['web_search'].parameters['properties']['source']['enum'] == ['web', 'mlp_wiki']
@@ -199,7 +199,7 @@ def test_url_messages_trigger_bounded_web_tool(text, expected):
 
 
 def test_mlp_wiki_policy_requires_prompt_first_and_limits_relationship_history():
-    from prompt_skills_under_test.Prompts import mlp_reference
+    from prompt_skills_under_test.chat_modules.Prompts import mlp_reference
     assert '先使用角色主页、完整角色设定和已提供参考' in mlp_reference
     assert '固有背景仅指此前已经存在、后来才揭示的事实' in mlp_reference
     assert '当前关系、共同经历、事件发展和相识状态以《友谊就是魔法》第1至第3季为时间线边界' in mlp_reference

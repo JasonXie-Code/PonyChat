@@ -5,6 +5,8 @@
 import aiosqlite
 import os
 import json
+
+from ..chat_modules.reply_language_state import decode_content_metadata
 import time
 import uuid
 import hashlib
@@ -383,11 +385,13 @@ class ConversationsDAO:
                     # 🔧 [占位符保护] 删除前读取本对话下已有消息的图片，避免用占位符覆盖真实 4K 等大图
                     existing_images = {}
                     existing_speakers = {}
+                    existing_instructions = {}
                     existing_message_ids = {}
                     occupied_message_row_ids = set()
                     async with conn.execute(
                         """SELECT id, message_id, image_url, image_thumbnail,
-                                  speaker_character_id, speaker_name, speaker_avatar
+                                  speaker_character_id, speaker_name, speaker_avatar, system_instruction,
+                                  CASE WHEN system_instruction IS NOT NULL THEN content END
                            FROM messages WHERE conversation_id = ?""",
                         (conv_id,)
                     ) as cur:
@@ -402,6 +406,8 @@ class ConversationsDAO:
                                 speaker_info = (row[4], row[5], row[6])
                                 if any(speaker_info):
                                     existing_speakers[str(mid)] = speaker_info
+                                if row[7]:
+                                    existing_instructions[str(mid)] = (row[7], row[8])
                     
                     messages = conversation.get('messages', [])
                     seen_message_ids = set()
@@ -489,6 +495,12 @@ class ConversationsDAO:
                         client_id = msg.get('client_id')
                         quoted_message = msg.get('quoted_message') or msg.get('quotedMessage')
                         quoted_message_json = json.dumps(quoted_message, ensure_ascii=False) if quoted_message else None
+                        system_instruction = None
+                        if role == "user":
+                            system_instruction = msg.get("system_instruction")
+                            existing_instruction = existing_instructions.get(str(message_id))
+                            if not system_instruction and existing_instruction and existing_instruction[1] == content:
+                                system_instruction = existing_instruction[0]
                         speaker_character_id = msg.get('speaker_character_id') or msg.get('speakerCharacterId')
                         speaker_name = msg.get('speaker_name') or msg.get('speakerName')
                         speaker_avatar = msg.get('speaker_avatar') or msg.get('speakerAvatar')
@@ -535,14 +547,14 @@ class ConversationsDAO:
                                               message_id = ?, sequence_number = ?, previous_message_id = ?,
                                               suggestions = ?, suggestions_status = ?, client_id = ?,
                                               image_thumbnail = ?, think_translations = ?, generation_duration_ms = ?,
-                                              quoted_message_json = ?,
+                                              quoted_message_json = ?, system_instruction = ?,
                                               speaker_character_id = ?, speaker_name = ?, speaker_avatar = ?
                                            WHERE id = ?""",
                                         (role, content, raw_content, image_url, msg_timestamp,
                                          message_id, sequence_number, previous_message_id,
                                          suggestions, suggestions_status, client_id,
                                          image_thumbnail, think_translations, generation_duration_ms,
-                                         quoted_message_json,
+                                         quoted_message_json, system_instruction,
                                          speaker_character_id, speaker_name, speaker_avatar,
                                          msg_id)
                                     )
@@ -553,12 +565,12 @@ class ConversationsDAO:
                             """INSERT OR REPLACE INTO messages 
                                (id, conversation_id, role, content, raw_content, image_url, timestamp, 
                                 message_id, sequence_number, previous_message_id, suggestions, suggestions_status, client_id, image_thumbnail, think_translations,
-                                generation_duration_ms, quoted_message_json, speaker_character_id, speaker_name, speaker_avatar,
+                                generation_duration_ms, quoted_message_json, system_instruction, speaker_character_id, speaker_name, speaker_avatar,
                                 is_hidden, hidden_at, hidden_reason, deleted_at, delete_reason)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                             (msg_id, conv_id, role, content, raw_content, image_url, msg_timestamp,
                              message_id, sequence_number, previous_message_id, suggestions, suggestions_status, client_id, image_thumbnail, think_translations,
-                             generation_duration_ms, quoted_message_json,
+                             generation_duration_ms, quoted_message_json, system_instruction,
                              speaker_character_id, speaker_name, speaker_avatar,
                              is_hidden, hidden_at, hidden_reason, deleted_at, delete_reason)
                         )
@@ -831,7 +843,7 @@ class ConversationsDAO:
                             pending = pending_message_ids(username, char_id, conv_id)
                         async with conn.execute(
                             """SELECT role, content, raw_content, image_url, timestamp, message_id, 
-                                      sequence_number, previous_message_id, suggestions, suggestions_status, client_id, think_translations, generation_duration_ms, quoted_message_json,
+                                      sequence_number, previous_message_id, suggestions, suggestions_status, client_id, think_translations, generation_duration_ms, quoted_message_json, system_instruction,
                                       speaker_character_id, speaker_name, speaker_avatar,
                                       is_hidden, hidden_at, hidden_reason
                                FROM messages 
@@ -844,7 +856,7 @@ class ConversationsDAO:
                                     continue
                                 role, content, raw_content, image_url, msg_timestamp, message_id, \
                                 sequence_number, previous_message_id, suggestions_json, suggestions_status, client_id, think_translations_json, \
-                                generation_duration_ms, quoted_message_json, speaker_character_id, speaker_name, speaker_avatar, \
+                                generation_duration_ms, quoted_message_json, system_instruction, speaker_character_id, speaker_name, speaker_avatar, \
                                 is_hidden, hidden_at, hidden_reason = msg_row
                                 
                                 msg = {
@@ -862,6 +874,8 @@ class ConversationsDAO:
                                 # 🔧 [修复] 返回 rawContent（包含思考标签的原始内容）
                                 if raw_content:
                                     msg['rawContent'] = raw_content
+                                    if role == 'assistant':
+                                        msg.update(decode_content_metadata(raw_content, content))
                                 
                                 if image_url:
                                     msg['image_url'] = image_url
@@ -880,6 +894,8 @@ class ConversationsDAO:
                                         msg['thinkTranslations'] = {}
                                 if generation_duration_ms is not None:
                                     msg['generation_duration_ms'] = int(generation_duration_ms)
+                                if role == "user" and system_instruction:
+                                    msg["system_instruction"] = system_instruction
                                 if quoted_message_json:
                                     try:
                                         msg['quoted_message'] = json.loads(quoted_message_json)
@@ -980,7 +996,7 @@ class ConversationsDAO:
                         messages = []
                         async with conn.execute(
                             """SELECT role, content, raw_content, image_url, timestamp, message_id, 
-                                      sequence_number, previous_message_id, suggestions, suggestions_status, client_id, think_translations, generation_duration_ms, quoted_message_json,
+                                      sequence_number, previous_message_id, suggestions, suggestions_status, client_id, think_translations, generation_duration_ms, quoted_message_json, system_instruction,
                                       speaker_character_id, speaker_name, speaker_avatar,
                                       is_hidden, hidden_at, hidden_reason
                                FROM messages 
@@ -991,7 +1007,7 @@ class ConversationsDAO:
                             async for msg_row in msg_cursor:
                                 role, content, raw_content, image_url, msg_timestamp, message_id, \
                                 sequence_number, previous_message_id, suggestions_json, suggestions_status, client_id, think_translations_json, \
-                                generation_duration_ms, quoted_message_json, speaker_character_id, speaker_name, speaker_avatar, \
+                                generation_duration_ms, quoted_message_json, system_instruction, speaker_character_id, speaker_name, speaker_avatar, \
                                 is_hidden, hidden_at, hidden_reason = msg_row
                                 msg = {
                                     'role': role,
@@ -1006,6 +1022,8 @@ class ConversationsDAO:
                                 }
                                 if raw_content:
                                     msg['rawContent'] = raw_content
+                                    if role == 'assistant':
+                                        msg.update(decode_content_metadata(raw_content, content))
                                 if image_url:
                                     msg['image_url'] = image_url
                                 if suggestions_json:
@@ -1023,6 +1041,8 @@ class ConversationsDAO:
                                         msg['thinkTranslations'] = {}
                                 if generation_duration_ms is not None:
                                     msg['generation_duration_ms'] = int(generation_duration_ms)
+                                if role == "user" and system_instruction:
+                                    msg["system_instruction"] = system_instruction
                                 if quoted_message_json:
                                     try:
                                         msg['quoted_message'] = json.loads(quoted_message_json)

@@ -141,7 +141,7 @@ class SearxngSearch:
         self.endpoint = endpoint if endpoint is not None else os.environ.get(
             "PONYCHAT_SEARXNG_URL", "http://127.0.0.1:18786")
         self.transport, self.resolver, self.calls = transport, resolver, 0
-        self.page_calls, self.page_cache = 0, {}
+        self.page_calls, self.page_cache, self.copy_source_cache = 0, {}, {}
         self.snapshot_dir = snapshot_dir
 
     async def search(self, arguments):
@@ -350,7 +350,26 @@ class SearxngSearch:
             self.page_cache[url] = dict(result)
         return result
 
-    async def _read_page(self, url):
+    async def read_copy_source(self, url, version, *, lyrics):
+        from .source_verbatim import snapshot_lyrics
+
+        url = url.strip()
+        key = (url, version, lyrics)
+        if key in self.copy_source_cache:
+            return self.copy_source_cache[key]
+        snapshot = await asyncio.to_thread(read_snapshot, url, self.snapshot_dir) if lyrics else None
+        if snapshot and not snapshot['content_truncated']:
+            text = snapshot_lyrics(snapshot['content'], version)
+            if text:
+                result = {'status': 'success', 'url': snapshot['url'], 'text': text}
+                self.copy_source_cache[key] = result
+                return result
+        # Alternate versions need positively identified source evidence.
+        result = await self._read_page(url, copy_kind='lyrics' if lyrics else 'prose') if version == 'standard' else {'status': 'no_source_text'}
+        self.copy_source_cache[key] = result
+        return result
+
+    async def _read_page(self, url, *, copy_kind=None):
         base = {"provider": "direct_webpage", "requested_url": url,
                 "fetched_at": datetime.now(timezone.utc).isoformat(),
                 "note": AUTONOMOUS_WEB_SEARCH_TEXT['base_1']}
@@ -412,6 +431,11 @@ class SearxngSearch:
             final_url, body, content_type, encoding = await asyncio.wait_for(fetch(), timeout=20)
             if b'Just a moment...' in body[:8192] and b'cf-' in body[:8192]:
                 raise _PageReadError('access_denied')
+            if copy_kind:
+                from .source_verbatim import extract_source_text
+                text, preview = extract_source_text(body, content_type, encoding, lyrics=copy_kind == 'lyrics')
+                return {'url': final_url, 'text': text,
+                        'status': 'success' if text else 'source_preview' if preview else 'no_source_text'}
             title, content, truncated = _page_text(body, content_type, encoding)
             if not content:
                 return {**base, "status": "empty", "url": final_url, "title": title}

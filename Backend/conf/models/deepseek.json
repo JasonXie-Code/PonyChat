@@ -8,6 +8,7 @@
       "endpoint": "https://api.deepseek.com",
       "api_key": "${PONYCHAT_DEEPSEEK_API_KEY}",
       "model_name": "deepseek-flash",
+      "normal_reply_renderer": "gemma4-12b-hauhau-balanced",
       "description": "DeepSeek V4.1 Flash · 文本与视觉统一 low 思考",
       "enabled": true,
       "hidden": false,

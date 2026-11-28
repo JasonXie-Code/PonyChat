@@ -2,20 +2,22 @@
 
 
 from .Prompts import AUTONOMOUS_SHORTCUTS_TEXT, lifecycle_spirit_rules
+from Backend.chat_modules.system_instructions import DESCRIPTION_TARGETS
 
 
-def _normalize_description_shortcut_user_message(content: str, *, character_species: str = "") -> str:
-    text = str(content or "").strip()
-    if _is_story_progression_shortcut_text(text):
+def _normalize_description_shortcut_user_message(
+    content: str, *, system_instruction: str | None = None, character_species: str = ""
+) -> str:
+    if system_instruction == "story":
         return (
             "本轮要求推进剧情时，按当前对话事实、角色性格、关系阶段和现场处境，呈现下一小段实际进展。\n"
             "描写当前角色时，指角色设定中的角色，不是模型自身；不输出模型自述。\n"
             f"{_story_progression_shortcut_guidance()}"
             "交付时，不解释请求来源或后台处理过程。"
         )
-    if not _is_description_shortcut_text(text):
+    target = DESCRIPTION_TARGETS.get(system_instruction)
+    if target is None:
         return content
-    target = _description_shortcut_target(text)
     species_guidance = _build_character_species_description_guidance(character_species)
     return (
         f"本轮要求描写{target}时，描写当前角色此刻的状态，不描写模型自身。\n"

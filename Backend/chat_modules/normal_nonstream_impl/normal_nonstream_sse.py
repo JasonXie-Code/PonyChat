@@ -308,11 +308,15 @@ async def handle_normal_nonstream_sse(
                 save_evt["assistant_messages"] = asst_meta
             if asset_meta:
                 save_evt["assistant_assets"] = asset_meta
+            exact_copy = getattr(request, "_autonomous_exact_copy", False)
             units = build_assistant_units(
                 raw_res,
                 reply_sequence=getattr(request, "_assistant_reply_sequence", None),
                 attachment_by_request_id=getattr(request, "_assistant_asset_by_request_id", None) or {},
                 fallback_attachments=list(getattr(request, "_assistant_asset_attachments", None) or []),
+                preserve_single_newlines=getattr(request, "_autonomous_preserve_reply_text", False),
+                single_text_bubble=exact_copy,
+                text_units=getattr(request, "_autonomous_text_units", None),
             )
             voice_sentences_by_text_index = getattr(request, "_normal_voice_sentences_by_text_index", None) or {}
             if isinstance(voice_sentences_by_text_index, dict) and voice_sentences_by_text_index:
@@ -321,8 +325,9 @@ async def handle_normal_nonstream_sse(
                     if unit.get("type") != "text":
                         continue
                     sentence_entries = voice_sentences_by_text_index.get(_voice_text_idx)
-                    if isinstance(sentence_entries, list) and sentence_entries:
+                    if isinstance(sentence_entries, list):
                         unit["voice_sentences"] = sentence_entries
+                        unit["skip_voice"] = not sentence_entries
                     _voice_text_idx += 1
             total_text = sum(1 for u in units if u.get("type") == "text")
             total_assets = sum(1 for u in units if u.get("type") == "asset")
@@ -368,7 +373,10 @@ async def handle_normal_nonstream_sse(
                 current_content: str,
                 *,
                 current_voice_result: dict | None = None,
+                immediate: bool = False,
             ) -> float:
+                if immediate:
+                    return 0.0
                 try:
                     from .voice_messages import voice_result_display_delay_seconds
                     voice_delay = voice_result_display_delay_seconds(current_voice_result, current_content)
@@ -415,7 +423,7 @@ async def handle_normal_nonstream_sse(
                         if _voice_text_idx < len(asst_meta):
                             message_id = str(asst_meta[_voice_text_idx].get("message_id") or "").strip()
                         content = str(unit.get("content") or "").strip()
-                        if message_id and content:
+                        if message_id and content and not unit.get("skip_voice"):
                             voice_prepare_tasks_by_message_id[message_id] = asyncio.create_task(
                                 prepare_voice_generation_for_message(
                                     username=username,
@@ -440,7 +448,7 @@ async def handle_normal_nonstream_sse(
             async def _attach_voice_result_for_current_text(evt: dict, unit: dict) -> None:
                 _raise_if_superseded("NORMAL_STEP_3_VOICE_ATTACH_START")
                 message_id = str(evt.get("id") or evt.get("message_id") or "").strip()
-                if not message_id:
+                if not message_id or unit.get("skip_voice"):
                     return
                 if message_id in voice_results_by_message_id:
                     _attach_voice_result(evt)
@@ -492,8 +500,10 @@ async def handle_normal_nonstream_sse(
                 for unit in units:
                     if unit.get("type") != "text":
                         continue
-                    para = str(unit.get("content") or "").strip()
-                    if not para:
+                    para = str(unit.get("content") or "")
+                    if not unit.get("content_format"):
+                        para = para.strip()
+                    if not para.strip():
                         continue
                     para_evt: dict = {
                         "type": "assistant_paragraph",
@@ -501,6 +511,10 @@ async def handle_normal_nonstream_sse(
                         "index": text_idx,
                         "total": total_text,
                     }
+                    if unit.get("content_format"):
+                        para_evt["content_format"] = unit["content_format"]
+                        if unit.get("source_quote_has_intro"):
+                            para_evt["source_quote_has_intro"] = True
                     _attach_speaker_event(para_evt)
                     if asst_ids and text_idx < len(asst_ids):
                         para_evt["id"] = asst_ids[text_idx]
@@ -517,6 +531,7 @@ async def handle_normal_nonstream_sse(
                         delay_seconds = _message_part_delay_seconds(
                             para,
                             current_voice_result=current_voice_result,
+                            immediate=unit.get("immediate", False),
                         )
                         delay_seconds = _consume_delivery_delay(delay_seconds)
                         await _set_message_display_schedule(para_evt, delay_seconds)
@@ -570,8 +585,10 @@ async def handle_normal_nonstream_sse(
                 asset_idx = 0
                 for i, unit in enumerate(units):
                     if unit.get("type") == "text":
-                        para = str(unit.get("content") or "").strip()
-                        if not para:
+                        para = str(unit.get("content") or "")
+                        if not unit.get("content_format"):
+                            para = para.strip()
+                        if not para.strip():
                             continue
                         para_evt: dict = {
                             "type": "assistant_paragraph",
@@ -579,6 +596,10 @@ async def handle_normal_nonstream_sse(
                             "index": text_idx,
                             "total": total_text,
                         }
+                        if unit.get("content_format"):
+                            para_evt["content_format"] = unit["content_format"]
+                            if unit.get("source_quote_has_intro"):
+                                para_evt["source_quote_has_intro"] = True
                         _attach_speaker_event(para_evt)
                         if asst_ids and text_idx < len(asst_ids):
                             para_evt["id"] = asst_ids[text_idx]
@@ -595,6 +616,7 @@ async def handle_normal_nonstream_sse(
                             delay_seconds = _message_part_delay_seconds(
                                 para,
                                 current_voice_result=current_voice_result,
+                                immediate=unit.get("immediate", False),
                             )
                             delay_seconds = _consume_delivery_delay(delay_seconds)
                             await _set_message_display_schedule(para_evt, delay_seconds)

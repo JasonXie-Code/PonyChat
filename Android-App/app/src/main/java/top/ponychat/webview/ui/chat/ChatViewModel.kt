@@ -424,7 +424,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // 部分接口/历史只落 content 整包 JSON、raw 为空；重装拉历史后需能解析 scene，与 ChatScreen 中 effectiveRaw 一致
         val effectiveRaw = msg.rawContent?.trim()?.takeIf { it.isNotBlank() }
             ?: if (msg.role == "assistant" && c.startsWith("{")) c else null
-        val restoredContent = restoreRemoteChatImagesForDisplay(getApplication(), msg.content)
+        val restoredContent = if (msg.contentFormat == SourceQuoteFormat) {
+            msg.content
+        } else {
+            restoreRemoteChatImagesForDisplay(getApplication(), msg.content)
+        }
         val normalizedContent = if (msg.attachments.orEmpty().isNotEmpty() && restoredContent.trim() == "[表情]") {
             ""
         } else {
@@ -449,6 +453,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             sceneMetadata = null,
             galgameOptions = opts,
             quotedMessage = msg.quotedMessage,
+            systemInstruction = msg.systemInstruction,
+            contentFormat = msg.contentFormat,
+            sourceQuoteHasIntro = msg.sourceQuoteHasIntro,
             attachments = msg.attachments.orEmpty(),
             voiceState = ChatVoiceCache.hydrate(getApplication(), effectiveVoiceState(msg)),
             speakerCharacterId = msg.speakerCharacterId,
@@ -587,6 +594,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             id = paraId,
             role = "assistant",
             content = delta.content,
+            contentFormat = delta.contentFormat,
+            sourceQuoteHasIntro = delta.sourceQuoteHasIntro,
             timestamp = delta.timestamp ?: System.currentTimeMillis(),
             isStreaming = false,
             messageId = paraId,
@@ -604,6 +613,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ChatMessage(
                 role = "assistant",
                 content = delta.content,
+                contentFormat = delta.contentFormat,
+                sourceQuoteHasIntro = delta.sourceQuoteHasIntro,
                 messageId = paraId,
                 timestamp = newMsg.timestamp,
                 sequenceNumber = delta.sequenceNumber,

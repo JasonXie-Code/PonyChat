@@ -47,6 +47,8 @@ internal fun List<Message>.isSameVisibleMessageListAs(other: List<Message>): Boo
         uiMessageKey(a) == uiMessageKey(b) &&
             a.role == b.role &&
             a.content == b.content &&
+            a.contentFormat == b.contentFormat &&
+            a.sourceQuoteHasIntro == b.sourceQuoteHasIntro &&
             a.timestamp == b.timestamp &&
             a.isStreaming == b.isStreaming &&
             a.isError == b.isError &&

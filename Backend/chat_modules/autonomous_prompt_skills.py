@@ -8,7 +8,7 @@ from __future__ import annotations
 from .Prompts import (AUTONOMOUS_PROMPT_SKILLS_TEXT, CHAT_SKILL_TEXTS,
                       COGNITION_CORE, RELATIONSHIP_MODE_TEXT, calculation, evidence,
                       narrative, SKILL_WHEN, SKILL_TITLES, EXPRESSION_FULL_REFERENCE_POLICY,
-                      EXPRESSION_MATERIAL_SOURCE_NOTE, EXPRESSION_MATERIAL_ROUTING)
+                      EXPRESSION_MATERIAL_SOURCE_NOTE, EXPRESSION_MATERIAL_ROUTING, SEMANTIC_PLANNING_SKILLS)
 
 import hashlib
 import json
@@ -105,6 +105,7 @@ class PromptSkills:
         self.allow_dash = False
         self.server_core_manuals = []
         self.server_perspective = ''
+        self.semantic_planning = False
         self.full_reference_supplied = False
         self.current_text = ""
         self.preferences = preferences
@@ -135,13 +136,10 @@ class PromptSkills:
             "lifecycle": (SKILL_WHEN["lifecycle"], getattr(self.business, "lifecycle_guidance", "")),
             "handoff": (SKILL_WHEN["handoff"], getattr(self.business, "handoff_guidance", "")),
         }
-        # 偏好块只拼一次：调用方给的 guidance 与已保存值指向同一段文本时，
-        # 不再在"当前已保存偏好："后面重复一遍。
+        # Saved preferences travel in the task, so the skill only adds distinct guidance.
         preferences_body = CHAT_SKILL_TEXTS['preferences']
-        if preference_guidance:
+        if preference_guidance.strip() and preference_guidance.strip() != self.preferences.strip():
             preferences_body += "\n" + preference_guidance
-        if self.preferences and self.preferences.strip() != (preference_guidance or "").strip():
-            preferences_body += '\n当前已保存偏好：\n' + self.preferences
         self.catalog["preferences"] = (SKILL_WHEN["preferences"], preferences_body)
         from .autonomous_behavior_policy import continuity
         self.catalog["continuity"] = (SKILL_WHEN["continuity"], continuity)
@@ -154,6 +152,7 @@ class PromptSkills:
 
     def prepare_task_manuals(self, data):
         """Keep live contracts discoverable, without repeating their full manuals."""
+        self.semantic_planning = data.get("reply_composition") == "semantic_packet"
         if getattr(getattr(self.business, 'request', None), '_normal_dead_spirit_reply', False):
             data.pop('description_shortcut_contract', None)
             data.pop('story_shortcut_contract', None)
@@ -247,6 +246,8 @@ class PromptSkills:
         """Use the registered name as the main title, retaining all body text."""
         title = SKILL_TITLES[name]
         body = self.catalog[name][1]
+        if self.semantic_planning:
+            body = SEMANTIC_PLANNING_SKILLS.get(name, body)
         return body if body.startswith(title + '\n') else title + '\n' + body
 
     async def reference(self, args):
@@ -319,6 +320,7 @@ class PromptSkills:
         environment = str(data.get("environment") or "")
         if self.preferences:
             environment = environment.replace(self.preferences, "")
+            data["saved_custom_preferences"] = self.preferences
         if self.preference_guidance:
             environment = environment.replace(self.preference_guidance, "")
         data["environment"] = environment.strip()
@@ -359,15 +361,21 @@ class PromptSkills:
                     calendar[kind + "_missing_periods"] = [e.get("period") for e in entries if e.get("status") == "missing"]
         # The tool returns manuals in this session. Never inject them again into
         # system on retries; this keeps the task prompt stable and avoids copies.
-        new_system = direct_system(COGNITION_CORE)
+        from .AgentPrompts import AGENT_LANGUAGE_STYLE_POLICY, EMOJI_REPLY_POLICY
+        from .system_instructions import SYSTEM_INSTRUCTION_POLICY
+        new_system = "\n".join((direct_system(COGNITION_CORE), SYSTEM_INSTRUCTION_POLICY, EMOJI_REPLY_POLICY))
+        if data.get("response_style_guidance"):
+            new_system += "\n" + AGENT_LANGUAGE_STYLE_POLICY
         if data.get("defer_reply_state"):
             from .Prompts import FOREGROUND_REPLY_STATE_PROMPT
             new_system += "\n\n" + FOREGROUND_REPLY_STATE_PROMPT
         required_skills = ['evidence']
         relationship_state = data.get('relationship_state') or data.get('relationship_context') or {}
         relationship_stage = relationship_state.get('relationship_stage') if isinstance(relationship_state, dict) else None
-        if relationship_stage in {'flirting', 'committed_partner', 'intimate_partner'} or re.search(
-                r'恋爱|交往|暧昧|亲吻|吻你|吻我|亲你|亲我|拥抱|抱抱|牵手|牵.{0,3}蹄|挨近|靠近|不只是.{0,8}朋友|喜欢你|喜欢我',
+        if relationship_stage in {'flirting', 'committed_partner', 'intimate_partner', 'broken_up', 'in_conflict',
+                                  'mutual_dislike', 'hurtful_dynamic'} or re.search(
+                r'恋爱|交往|暧昧|约会|好感|伴侣|确定关系|分手|伤害|推倒|堵住|威胁|道歉|'
+                r'亲吻|吻你|吻我|亲你|亲我|拥抱|抱抱|牵手|牵.{0,3}蹄|挨近|靠近|不只是.{0,8}朋友|喜欢你|喜欢我',
                 self.current_text):
             # This is part of the existing batch read, before expression work.
             required_skills.append('relationship')
@@ -433,8 +441,14 @@ class PromptSkills:
                 full_reference_supplied=True,
                 rule=EXPRESSION_FULL_REFERENCE_POLICY)
         if self.server_core_manuals:
-            data['server_loaded_core_manuals'] = self.server_core_manuals
-            data['non_speech_perspective_contract'] = self.server_perspective
+            data['server_loaded_core_manuals'] = [
+                {**item, 'instructions': self.skill_instructions(item['skill'])}
+                if item['skill'] in SEMANTIC_PLANNING_SKILLS else item
+                for item in self.server_core_manuals
+            ]
+            data['non_speech_perspective_contract'] = (
+                SEMANTIC_PLANNING_SKILLS['reply_perspective'] if self.semantic_planning else self.server_perspective
+            )
         if pending:
             new_system += AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_4'] + ", ".join(pending) + AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_3']
         if data.get("completion_feedback"):
@@ -520,9 +534,18 @@ class PromptSkills:
                     return await original.callback(interaction_modes.scope_memory(arguments, self.interaction_mode))
 
                 tools['stage_memory'] = HarnessTool(scoped_memory, original.description, original.parameters)
+            if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
+                from .semantic_reply_renderer import PLAN_CONTRACT
+                options['system_prompt'] += '\n' + PLAN_CONTRACT
             result = await base_runner(prompt, config, {**tools, **extra}, **options)
             if result.get('finish_reason') == 'completed' and self.interaction_mode is None:
                 result['mode_selection_required'] = True
+            if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
+                result['reply_renderer_context'] = {
+                    'interaction_mode': self.interaction_mode,
+                    'visible_punctuation_policy': self.task_snapshot['visible_punctuation_policy'],
+                    'user_profile': self.participants['user']['profile'],
+                }
             return result
         return call
 
@@ -548,7 +571,9 @@ async def run_skill_turn(actual_turn, *, home_profile="", reference_guidance="",
     expression_review = {'status': 'disabled', 'executor': 'main_agent',
                          'independent_review_calls': 0}
     interaction_modes.attach_mode(result, session.interaction_mode)
-    result["prompt_skills"] = {"version": "agent-scoped-skills-v4-role-led", "reply_composer": "agent", "expression_review": expression_review, "dash_allowed": session.allow_dash, "has_homepage_intro": session.has_intro, "searched_this_turn": session.reference_searched, "gate_rejections": session.gate_rejections, "attempts": session.attempts, "reads": session.reads,
+    renderer = result.get('reply_renderer') or {}
+    composer = renderer['model'] if renderer.get('status') == 'rendered' else 'agent'
+    result["prompt_skills"] = {"version": "agent-scoped-skills-v4-role-led", "reply_composer": composer, "expression_review": expression_review, "dash_allowed": session.allow_dash, "has_homepage_intro": session.has_intro, "searched_this_turn": session.reference_searched, "gate_rejections": session.gate_rejections, "attempts": session.attempts, "reads": session.reads,
                                "interaction_mode": session.interaction_mode,
                                "profile_before": len(session.profile), "profile_after": len(session.profile or session.card),
                                "profile_sha256": hashlib.sha256(session.profile.encode()).hexdigest()}

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .reply_language_state import encode_language
+from .reply_language_state import SOURCE_QUOTE_FORMAT, encode_language
 
 import base64
 import json
@@ -284,7 +284,9 @@ async def run_conversation_persistence(
         async with lock_ctx:
             requested_conv_id = str(request.conversation_id or "").strip()
             conv_id = requested_conv_id
-            clean_content = re.sub(r'<(?:think|thinking)>.*?</(?:think|thinking)>', '', full_text, flags=re.DOTALL).strip()
+            exact_copy = getattr(request, "_autonomous_exact_copy", False)
+            clean_content = full_text if exact_copy else re.sub(
+                r'<(?:think|thinking)>.*?</(?:think|thinking)>', '', full_text, flags=re.DOTALL).strip()
             now_ts = int(time.time() * 1000)
             generation_duration_ms = (now_ts - gen_start_ms) if gen_start_ms > 0 else None
             existing_messages = []
@@ -426,7 +428,8 @@ async def run_conversation_persistence(
 
                     base = dict(existing_by_mid.get(req_mid) or {})
                     base["role"] = getattr(req_msg, "role", None) or base.get("role") or "user"
-                    base["content"] = getattr(req_msg, "content", None) or base.get("content") or ""
+                    previous_content = base.get("content")
+                    base["content"] = getattr(req_msg, "content", None) or previous_content or ""
                     base["timestamp"] = getattr(req_msg, "timestamp", None) or base.get("timestamp") or (now_ts - 1000 + idx)
                     base["image_url"] = getattr(req_msg, "image_url", None) or base.get("image_url")
                     base["message_id"] = req_mid or base.get("message_id") or generate_message_id()
@@ -438,6 +441,10 @@ async def run_conversation_persistence(
                             else a
                             for a in (req_attachments or [])
                         ]
+                    if base["role"] == "user" and getattr(req_msg, "system_instruction", None):
+                        base["system_instruction"] = req_msg.system_instruction
+                    elif base["role"] != "user" or base["content"] != previous_content:
+                        base.pop("system_instruction", None)
                     req_quote = getattr(req_msg, "quoted_message", None)
                     if req_quote is not None:
                         if hasattr(req_quote, "model_dump"):
@@ -485,7 +492,8 @@ async def run_conversation_persistence(
                         should_add_user = False
                 if should_add_user and char_convs:
                     last_conv_msg = char_convs[-1]
-                    if last_conv_msg.get("role") == "user" and last_conv_msg.get("content") == user_content:
+                    if (last_conv_msg.get("role") == "user" and last_conv_msg.get("content") == user_content
+                            and last_conv_msg.get("system_instruction") == getattr(last_user_msg, "system_instruction", None)):
                         if user_timestamp and last_conv_msg.get("timestamp") and abs(user_timestamp - last_conv_msg.get("timestamp")) < 5000:
                             should_add_user = False
                 if should_add_user:
@@ -503,6 +511,8 @@ async def run_conversation_persistence(
                             else a
                             for a in (req_attachments or [])
                         ]
+                    if getattr(last_user_msg, "system_instruction", None):
+                        new_user_msg["system_instruction"] = last_user_msg.system_instruction
                     req_quote = getattr(last_user_msg, "quoted_message", None)
                     if req_quote is not None:
                         if hasattr(req_quote, "model_dump"):
@@ -512,9 +522,12 @@ async def run_conversation_persistence(
                         elif isinstance(req_quote, dict):
                             new_user_msg["quoted_message"] = {k: v for k, v in req_quote.items() if v is not None}
                     char_convs.append(new_user_msg)
-            # 任意换行均拆分为独立气泡（与 normal_nonstream.py 保持一致）
+            preserve_single_newlines = getattr(request, "_autonomous_preserve_reply_text", False)
             _full_clean = (clean_content or full_text or "").strip()
-            _paragraphs = split_assistant_paragraphs(_full_clean)
+            source_units = getattr(request, "_autonomous_text_units", None)
+            _paragraphs = ([unit["content"] for unit in source_units] if source_units
+                           else split_assistant_paragraphs(_full_clean, preserve_single_newlines=preserve_single_newlines,
+                                                           single_text_bubble=exact_copy))
 
             should_add_assistant = bool(_paragraphs)
             if should_add_assistant and bool(getattr(request, "_normal_internal_proactive_trigger", False)):
@@ -555,18 +568,24 @@ async def run_conversation_persistence(
             assistant_asset_by_request_id = getattr(request, "_assistant_asset_by_request_id", None) or {}
             assistant_asset_attachments = list(getattr(request, "_assistant_asset_attachments", None) or [])
             units = build_assistant_units(
-                "\n".join(_paragraphs),
+                "\n\n".join(_paragraphs),
                 reply_sequence=getattr(request, "_assistant_reply_sequence", None),
                 attachment_by_request_id=assistant_asset_by_request_id,
                 fallback_attachments=assistant_asset_attachments,
+                preserve_single_newlines=preserve_single_newlines,
+                single_text_bubble=exact_copy,
+                text_units=source_units if should_add_assistant else None,
             )
             prev_id = char_convs[-1].get("message_id") if char_convs else None
             first_text = True
             for i, unit in enumerate(units):
                 typ = unit.get("type")
                 if typ == "text":
-                    para = str(unit.get("content") or "").strip()
-                    if not para:
+                    is_source_quote = unit.get("content_format") == SOURCE_QUOTE_FORMAT
+                    para = str(unit.get("content") or "")
+                    if not is_source_quote:
+                        para = para.strip()
+                    if not para.strip():
                         continue
                     para_id = generate_message_id()
                     if first_text:
@@ -575,7 +594,13 @@ async def run_conversation_persistence(
                     msg_ts = now_ts + i
                     msg_seq = len(char_convs)
                     assistant_msg: dict = {
-                        "role": "assistant", "content": para, "rawContent": encode_language(para, getattr(request, "_normal_reply_language", None), getattr(request, "_normal_reply_voice", None)),
+                        "role": "assistant", "content": para,
+                        "rawContent": encode_language(
+                            para, getattr(request, "_normal_reply_language", None),
+                            getattr(request, "_normal_reply_voice", None),
+                            source_quote=is_source_quote,
+                            source_quote_has_intro=unit.get("source_quote_has_intro") is True,
+                        ),
                         "timestamp": msg_ts, "model": model_name, "message_id": para_id,
                         "sequence_number": msg_seq,
                         "previous_message_id": prev_id,
@@ -774,8 +799,12 @@ async def persist_hidden_assistant_generation(
     """Append a superseded assistant result as hidden without rewriting visible history."""
     if not request.username or not request.character_id:
         return True, "", None
-    clean_content = re.sub(r'<(?:think|thinking)>.*?</(?:think|thinking)>', '', full_text or "", flags=re.DOTALL).strip()
-    paragraphs = split_assistant_paragraphs(clean_content)
+    exact_copy = getattr(request, "_autonomous_exact_copy", False)
+    clean_content = full_text if exact_copy else re.sub(
+        r'<(?:think|thinking)>.*?</(?:think|thinking)>', '', full_text or "", flags=re.DOTALL).strip()
+    preserve_single_newlines = getattr(request, "_autonomous_preserve_reply_text", False)
+    paragraphs = split_assistant_paragraphs(clean_content, preserve_single_newlines=preserve_single_newlines,
+                                            single_text_bubble=exact_copy)
     has_assets = bool(
         getattr(request, "_assistant_asset_by_request_id", None)
         or getattr(request, "_assistant_asset_attachments", None)
@@ -854,10 +883,12 @@ async def persist_hidden_assistant_generation(
             assistant_asset_by_request_id = getattr(request, "_assistant_asset_by_request_id", None) or {}
             assistant_asset_attachments = list(getattr(request, "_assistant_asset_attachments", None) or [])
             units = build_assistant_units(
-                "\n".join(paragraphs),
+                "\n\n".join(paragraphs),
                 reply_sequence=getattr(request, "_assistant_reply_sequence", None),
                 attachment_by_request_id=assistant_asset_by_request_id,
                 fallback_attachments=assistant_asset_attachments,
+                preserve_single_newlines=preserve_single_newlines,
+                **({"single_text_bubble": True} if exact_copy else {}),
             )
             prev_id = char_convs[-1].get("message_id") if char_convs else None
             hidden_ids: list[str] = []

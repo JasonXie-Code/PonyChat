@@ -6,38 +6,43 @@ MAX_PREFERENCE_LENGTH = 4000
 SEXUAL_LANGUAGE_STYLES = {"euphemistic", "default", "direct"}
 
 
+def _scoped_value(settings: dict, field: str, character_id: str, mode: str):
+    if not isinstance(settings, dict) or not character_id or mode not in MODES:
+        return None
+    characters = settings.get(field)
+    modes = characters.get(character_id) if isinstance(characters, dict) else None
+    return modes.get(mode) if isinstance(modes, dict) else None
+
+
 def sexual_language_style(settings: dict, character_id: str, mode: str) -> str:
     """Read the typed account / character / mode style, defaulting to default."""
-    if not isinstance(settings, dict) or not character_id or mode not in MODES:
-        return "default"
-    value = settings.get("sexual_language_style", {}).get(character_id, {}).get(mode)
-    return value if value in SEXUAL_LANGUAGE_STYLES else "default"
+    value = _scoped_value(settings, "sexual_language_style", character_id, mode)
+    return value if isinstance(value, str) and value in SEXUAL_LANGUAGE_STYLES else "default"
 
 
 def sexual_language_style_prompt(settings: dict, character_id: str, mode: str) -> str:
-    if not isinstance(settings, dict) or not character_id or mode not in MODES:
-        return ""
-    stored = settings.get("sexual_language_style", {}).get(character_id, {}).get(mode)
-    if stored not in SEXUAL_LANGUAGE_STYLES:
+    stored = _scoped_value(settings, "sexual_language_style", character_id, mode)
+    if not isinstance(stored, str) or stored not in SEXUAL_LANGUAGE_STYLES:
         return ""
     return PERSONAL_PREFERENCES_TEXT['config_header'] + "\nsexual_language_style: " + stored
 
 
-def personal_preferences_prompt(settings: dict, character_id: str, mode: str) -> str:
-    """完整的偏好注入块（配置行 + 已保存偏好）。调用方各自决定放在哪个提示词槽位。"""
-    if not isinstance(settings, dict) or not character_id or mode not in MODES:
-        return ""
-    style_prompt = sexual_language_style_prompt(settings, character_id, mode)
-    characters = settings.get("personal_preferences")
-    modes = characters.get(character_id) if isinstance(characters, dict) else None
-    value = modes.get(mode) if isinstance(modes, dict) else None
+def custom_preferences_prompt(settings: dict, character_id: str, mode: str) -> str:
+    """The saved free-form preferences interpreted by the normal Agent."""
+    value = _scoped_value(settings, "personal_preferences", character_id, mode)
     if not isinstance(value, str) or not value.strip():
-        return style_prompt
-    blocks = [PERSONAL_PREFERENCES_TEXT['config_header'],
-              PERSONAL_PREFERENCES_TEXT['saved_header'] + "\n" + value.strip()[:MAX_PREFERENCE_LENGTH]]
-    if style_prompt:
-        blocks.append(style_prompt.split("\n", 1)[1])
-    return "\n".join(blocks)
+        return ""
+    return "\n".join((PERSONAL_PREFERENCES_TEXT['config_header'], PERSONAL_PREFERENCES_TEXT['saved_header'],
+                      value.strip()[:MAX_PREFERENCE_LENGTH]))
+
+
+def personal_preferences_prompt(settings: dict, character_id: str, mode: str) -> str:
+    """Keep the combined preference block for game and compatibility callers."""
+    custom = custom_preferences_prompt(settings, character_id, mode)
+    style = sexual_language_style_prompt(settings, character_id, mode)
+    if custom and style:
+        return custom + "\n" + style.split("\n", 1)[1]
+    return custom or style
 
 
 async def load_personal_preferences_prompt(username: str, character_id: str, mode: str) -> str:

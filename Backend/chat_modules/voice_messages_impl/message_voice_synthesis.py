@@ -353,6 +353,8 @@ async def prepare_voice_generation_for_messages(
     eligible: list[dict[str, Any]] = []
     text_units = [u for u in assistant_units if isinstance(u, dict) and u.get("type") == "text"]
     for idx, unit in enumerate(text_units):
+        if unit.get("skip_voice"):
+            continue
         meta = assistant_meta[idx] if idx < len(assistant_meta) else {}
         message_id = str(meta.get("message_id") or "").strip()
         content = str(unit.get("content") or "").strip()
@@ -649,12 +651,11 @@ async def recover_pending_voice_messages(
             """
             SELECT mvs.conversation_id,
                    mvs.message_id,
-                   mvs.voice_id,
                    mvs.tts_text,
                    mvs.transcript,
                    mvs.voice_sentences_json,
                    m.content AS message_content,
-                   c.character_id,
+                   COALESCE(NULLIF(TRIM(m.speaker_character_id), ''), c.character_id) AS character_id,
                    u.username
               FROM message_voice_states mvs
               JOIN messages m
@@ -702,7 +703,6 @@ async def recover_pending_voice_messages(
                 conversation_id=conv_id,
                 message_id=message_id,
                 content=content,
-                voice_id=str(row.get("voice_id") or ""),
                 voice_sentences=sentence_entries,
                 push_update=True,
                 persist=True,
@@ -710,6 +710,9 @@ async def recover_pending_voice_messages(
             if result.get("ok"):
                 recovered += 1
                 logger.info("[VoiceMsg] recovered pending voice conv=%s mid=%s", conv_id[:12], message_id[:10])
+            elif result.get("error") == "character_voice_unavailable":
+                await upsert_voice_state(db, conversation_id=conv_id, message_id=message_id,
+                                         state=result["voice_state"])
         except Exception as exc:
             logger.warning("[VoiceMsg] recover pending failed conv=%s mid=%s: %s", conv_id[:12], message_id[:10], exc)
     return recovered

@@ -83,7 +83,9 @@ _NORMAL_STAGE3_PART_KINDS: set[str] = {
 _NORMAL_STAGE3_BRACKET_PART_KINDS = _NORMAL_STAGE3_PART_KINDS - {"speech"}
 
 
-def _normal_stage3_render_parts_bubble(item: dict, pos: int) -> tuple[str, dict[str, Any], str]:
+def _normal_stage3_render_parts_bubble(
+    item: dict, pos: int, *, preserve_text: bool = False,
+) -> tuple[str, dict[str, Any], str]:
     parts = item.get("parts")
     if not isinstance(parts, list) or not parts:
         return "", {}, f"第 {pos} 个 bubble 必须包含非空 parts 数组；旧 content/bracket_content/speech_content 格式不再接受。"
@@ -100,19 +102,18 @@ def _normal_stage3_render_parts_bubble(item: dict, pos: int) -> tuple[str, dict[
             allowed = "/".join(sorted(_NORMAL_STAGE3_PART_KINDS))
             return "", {}, f"第 {pos} 个 bubble.parts[{part_pos}].kind 必须是 {allowed} 之一，当前为 {kind or '空'}。"
         raw_text = str(part.get("text") or "")
-        if "\n" in raw_text or "\r" in raw_text:
-            return "", {}, f"第 {pos} 个 bubble.parts[{part_pos}].text 内部含换行；每个 part 文本内部不得换行。"
-        text = _normal_stage3_clean_field_text(raw_text)
-        if not text:
+        speech = kind == "speech"
+        text = raw_text if preserve_text else raw_text.replace('\r\n', '\n').replace('\r', '\n').strip()
+        if not text.strip():
             return "", {}, f"第 {pos} 个 bubble.parts[{part_pos}].text 不能为空。"
-        if _BRACKET_CHAR_RE.search(text):
+        if not preserve_text and _BRACKET_CHAR_RE.search(text):
             return "", {}, f"第 {pos} 个 bubble.parts[{part_pos}].text 不得包含括号；后端会根据 kind 统一添加全角括号。"
         kind_counts[kind] = kind_counts.get(kind, 0) + 1
-        speech = kind == "speech"
-        if not speech and not _normal_stage3_strip_bracket_terminal_period(text):
+        if not preserve_text and not speech and not _normal_stage3_strip_bracket_terminal_period(text):
             return "", {}, f"第 {pos} 个 bubble.parts[{part_pos}].text 去掉括号内句号后不能为空。"
         if groups and groups[-1][0] == speech:
-            groups[-1] = (speech, _join_normal_part_text(groups[-1][1], text))
+            joined = groups[-1][1] + text if preserve_text else _join_normal_part_text(groups[-1][1], text)
+            groups[-1] = (speech, joined)
         else:
             groups.append((speech, text))
 
@@ -124,15 +125,16 @@ def _normal_stage3_render_parts_bubble(item: dict, pos: int) -> tuple[str, dict[
         else:
             # Strip only at the end of a merged description. Periods between
             # its constituent parts are now sentence punctuation, not terminal.
-            text = _normal_stage3_strip_bracket_terminal_period(text)
+            text = text if preserve_text else _normal_stage3_strip_bracket_terminal_period(text)
             if not text:
                 return "", {}, f"第 {pos} 个 bubble 的描写去掉括号内句号后不能为空。"
-            rendered_parts.append(f"（{text}）")
+            rendered_parts.append(text if preserve_text else f"（{text}）")
             bracket_chars += len(text)
 
-    rendered = "".join(rendered_parts).strip()
-    rendered = _normal_stage3_strip_terminal_speech_period(rendered)
-    if not rendered:
+    rendered = "".join(rendered_parts)
+    if not preserve_text:
+        rendered = _normal_stage3_strip_terminal_speech_period(rendered.strip())
+    if not rendered.strip():
         return "", {}, f"第 {pos} 个 bubble.parts 渲染后为空。"
     return rendered, {
         "render_mode": "parts",

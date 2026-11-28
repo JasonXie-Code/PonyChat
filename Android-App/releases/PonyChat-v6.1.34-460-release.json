@@ -1,0 +1,18 @@
+{
+  "version_name": "6.1.34",
+  "version_code": 460,
+  "package": "top.ponychat.webview",
+  "sha256": "394e78cbb84f70ddd0aef3a5bd37f8ff985fa8854d5645aec9d7585d61162e46",
+  "bytes": 15140605,
+  "certificate_sha256": "a91fd0637ac948ed0a6ef86e3e5fdb7868bbb9d011498ef7c0145a41c3de4eb1",
+  "local_apk": "P:\\PonyChat\\Android-App\\releases\\PonyChat-v6.1.34-460-release.apk",
+  "public_url": "https://www.ponychat.org/download/apk",
+  "remote_path": null,
+  "backend_restart": false,
+  "published": true,
+  "release_notes": "普通聊天中的整段原文会单独使用 Markdown 排版，可一键复制并保留换行和格式。\n原文按聊天顺序整条显示，发送时无需额外等待。首条原文消息的头像与普通气泡对齐。",
+  "distribution": "local",
+  "local_distribution_path": "P:\\PonyChat\\var\\releases\\PonyChat-v6.1.34-460-release.apk",
+  "app_download_url": "https://39.101.74.217/download/apk",
+  "server_apk_upload": false
+}

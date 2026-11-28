@@ -333,6 +333,22 @@ fun MessageBubble(
     onRetryPendingAccept: (() -> Unit)? = null,
     onContextActionTriggered: () -> Unit = {}
 ) {
+    if (mode == "normal" && message.isAssistant() && message.contentFormat == SourceQuoteFormat) {
+        ChatSourceQuote(
+            content = message.content,
+            characterName = characterName,
+            characterAvatar = characterAvatarUrl,
+            apiBase = apiBase,
+            timestamp = message.timestamp,
+            showTimestamp = showTimestamp,
+            showAvatar = !message.sourceQuoteHasIntro && (message.autoScrollBatchIndex ?: 0) == 0,
+            onProfile = onNavigateToEditCharacter,
+            onQuote = onQuote,
+            onDelete = onDelete,
+            onAction = onContextActionTriggered,
+        )
+        return
+    }
     val isUser = message.isUser()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -627,7 +643,7 @@ fun MessageBubble(
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
-            Box(modifier = Modifier.fillMaxWidth(0.94f)) {
+            Box(modifier = Modifier.fillMaxWidth(ChatMessageWidthFraction)) {
                 // remember key 用 (id, 长度)：避免对 200KB base64 内容做 O(n) equals 比较
                 val userDisplayContent = remember(
                     message.id,
@@ -936,7 +952,7 @@ fun MessageBubble(
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.94f)
+                    .fillMaxWidth(ChatMessageWidthFraction)
                     .padding(vertical = 4.dp)
             ) {
                 if (mode.startsWith("galgame")) {

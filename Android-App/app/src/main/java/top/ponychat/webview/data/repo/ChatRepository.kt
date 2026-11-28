@@ -175,6 +175,8 @@ class ChatRepository(private val prefs: AppPreferences) {
                                 speakerName = jo.optString("speaker_name", "").ifBlank { null },
                                 speakerAvatar = jo.optString("speaker_avatar", "").ifBlank { null },
                                 displayOverdue = jo.optBoolean("client_display_overdue", false),
+                                contentFormat = jo.optString("content_format", "").ifBlank { null },
+                                sourceQuoteHasIntro = jo.optBoolean("source_quote_has_intro"),
                             )
                         )
                         return false
@@ -857,6 +859,8 @@ sealed class ChatDelta {
         val speakerName: String? = null,
         val speakerAvatar: String? = null,
         val displayOverdue: Boolean = false,
+        val contentFormat: String? = null,
+        val sourceQuoteHasIntro: Boolean = false,
     ) : ChatDelta()
     data class AssistantAsset(
         val messageId: String?,

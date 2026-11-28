@@ -3,16 +3,20 @@ from .Prompts import AUTONOMOUS_SCENE_STATE_TEXT
 
 from contextlib import closing
 import json
+import logging
 from pathlib import Path
 import sqlite3
 
 from ..agent_memory import evidence
 from ..agent_memory.schema import connect
 
+log = logging.getLogger(__name__)
+
 FIELDS = {'scene_time', 'location', 'user_position', 'character_position', 'contact', 'surroundings'}
 
 
-def validate_patch(value, allowed_sources, *, initial=False, previous=None):
+def validate_patch(value, allowed_sources, *, initial=False, previous=None,
+                   preserve_incomplete_positions=False):
     if not isinstance(value, dict) or set(value) != {'reset', 'changes'} or type(value['reset']) is not bool:
         raise ValueError(AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_1'])
     changes = value['changes']
@@ -44,7 +48,12 @@ def validate_patch(value, allowed_sources, *, initial=False, previous=None):
             old_position = str((previous or {}).get(other, {}).get('value') or '')
             if (moving in clean and clean[moving]['value'] != old and
                     other not in clean and subject in old_position):
-                raise ValueError(AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_9'] + other + AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_8'])
+                if not preserve_incomplete_positions:
+                    raise ValueError(AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_9'] + other +
+                                     AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_8'])
+                # Preserve the last consistent pair when the model cannot update both.
+                del clean[moving]
+                log.warning('Scene position change skipped: %s requires %s', moving, other)
     return {'reset': value['reset'], 'changes': clean}
 
 

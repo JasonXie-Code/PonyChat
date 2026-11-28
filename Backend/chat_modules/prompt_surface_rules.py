@@ -42,3 +42,11 @@ def dash_policy(data, preferences):
     return {'dash_allowed': dash_allowed(data, preferences),
             'necessary_dash_allowed': decision is not False,
             'strictly_forbidden': decision is False}
+
+
+def writer_punctuation_instruction(policy):
+    if policy.get('strictly_forbidden') or policy.get('necessary_dash_allowed') is False:
+        return '标点：台词和描写都不用破折号，逐字原文保留原标点。'
+    if policy.get('dash_allowed'):
+        return '标点：按本轮要求使用破折号，逐字原文保留原标点。'
+    return '标点：普通停顿用逗号、句号或断句，破折号仅用于逐字原文或固定写法。'

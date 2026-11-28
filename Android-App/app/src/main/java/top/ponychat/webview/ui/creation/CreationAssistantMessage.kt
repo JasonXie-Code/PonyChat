@@ -27,24 +27,10 @@ internal fun CreationAssistantMessage(message: CreationMessage, latest: Boolean,
     modifier: Modifier = Modifier, onProfile: () -> Unit, onDelete: () -> Unit, onRegenerate: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, showTimestamp: Boolean, minimumHeight: Dp = 0.dp,
     onContinue: () -> Unit = {}) {
-    val context = LocalContext.current
     val feedback = creationHapticAction()
     Box(Modifier.fillMaxWidth().heightIn(min = minimumHeight)) {
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.clickable(onClick = onProfile).semantics { contentDescription = "消息角色主页" }) {
-                PonyStyleAvatar(characterAvatar, characterName, apiBase, size = 40)
-            }
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(characterName, maxLines = 1, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (showTimestamp) Text(formatAssistantHeaderTime(message.timestamp), Modifier.weight(1f),
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
-            }
+        CreationReplyHeader(characterName, characterAvatar, apiBase, message.timestamp, showTimestamp, onProfile) {
             if (latest && !sending && !message.incomplete && session.messages.any { it.role == "user" }) {
                 val total = session.replyVersions.orEmpty().size.coerceAtLeast(1)
                 val index = session.selectedReplyVersion.coerceIn(0, total - 1)
@@ -70,11 +56,7 @@ internal fun CreationAssistantMessage(message: CreationMessage, latest: Boolean,
         else CreationMarkdown(message.content, Modifier.fillMaxWidth(),
             streaming = sending && message.id.startsWith("stream-"))
         if (!sending && !session.busy) Row(Modifier.padding(top = 8.dp)) {
-            PonyIconButton(onClick = { feedback {
-                (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                    .setPrimaryClip(ClipData.newPlainText("Markdown", message.content))
-            } }, icon = Icons.Default.ContentCopy, contentDescription = "复制 Markdown", iconSize = 15.dp,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
+            CreationReplyCopyButton(message.content)
             PonyIconButton(onClick = { feedback(onDelete) }, enabled = !busy, icon = Icons.Default.DeleteOutline,
                 contentDescription = "删除回复", iconSize = 18.dp,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
@@ -87,4 +69,48 @@ internal fun CreationAssistantMessage(message: CreationMessage, latest: Boolean,
         }
     }
     }
+}
+
+
+@Composable
+internal fun CreationReplyHeader(
+    characterName: String,
+    characterAvatar: String,
+    apiBase: String,
+    timestamp: Long,
+    showTimestamp: Boolean,
+    onProfile: () -> Unit,
+    showAvatar: Boolean = true,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showAvatar) {
+            Box(Modifier.clickable(onClick = onProfile).semantics { contentDescription = "消息角色主页" }) {
+                PonyStyleAvatar(characterAvatar, characterName, apiBase, size = 40)
+            }
+        }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(characterName, maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showTimestamp) Text(formatAssistantHeaderTime(timestamp), Modifier.weight(1f),
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f))
+        }
+        trailing()
+    }
+}
+
+@Composable
+internal fun CreationReplyCopyButton(content: String, onCopied: () -> Unit = {}) {
+    val context = LocalContext.current
+    val feedback = creationHapticAction()
+    PonyIconButton(onClick = { feedback {
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+            .setPrimaryClip(ClipData.newPlainText("Markdown", content))
+        onCopied()
+    } }, icon = Icons.Default.ContentCopy, contentDescription = "复制 Markdown", iconSize = 15.dp,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f))
 }

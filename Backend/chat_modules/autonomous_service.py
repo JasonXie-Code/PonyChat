@@ -47,11 +47,12 @@ def _merge_trusted_history(trusted_rows, request_rows):
 
 
 async def prepare_autonomous_request(request, model_config, *, profile, environment,
-                                     realtime_environment="", image_urls):
+                                     realtime_environment="", image_urls, authenticated_username=None):
     from .agent_logging import logged_normal
     return await logged_normal(_bounded_autonomous_request)(request, model_config,
         profile=profile, environment=environment,
-        realtime_environment=realtime_environment, image_urls=image_urls)
+        realtime_environment=realtime_environment, image_urls=image_urls,
+        authenticated_username=authenticated_username)
 
 
 async def _bounded_autonomous_request(*args, **kwargs):
@@ -60,7 +61,7 @@ async def _bounded_autonomous_request(*args, **kwargs):
 
 
 async def _prepare_autonomous_request(request, model_config, *, profile, environment,
-                                      realtime_environment="", image_urls):
+                                      realtime_environment="", image_urls, authenticated_username=None):
     from .agent_logging import outcome, error_data, snapshot
     from .harness_runtime import MODEL
     selected_model = str(model_config.get('model_name') or MODEL)
@@ -79,16 +80,13 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     from ..agent_memory.relationship import normalize_decision, project as project_relationship, stage_agent_decision
 
     speaker = effective_speaker_character_id(request) or request.character_id
-    from .post_reply_state import wait_for_conversation
-    await wait_for_conversation(config.DB_PATH, request.username, request.conversation_id, retry_failed=True)
     environment += '\n' + agent_speaker_context(request)
     from ..db.settings_dao import SettingsDAO
     from ..db.database import get_database
-    from .personal_preferences import personal_preferences_prompt
+    from .personal_preferences import custom_preferences_prompt, sexual_language_style
     preference_settings = await SettingsDAO(get_database()).load_settings(request.username) if request.username else {}
-    preferences = personal_preferences_prompt(preference_settings, speaker, 'normal')
-    # 同一段偏好文本只算一次：一份进常驻系统提示词，一份进 preferences 技能目录。
-    preference_guidance = preferences
+    preferences = custom_preferences_prompt(preference_settings, speaker, 'normal')
+    agent_language_style = sexual_language_style(preference_settings, speaker, 'normal')
     history = visible_messages(request.messages)
     trusted_rows = []
     if request.username and request.conversation_id:
@@ -164,7 +162,14 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         allowed_message_ids=[row['message_id'] for row in history if row.get('message_id')]
         if speaker != request.character_id else None)
 
-    from .autonomous_images import CURRENT_IMAGE_GUIDANCE, resolve_harness_image_blocks
+    from .autonomous_images import CURRENT_IMAGE_GUIDANCE, read_user_avatar, resolve_harness_image_blocks
+
+    async def user_avatar():
+        return await read_user_avatar(config.DB_PATH, authenticated_username)
+
+    can_read_avatar = (authenticated_username and authenticated_username == request.username
+                       and model_config.get("supports_vision")
+                       and not getattr(request, "_normal_internal_proactive_trigger", False))
     current_image_blocks = await resolve_harness_image_blocks(image_urls, config.DB_PATH)
     environment += '\n' + IMAGE_SOURCE_RULE
     environment += '\n' + CURRENT_IMAGE_GUIDANCE
@@ -212,14 +217,20 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         from ..agent_memory.relationship_control import control, effective_decision
         current_relationship = normalize_decision(relationship_context)
 
+        pending_relationship = None
+
         async def update_relationship(arguments):
+            nonlocal pending_relationship
             decision = normalize_decision(arguments, strict=True)
             update = stage_agent_decision(
                 store,
                 decision,
                 source_message_ids=arguments.get('source_message_ids') or [],
                 occurred_at=str(arguments.get('occurred_at') or ''),
+                pending=pending_relationship,
             )
+            if update.get('staged'):
+                pending_relationship = update
             if request.username and speaker:
                 selection = await asyncio.to_thread(control, config.DB_PATH, request.username, speaker)
                 update['relationship_state'] = effective_decision(update['relationship_state'], selection)
@@ -239,11 +250,11 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             user_background=getattr(request, '_normal_user_background', {}),
             input_channel=input_channel,
             reference_guidance=character_profile_reference_guidance(character or {}),
-            preference_guidance=preference_guidance,
             messages=history, character_profile=reference_profile or profile, environment=environment,
-            personal_preferences=preferences,
+            personal_preferences=preferences, agent_language_style=agent_language_style,
             model_config=model_config, memory_store=store, history_reader=older, legacy_memory_reader=legacy,
             source_reader=originals, prior_image_reader=prior_images if speaker == request.character_id else None,
+            user_avatar_reader=user_avatar if can_read_avatar else None,
             history_image_tools=history_image_tools, business_tools=business, usage_sink=usage_sink,
             group_history_reader=group_experience if store is not None else None,
             current_image_blocks=current_image_blocks,
@@ -339,6 +350,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         "followup_decision": result.get("followup_decision"),
         "sticker_completion_repairs": result.get("sticker_completion_repairs", 0),
         "reply_envelope": json.loads(result["envelope"]),
+        "reply_renderer": result.get("reply_renderer", {}),
         "llm_api_calls": result.get("llm_api_calls"), "usage": result.get("usage"),
         "tool_call_count": result.get("tool_call_count", 0),
         "points": request._autonomous_accounting.get('points', 0),

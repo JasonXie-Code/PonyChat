@@ -15,8 +15,7 @@ _running = weakref.WeakKeyDictionary()
 log = logging.getLogger(__name__)
 
 
-class PendingReplyState(RuntimeError):
-    pass
+MAX_ATTEMPTS = 3
 
 
 def ensure(conn):
@@ -70,7 +69,7 @@ def activate(path, job_id):
 
 def pending(path, username=None, conversation_id=None):
     with closing(connect(path)) as conn:
-        sql = "SELECT * FROM normal_post_reply_jobs WHERE status NOT IN ('done','cancelled')"
+        sql = "SELECT * FROM normal_post_reply_jobs WHERE status NOT IN ('done','cancelled','exhausted')"
         args = []
         if username is not None:
             sql += ' AND username=? AND conversation_id=?'
@@ -81,19 +80,23 @@ def pending(path, username=None, conversation_id=None):
 def mark(path, job_id, status, *, error=None, attempt=False):
     with closing(connect(path)) as conn, conn:
         conn.execute('UPDATE normal_post_reply_jobs SET status=?,last_error=?,updated_ms=?, '
-                     "attempts=attempts+?,payload=CASE WHEN ? IN ('done','cancelled') THEN '{}' ELSE payload END "
-                     "WHERE id=? AND status NOT IN ('done','cancelled')",
+                     "attempts=attempts+?,payload=CASE WHEN ? IN ('done','cancelled','exhausted') THEN '{}' ELSE payload END "
+                     "WHERE id=? AND status NOT IN ('done','cancelled','exhausted')",
                      (status, error, int(time.time()*1000), int(attempt), status, job_id))
 
 
 def terminal(path, job_id):
     with closing(connect(path)) as conn:
         row = conn.execute('SELECT status FROM normal_post_reply_jobs WHERE id=?', (job_id,)).fetchone()
-        return not row or row['status'] in ('done', 'cancelled')
+        return not row or row['status'] in ('done', 'cancelled', 'exhausted')
 
 
-async def drain(path, username, conversation_id, *, processor=None, retry_failed=False):
-    """One ordered state writer per conversation; an error never permits a stale next turn."""
+async def drain(path, username, conversation_id, *, processor=None):
+    """Process delivered replies in order, independently of chat generation."""
+    from .. import config
+    from .local_model_queue import local_model_slot
+    from .post_reply_state_worker import process
+
     loop = asyncio.get_running_loop()
     key = (str(path), username, conversation_id)
     lock = _locks.setdefault(loop, weakref.WeakValueDictionary()).setdefault(key, asyncio.Lock())
@@ -101,22 +104,16 @@ async def drain(path, username, conversation_id, *, processor=None, retry_failed
         jobs = await asyncio.to_thread(pending, path, username, conversation_id)
         for job in jobs:
             if job['status'] == 'waiting_delivery':
-                raise PendingReplyState('上一条回复仍在交付，请稍后重试。')
-            if job['status'] == 'failed' and not retry_failed:
-                raise PendingReplyState('上一条回复的状态更新失败，消息已保留，请重试。')
-            if processor is None:
-                from .post_reply_state_worker import process
-                run = process
-            else:
-                run = processor
-            for attempt in range(3):
+                break
+            for attempt in range(MAX_ATTEMPTS):
+                final_attempt = attempt == MAX_ATTEMPTS - 1
                 try:
-                    from .. import config
-                    from .local_model_queue import local_model_slot
                     model = config.model_manager.get_model_for_task('normal')
                     async with local_model_slot(model):
                         await asyncio.to_thread(mark, path, job['id'], 'running', attempt=True)
-                        await asyncio.wait_for(run(path, job), 75)
+                        run = (processor(path, job) if processor is not None else
+                               process(path, job, preserve_incomplete_positions=final_attempt))
+                        await asyncio.wait_for(run, 75)
                     break
                 except asyncio.CancelledError:
                     await asyncio.shield(asyncio.to_thread(mark, path, job['id'], 'pending'))
@@ -127,9 +124,12 @@ async def drain(path, username, conversation_id, *, processor=None, retry_failed
                         break
                     message = str(exc)[:700]
                     job['last_error'] = message
-                    await asyncio.to_thread(mark, path, job['id'], 'failed', error=message)
-                    if attempt == 2:
-                        raise PendingReplyState('上一条回复的状态更新失败，消息已保留，请重试。') from exc
+                    status = 'exhausted' if final_attempt else 'pending'
+                    await asyncio.to_thread(mark, path, job['id'], status, error=message)
+                    if final_attempt:
+                        log.warning('Post-reply state job %s exhausted its retries: %s',
+                                    job['id'], type(exc).__name__)
+                        break
                     await asyncio.sleep(.25 * (attempt + 1))
 
 
@@ -140,12 +140,8 @@ def launch(path, username, conversation_id):
     task = running.get(key)
     if task is None or task.done():
         from ..background_jobs import create_tracked_task
-        async def work():
-            try:
-                await drain(path, username, conversation_id)
-            except PendingReplyState as exc:
-                log.warning('Post-reply state pending: %s', exc)
-        task = create_tracked_task(work(), job_id='post_reply:' + hashlib.sha256(str(key).encode()).hexdigest(),
+        task = create_tracked_task(drain(path, username, conversation_id),
+                                   job_id='post_reply:' + hashlib.sha256(str(key).encode()).hexdigest(),
                                    kind='post_reply_state')
         running[key] = task
         def finished(done):
@@ -164,11 +160,6 @@ async def finish_delivery(request):
     return launch(config.DB_PATH, request.username, request.conversation_id)
 
 
-async def wait_for_conversation(path, username, conversation_id, *, retry_failed=False):
-    if username and conversation_id:
-        await drain(path, username, conversation_id, retry_failed=retry_failed)
-
-
 async def recovery_loop(path):
     # After process restart, committed replies are visible through history;
     # in-process delivery gates no longer exist. Their durable work can resume.
@@ -178,7 +169,8 @@ async def recovery_loop(path):
     while True:
         try:
             jobs = await asyncio.to_thread(pending, path)
-            scopes = {(j['username'], j['conversation_id']) for j in jobs if j['status'] == 'pending'}
+            scopes = {(j['username'], j['conversation_id']) for j in jobs
+                      if j['status'] in ('pending', 'failed')}
             for username, conversation_id in scopes:
                 launch(path, username, conversation_id)
         except Exception:

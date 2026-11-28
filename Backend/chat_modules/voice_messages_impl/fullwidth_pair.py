@@ -20,7 +20,6 @@ from ..db.message_voice_audio_cache import (
     store_voice_audio_cache,
 )
 from ..db.message_voice_states import load_voice_state, normalize_voice_state, upsert_voice_state
-from ..official_characters import OFFICIAL_REFERENCE_SEPARATOR
 from .text_limits import truncate_prompt_text
 from ..character_voice_registration import (
     is_ponychat_voice_profile_id,
@@ -48,7 +47,6 @@ from ..voice_lab_client import (
     synthesize_tts,
 )
 from ..websocket import manager
-from .character import load_character_from_db
 
 
 _FULLWIDTH_PAIR = ("（", "）")
@@ -184,40 +182,16 @@ def _truthy(value: Any) -> bool:
     return False
 
 
-def _base_official_id(character_id: str) -> str:
-    value = str(character_id or "").strip()
-    if OFFICIAL_REFERENCE_SEPARATOR in value:
-        return value.split(OFFICIAL_REFERENCE_SEPARATOR, 1)[0].strip()
-    return value
-
-
-def _official_voice_source_id(character_id: str, char: dict[str, Any]) -> str:
-    candidate_ids = {
-        _base_official_id(character_id),
-        _base_official_id(str(char.get("id") or "")),
-        _base_official_id(str(char.get("officialSourceId") or "")),
-        _base_official_id(str(char.get("official_source_id") or "")),
-        _base_official_id(str(char.get("sourceId") or "")),
-        _base_official_id(str(char.get("originalId") or "")),
-    }
+def _official_voice_profile(character_id: str) -> dict[str, Any]:
     for source_id, profile in _OFFICIAL_VOICE_PROFILES.items():
-        ids = {source_id, *(profile.get("legacy_ids") or set())}
-        if any(cid in ids for cid in candidate_ids if cid):
-            return source_id
-    return ""
-
-
-def _official_voice_profile(character_id: str, char: dict[str, Any]) -> dict[str, Any]:
-    source_id = _official_voice_source_id(character_id, char)
-    profile = _OFFICIAL_VOICE_PROFILES.get(source_id) if source_id else None
-    if not profile:
-        return {}
-    return {
-        "enabled": True,
-        "policy": "always_voice_when_available",
-        "voice_id": f"qwen3tts:{source_id}",
-        "instruct": str(profile.get("instruct") or "").strip(),
-    }
+        if character_id == source_id or character_id in profile["legacy_ids"]:
+            return {
+                "enabled": True,
+                "policy": "always_voice_when_available",
+                "voice_id": f"qwen3tts:{source_id}",
+                "instruct": profile["instruct"],
+            }
+    return {}
 
 
 def _legacy_qwen_id_to_pony_profile_id(raw_voice_id: str) -> str:
@@ -969,12 +943,13 @@ def force_text_reply_when_chat_voice_disabled(planner_result: dict[str, Any] | N
 
 
 def _character_voice_config(username: str, character_id: str) -> dict[str, Any]:
-    from ..certified_voice_policy import character_supports_voice
-    if not character_supports_voice(username, character_id):
+    from ..certified_voice_policy import load_certified_voice_source
+    source = load_certified_voice_source(username, character_id)
+    if source is None:
         return {"enabled": False, "policy": "off", "voice_id": "", "instruct": "",
                 "reason": "character_voice_unavailable"}
-    char = load_character_from_db(username, character_id) or {}
-    profile = _official_voice_profile(character_id, char)
+    source_id, char = source
+    profile = _official_voice_profile(source_id)
     policy = str(
         char.get("voice_decision_policy")
         or char.get("voiceDecisionPolicy")

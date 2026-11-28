@@ -123,7 +123,7 @@ def test_simple_chat_needs_no_tool_calls_and_gets_raw_context():
 
     async def runner(prompt, model_config, tools, **kwargs):
         observed.update(json.loads(prompt))
-        assert tools == {}
+        assert set(tools) == {'decide_chat_expression'}
         return model_result("晚安！\n\n愿你睡个好觉。")
 
     result = run(turn(messages=messages, harness_runner=runner))
@@ -295,7 +295,7 @@ def test_stage_is_draft_until_successful_current_delivery(tmp_path):
     store = make_store(path)
 
     async def runner(prompt, model_config, tools, **kwargs):
-        assert {"search_memory", "stage_memory", "request_memory_review"} == set(tools)
+        assert {"search_memory", "stage_memory", "request_memory_review", "decide_chat_expression"} == set(tools)
         staged = await tools["stage_memory"].callback(stage_args())
         assert staged["staged"] is True
         return model_result("红茶的香气很适合现在。")

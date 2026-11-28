@@ -91,15 +91,6 @@ _NORMAL_STAGE3_SHORT_DIALOGUE_TAIL_RE = re.compile(
     r"来吧|继续吧|你继续吧|别停|再来|我准备好了|准备好了)[^（）()]*)$"
 )
 
-_DESCRIPTION_SHORTCUT_PATTERNS = (
-    "（请详细写出当前你的心理活动）",
-    "（请详细写出当前你的身体状态）",
-    "（请详细写出当前你看到的画面）",
-)
-_STORY_PROGRESSION_SHORTCUT_TEXT = "（请推进剧情发展）"
-_LEADING_SHORTCUT_AT_RE = re.compile(
-    r"^\s*[@＠][^\s@＠,，。！？!?;；:：、（）()\[\]【】》」』\"'“”‘’…]+[\s,，:：、]*"
-)
 _DESCRIPTION_NONHUMAN_LIMB_RE = re.compile(
     r"(手指|指尖|手掌|掌心|手腕|手臂|双手|拳头|中指|竖中指|比中指)"
 )
@@ -212,32 +203,6 @@ def _build_character_species_description_guidance(species: str) -> str:
         f"当前角色档案种族：{species}。本轮直接按这个种族的设定体态描写；"
         "只使用角色档案或详细设定明确支持的身体结构；不要临时套用人类或小马等其他种族的专属部位。"
     )
-
-
-def _strip_leading_shortcut_at_mentions(text: str) -> str:
-    raw = str(text or "").strip()
-    while True:
-        new = _LEADING_SHORTCUT_AT_RE.sub("", raw, count=1).strip()
-        if new == raw:
-            return raw
-        raw = new
-
-
-def _is_description_shortcut_text(text: str) -> bool:
-    return _strip_leading_shortcut_at_mentions(text) in _DESCRIPTION_SHORTCUT_PATTERNS
-
-
-def _is_story_progression_shortcut_text(text: str) -> bool:
-    return _strip_leading_shortcut_at_mentions(text) == _STORY_PROGRESSION_SHORTCUT_TEXT
-
-
-def _description_shortcut_target(text: str) -> str:
-    raw = str(text or "")
-    if "身体状态" in raw:
-        return "身体状态"
-    if "看到的画面" in raw:
-        return "看到的画面"
-    return "心理活动"
 
 
 def _description_shortcut_focus_guidance(target: str) -> str:

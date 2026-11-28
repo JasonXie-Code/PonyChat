@@ -14,7 +14,29 @@ _EMOJI = re.compile(_BASE + r"(?:\u200D" + _BASE + r")*")
 
 def emoji_symbols(text: str) -> list[str]:
     """Keep flags, skin tones and joined pictographs together for recent-use hints."""
-    return list(dict.fromkeys(_EMOJI.findall(str(text or ""))))
+    return list(dict.fromkeys(emoji_occurrences(text)))
+
+
+def emoji_occurrences(text: str) -> list[str]:
+    return _EMOJI.findall(str(text or ""))
+
+
+def _is_sticker(attachment: dict) -> bool:
+    if attachment.get('type') in {'sticker', 'emoji_asset'}:
+        return True
+    metadata = attachment.get('metadata') or {}
+    return (attachment.get('type') == 'image' and isinstance(metadata, dict)
+            and metadata.get('purpose') == 'sticker')
+
+
+def user_expression_counts(messages) -> dict:
+    recent = [message for message in messages if message.get('role') == 'user'
+              and not (message.get('is_hidden') or message.get('isHidden') or message.get('deleted_at'))][-3:]
+    return {
+        'emoji': sum(len(emoji_occurrences(message.get('content'))) for message in recent),
+        'sticker': sum(_is_sticker(attachment) for message in recent
+                       for attachment in message.get('attachments') or [] if isinstance(attachment, dict)),
+    }
 
 
 def build_expression_context(messages, *, speaker_character_id=None) -> dict:
@@ -40,10 +62,7 @@ def build_expression_context(messages, *, speaker_character_id=None) -> dict:
         for attachment in message.get("attachments") or []:
             if not isinstance(attachment, dict):
                 continue
-            metadata = attachment.get('metadata') or {}
-            web_sticker = (attachment.get('type') == 'image' and isinstance(metadata, dict)
-                           and metadata.get('source') == 'web_search' and metadata.get('purpose') == 'sticker')
-            if attachment.get("type") not in {"sticker", "emoji_asset"} and not web_sticker:
+            if not _is_sticker(attachment):
                 continue
             current["has_sticker"] = True
             asset_id = attachment.get("asset_id")

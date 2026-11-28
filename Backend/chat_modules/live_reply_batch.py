@@ -155,15 +155,6 @@ class ReplyBatch(LiveTurn):
             for value in buffered:
                 yield value
             yield 'data: [DONE]\n\n'
-            from .. import config
-            from .post_reply_state import wait_for_conversation, PendingReplyState
-            try:
-                if getattr(request, '_post_reply_job_id', None):
-                    await wait_for_conversation(config.DB_PATH, request.username, request.conversation_id)
-            except PendingReplyState as exc:
-                # Reply is already committed and delivered. Preserve replay;
-                # a successor retries state before generating, never this reply.
-                config.logger.warning('[PostReplyState] %s', exc)
             return
 
 

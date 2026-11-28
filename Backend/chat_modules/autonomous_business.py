@@ -4,6 +4,7 @@ import json
 import re
 from .harness_runtime import HarnessToolValidationError
 from .autonomous_contracts import user_batch
+from .system_instructions import current_system_instruction
 
 
 class BusinessTools:
@@ -13,7 +14,9 @@ class BusinessTools:
         self.schedules = []
         self.lifecycle = None
         self.followup_decision = None
-        self.text = '\n'.join(m.get('content','') for m in user_batch(history))
+        batch = user_batch(history)
+        instruction = current_system_instruction(history)
+        self.text = instruction['content'] if instruction else '\n'.join(m.get('content', '') for m in batch)
         self.reminder_expected = bool(settings.enabled
             and not getattr(request, '_normal_internal_proactive_trigger', False)
             and re.search(r'(?:\d+|[零一二两三四五六七八九十百半]+)(?:秒|分钟|小时)后(?:请|记得|帮我)?提醒我', self.text)

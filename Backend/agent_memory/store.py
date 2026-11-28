@@ -138,6 +138,10 @@ class AgentMemoryStore:
         return await asyncio.to_thread(self.list,query=query,kind=kind,category=category,limit=limit,
                                        include_stale=include_stale,rank_by_importance=True)
 
+    async def continuity_context(self, user_text, excluded_ids):
+        from .continuity_recall import recall_continuity
+        return await asyncio.to_thread(recall_continuity, self, user_text, json.dumps(sorted(excluded_ids)))
+
     def list(self, *, query='', kind=None, category=None, limit=100, include_stale=False, all_scenes=False, periods=None,
              rank_by_importance=False):
         with closing(connect(self.path)) as conn:

@@ -46,7 +46,7 @@ async def read_history(db_path, *, username, character_id, conversation_id,
             # Required ownership joins cannot be disabled by tool arguments.
             select = ["COALESCE(NULLIF(m.message_id,''),m.id) AS message_id", "m.role", "m.content",
                       "m.timestamp", "m.sequence_number"]
-            for field in ("speaker_name", "speaker_character_id", "quoted_message_json"):
+            for field in ("speaker_name", "speaker_character_id", "quoted_message_json", "system_instruction"):
                 if field in columns:
                     select.append("m." + field)
             if "raw_content" in columns:

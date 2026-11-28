@@ -33,7 +33,7 @@ def delivery_db(tmp_path):
                 sequence_number INTEGER,quoted_message_json TEXT,speaker_character_id TEXT,speaker_name TEXT,
                 speaker_avatar TEXT,is_hidden INTEGER DEFAULT 0,deleted_at INTEGER,hidden_reason TEXT,
                 raw_content TEXT,previous_message_id TEXT,suggestions TEXT,suggestions_status TEXT,
-                client_id TEXT,think_translations TEXT);
+                client_id TEXT,think_translations TEXT,system_instruction TEXT);
             CREATE TABLE message_attachments(conversation_id TEXT,message_id TEXT,asset_id TEXT,user_sticker_id TEXT,
                 name TEXT,metadata_json TEXT);
             CREATE TABLE media_assets(id TEXT,name TEXT,intro TEXT,detail TEXT,image_text TEXT,custom_tags TEXT);
@@ -425,3 +425,56 @@ def test_old_read_snapshot_cannot_reveal_a_concurrently_cancelled_tail(monkeypat
         with sqlite3.connect(delivery_db) as conn:
             assert conn.execute("SELECT is_hidden FROM messages WHERE message_id='tail'").fetchone()[0] == 1
     asyncio.run(case())
+
+
+
+@pytest.mark.parametrize('use_json', [False, True], ids=['sse', 'json'])
+def test_complete_source_quote_skips_its_delay_without_reordering_messages(
+    monkeypatch, delivery_db, notification_log, use_json,
+):
+    from Backend.chat_modules import normal_delivery
+    from Backend.chat_modules.autonomous_delivery import configure_delivery
+    from Backend.chat_modules.autonomous_reply import reply_envelope
+
+    req, _, run = synthetic_delivery(monkeypatch, delivery_db)
+    content = ['这是笔记。', '## 窗边\n\n纸鹤的翅膀。\n下一行。', '笔记来自图书馆。']
+    purposes = ['source_intro', 'source_verbatim', 'source_followup']
+    envelope, _ = reply_envelope(json.dumps({
+        'bubble_count': len(content),
+        'bubbles': [
+            {'index': index, 'type': 'text', 'purpose': purpose,
+             'parts': [{'kind': 'speech', 'text': text}]}
+            for index, (purpose, text) in enumerate(zip(purposes, content, strict=True), 1)
+        ],
+        'voice_reply': {'enabled': False},
+    }, ensure_ascii=False), preserve_text=True)
+    req._autonomous_llm_response = SimpleNamespace(text=envelope)
+    configure_delivery(req, {'envelope': envelope, 'reply_renderer': {'source_verbatim': True}})
+    timed_text = []
+
+    def text_delay(text):
+        timed_text.append(text)
+        return 0.3
+
+    monkeypatch.setattr(normal_delivery, 'normal_text_bubble_delay_seconds', text_delay)
+
+    async def deliver():
+        response = await run(use_json=use_json)
+        if use_json:
+            await req._normal_delivery_session.background_task
+            return json.loads(response.body)['events']
+        return [
+            json.loads(line[6:]) async for packet in response.body_iterator
+            for line in packet.splitlines() if line.startswith('data: ') and line[6:] != '[DONE]'
+        ]
+
+    events = asyncio.run(deliver())
+    paragraphs = [event for event in events if event.get('type') == 'assistant_paragraph']
+    assert [event['content'] for event in paragraphs] == content
+    assert [event['index'] for event in paragraphs] == [0, 1, 2]
+    assert [event['display_delay_ms'] for event in paragraphs] == [0, 0, 300]
+    assert [event.get('content_format') for event in paragraphs] == [None, 'source_quote', None]
+    assert not any(event.get('choices') for event in events)
+    assert timed_text == [content[0], content[2]]
+    assert [event['mid'] for event in notification_log] == ['a1', 'a2', 'a3']
+    assert notification_log[2]['monotonic'] - notification_log[1]['monotonic'] >= 0.29

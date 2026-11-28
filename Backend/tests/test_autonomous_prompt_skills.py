@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[1]
-PACKAGE = "prompt_skills_under_test"
+TEST_ROOT_PACKAGE = "prompt_skills_under_test"
+root_package = types.ModuleType(TEST_ROOT_PACKAGE)
+root_package.__path__ = [str(ROOT)]
+sys.modules[TEST_ROOT_PACKAGE] = root_package
+PACKAGE = f"{TEST_ROOT_PACKAGE}.chat_modules"
 package = types.ModuleType(PACKAGE)
 package.__path__ = [str(ROOT / "chat_modules")]
 sys.modules[PACKAGE] = package
@@ -25,6 +29,13 @@ def payload(text="今天有点累", **extra):
     return json.dumps({"character_profile": "original", "environment": "地点背景\n调度业务说明",
                        "latest_user_message": {"role": "user", "content": text},
                        "current_user_batch": [{"role": "user", "content": text}], **extra}, ensure_ascii=False)
+
+
+def test_direct_harness_system_keeps_emoji_request_policy():
+    from Backend.chat_modules.AgentPrompts import EMOJI_REPLY_POLICY
+
+    _, system = session().transform(payload(), normal.SYSTEM)
+    assert EMOJI_REPLY_POLICY in system
 
 
 def test_cache_prefix_stays_stable_but_current_scene_and_message_stay_fresh():
@@ -117,7 +128,7 @@ def test_romantic_request_reads_relationship_before_expression_in_existing_batch
 
 
 def test_language_continuity_is_available_without_mandatory_manual_loading():
-    from prompt_skills_under_test.autonomous_prompt_rules import reply_language
+    from prompt_skills_under_test.chat_modules.autonomous_prompt_rules import reply_language
     s = session()
     state = '【当前角色回复状态】\n' + json.dumps({
         'voice_reply': True, 'previous_reply_language': 'English',
@@ -135,7 +146,7 @@ def test_language_continuity_is_available_without_mandatory_manual_loading():
 
 
 def test_roleplay_defaults_survive_lazy_loading_without_rewriting_user_requests():
-    from prompt_skills_under_test.character_reply_prompt import DEFAULT_CHARACTER_REPLY_STYLE_PROMPT
+    from prompt_skills_under_test.chat_modules.character_reply_prompt import DEFAULT_CHARACTER_REPLY_STYLE_PROMPT
     for text in ('你转过来，面对我', '请详细描写你的尾巴自然摆动', '今晚你会不会出门？'):
         s = session(preference='本轮用户明确要求优先')
         prompt, system = s.transform(payload(text), normal.SYSTEM)
@@ -151,13 +162,13 @@ def test_roleplay_defaults_survive_lazy_loading_without_rewriting_user_requests(
         assert not s.allow_dash
         assert data['latest_user_message']['content'] == text
         assert data['current_user_batch'][0]['content'] == text
-        assert '本轮用户明确要求优先' in ('\n'.join(pair[1] for pair in s.catalog.values()))
+        assert data['saved_custom_preferences'] == '本轮用户明确要求优先'
         assert '当前动作、心理及其他描写按内容分类' in ('\n'.join(pair[1] for pair in s.catalog.values()))
         assert '小马尾部默认灵活性有限' in s.catalog['character_body'][1]
 
 
 def test_subject_and_plan_rules_survive_lazy_prompt_composition():
-    from prompt_skills_under_test.harness_live_input import LIVE_INPUT_RULE
+    from prompt_skills_under_test.chat_modules.harness_live_input import LIVE_INPUT_RULE
     background = {'species': '人类', 'display_name': '小林'}
     s = skills.PromptSkills(profile='陆马', preferences='', business=None, normal_module=normal,
         home_profile='名称：云绒\n种族：陆马\n简介：直率', user_background=background)
@@ -177,11 +188,13 @@ def test_subject_and_plan_rules_survive_lazy_prompt_composition():
 
 
 def test_preference_exists_once_and_preserves_other_environment():
-    s = session(preference="独立的用户偏好全文")
-    p, system = s.transform(payload(environment="原始场景\n独立的用户偏好全文"), normal.SYSTEM)
-    assert "独立的用户偏好全文" not in system + p
-    assert s.catalog["preferences"][1].count("独立的用户偏好全文") == 1
-    assert "原始场景" in p
+    preference = "独立的用户偏好全文"
+    s = session(preference=preference)
+    p, system = s.transform(payload(environment="原始场景\n" + preference), normal.SYSTEM)
+    data = json.loads(p)
+    assert data["saved_custom_preferences"] == preference
+    assert data["environment"] == "原始场景"
+    assert (system + p + s.catalog["preferences"][1]).count(preference) == 1
 
 
 def test_current_images_and_original_blocks_are_preserved():
@@ -413,7 +426,7 @@ def test_agent_owns_visible_style_and_final_reply():
 
 
 def test_history_source_boundary_is_resident_without_rewriting_history():
-    from prompt_skills_under_test.Prompts import HISTORY_CONTEXT_RULE
+    from prompt_skills_under_test.chat_modules.Prompts import HISTORY_CONTEXT_RULE
     s = session()
     source = [{'role': 'assistant', 'content': '先定义变量，再逐项验证。', 'message_id': 'old'}]
     p, system = s.transform(payload(recent_raw_messages=source), normal.SYSTEM)
@@ -425,7 +438,7 @@ def test_history_source_boundary_is_resident_without_rewriting_history():
 
 @pytest.mark.parametrize('allow_tools', [True, False])
 def test_resident_system_only_routes_tasks_even_with_dynamic_contracts(allow_tools):
-    from prompt_skills_under_test import Prompts
+    from prompt_skills_under_test.chat_modules import Prompts
     s = session()
     p, system = s.transform(payload(
         current_scene={'fields': {'item:book': {'value': '角色所有'}}},
@@ -504,7 +517,7 @@ def test_turn_has_only_the_agent_reply_composer():
 
 
 def test_production_runner_keeps_mandatory_continuity_and_interaction_rules():
-    from prompt_skills_under_test.autonomous_behavior_policy import continuity
+    from prompt_skills_under_test.chat_modules.autonomous_behavior_policy import continuity
     seen = []
 
     async def transport(prompt, config, tools, **options):
@@ -556,7 +569,7 @@ def test_latest_turn_follows_background_without_rewriting_history_or_batch():
 
 
 def test_wiki_manual_keeps_background_exception_and_proactive_lookup():
-    from prompt_skills_under_test.Prompts import mlp_reference
+    from prompt_skills_under_test.chat_modules.Prompts import mlp_reference
     s = session(profile='只采用前三季；前三季没有确认父母现状，不得自行解释。')
     manual = asyncio.run(s.load({'name': 'mlp_reference'}))['instructions']
     assert mlp_reference in manual
@@ -585,7 +598,7 @@ def test_production_preloads_complete_materials_without_extra_review(monkeypatch
         expression = next(item['instructions'] for item in manuals if item['skill'] == 'reply_expression')
         assert '正面可说' not in expression and '表达示意' not in expression
         assert '不能自动变成用户欠的义务' in expression
-        assert '当前用户用“你”或用户名字指代' in data['non_speech_perspective_contract']
+        assert '默认只用“你”指代当前用户' in data['non_speech_perspective_contract']
         return {'finish_reason': 'completed', 'envelope': '好的。'}
 
     async def actual_turn(**kwargs):

@@ -286,8 +286,10 @@ def test_harness_request_bypasses_eager_assembly_and_legacy_stages(monkeypatch, 
         assert asyncio.run(namespace['handle_chat_request'](request, None, None, {})) == 'character_already_dead'
         assert calls == ['user_only', 'release']
         return
-    assert asyncio.run(namespace['handle_chat_request'](request, None, None, {})) == 'delivered'
+    auth_token = 'verified-token' if lifecycle == 'alive' else None
+    assert asyncio.run(namespace['handle_chat_request'](request, None, auth_token, {})) == 'delivered'
     assert bool(getattr(request, '_normal_dead_spirit_reply', False)) == (lifecycle == 'spirit')
     assert calls == [('agent', {'profile': 'FULL RAW ROLE PROFILE', 'environment': 'RAW ENVIRONMENT\nSHARED USER PROFILE',
-                                'realtime_environment': 'REALTIME ENVIRONMENT', 'image_urls': []}),
+                                'realtime_environment': 'REALTIME ENVIRONMENT', 'image_urls': [],
+                                'authenticated_username': 'user' if auth_token else None}),
                      ('deliver', [{'role': 'user', 'content': 'latest raw message'}])]

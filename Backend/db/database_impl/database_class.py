@@ -274,6 +274,7 @@ class Database:
             ("galgame_lock_messages", "scene_metadata", "TEXT"),  # JSON: Galgame 场景元数据
             ("messages", "suggestions_status", "TEXT DEFAULT 'none'"),
             ("messages", "quoted_message_json", "TEXT"),
+            ("messages", "system_instruction", "TEXT"),
             ("galgame_messages", "suggestions_status", "TEXT DEFAULT 'none'"),
             ("galgame_lock_messages", "suggestions_status", "TEXT DEFAULT 'none'"),
             ("users", "token_version", "INTEGER DEFAULT 0"),  # 单设备：登录时递增，使旧 token 失效

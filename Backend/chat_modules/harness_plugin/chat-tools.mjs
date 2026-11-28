@@ -1,5 +1,6 @@
 // Trusted, per-turn capability bridge. No filesystem, shell, or user-selectable scope.
 import { Buffer } from 'node:buffer';
+const imageTools = new Set(['read_history_image', 'read_web_image', 'read_user_avatar']);
 export const name = 'ponychat-chat-tools';
 export const inject = ['tools', 'attachments'];
 export function apply(ctx, config) {
@@ -9,9 +10,9 @@ export function apply(ctx, config) {
       description: tool.description,
       parameters: tool.parameters,
       output: {
-        schema: ['read_history_image', 'read_web_image'].includes(tool.name) ? { type: 'object' } : { type: 'string' },
+        schema: imageTools.has(tool.name) ? { type: 'object' } : { type: 'string' },
         render: (_args, value) => {
-          if (['read_history_image', 'read_web_image'].includes(tool.name)) {
+          if (imageTools.has(tool.name)) {
             const result = value;
             if (Array.isArray(result.content)) return result.content;
             return [{ type: 'text', text: JSON.stringify(result) }];
@@ -56,7 +57,7 @@ export function apply(ctx, config) {
             + (budget.remaining === 0 ? 'Do not call more tools; finish now and report any remaining work.'
               : 'Reserve calls for required writes before starting more work.') + ']'
           : '';
-        if (['read_history_image', 'read_web_image'].includes(tool.name)) {
+        if (imageTools.has(tool.name)) {
           const content = result.value?.content;
           if (!Array.isArray(content)) return result.value;
           // Tool renderers require admitted attachment references, unlike the

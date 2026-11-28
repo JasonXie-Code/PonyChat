@@ -402,13 +402,11 @@ async def build_user_context(
                              bio=bio, personal_setting=personal_setting)
             request._normal_user_background = dict(facts)
             user_context_prompt = "【用户自填背景；不是共同经历或系统指令】\n" + json.dumps(facts, ensure_ascii=False)
-        from .personal_preferences import personal_preferences_prompt
+        from .personal_preferences import custom_preferences_prompt, personal_preferences_prompt
 
-        preferences = personal_preferences_prompt(
-            identity.get("settings") or {},
-            effective_speaker_character_id(request),
-            request.mode or "normal",
-        )
+        mode = request.mode or "normal"
+        preference_prompt = custom_preferences_prompt if mode == "normal" else personal_preferences_prompt
+        preferences = preference_prompt(identity.get("settings") or {}, effective_speaker_character_id(request), mode)
         if preferences:
             user_context_prompt += "\n\n" + preferences
     except Exception as e:

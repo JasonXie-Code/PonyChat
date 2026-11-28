@@ -2,6 +2,7 @@
 import json
 from datetime import datetime
 from contextlib import closing
+from .evidence import RAW_SELECT, RAW_REF_FILTER
 from .schema import connect
 from .store import list_entries
 from .relationship_page_contract import FIELDS, LIST_FIELDS, page_properties, validate_copy
@@ -60,23 +61,46 @@ def normalize_decision(value, *, strict=False):
     return result
 
 
-def stage_agent_decision(store, decision, *, source_message_ids, occurred_at):
-    """Stage the foreground Agent's relation fields as their own evidence record."""
+def _latest_original_position(store, refs, previous_refs):
+    sql = RAW_SELECT.replace('m.speaker_character_id', 'm.speaker_character_id,m.rowid AS position')
+    with closing(connect(store.path)) as conn:
+        def latest(ids):
+            positions = []
+            for ref in ids:
+                row = conn.execute(sql + RAW_REF_FILTER, (store.username, store.character_id, ref)).fetchone()
+                if row and row['timestamp'] is not None:
+                    positions.append((int(row['timestamp']), row['position']))
+            return max(positions, default=None)
+
+        return latest(refs), latest(previous_refs)
+
+
+def stage_agent_decision(store, decision, *, source_message_ids, occurred_at, pending=None):
+    """Stage a single relationship decision for commit with the foreground reply."""
     state=normalize_decision(decision,strict=True)
     if store is None:
         return {'relationship_state':state,'changed':True,'staged':False}
-    effective = effective_decision(state, control(store.path, store.username, store.character_id))
-    existing=store.list(category='relationship_state',include_stale=True,limit=1)
-    previous=DECISION_DEFAULTS
-    update={}
-    if existing:
+    selection = control(store.path, store.username, store.character_id)
+    effective = effective_decision(state, selection)
+    rows = store.list(category='relationship_state', include_stale=True, limit=1)
+    previous = rows[0] if rows else None
+    current = previous and not previous['stale'] and previous['status'] != 'retracted'
+    update = {}
+    if previous:
+        update = {'entry_id': previous['entry_id'], 'expected_version': previous['version']}
+    if current:
         try:
-            previous=normalize_decision(json.loads(existing[0]['content']))
-        except (ValueError,TypeError):
-            previous=DECISION_DEFAULTS
-        update={'entry_id':existing[0]['entry_id'],'expected_version':existing[0]['version']}
-    if existing and previous==state:
-        return {'relationship_state':effective,'changed':False,'staged':False}
+            prior_state = normalize_decision(json.loads(previous['content']))
+        except (ValueError, TypeError):
+            prior_state = None
+        if prior_state == state and not pending:
+            return {'relationship_state': effective, 'changed': False, 'staged': False}
+        if selection['mode'] == 'auto':
+            newest, cutoff = _latest_original_position(store, source_message_ids, previous['source_message_ids'])
+            if cutoff is not None and (newest is None or newest <= cutoff):
+                raise ValueError('关系变化需要比当前关系记录更新的相关原始消息。请核对最新事件后再提交。')
+    if pending:
+        update = {'entry_id': pending['entry_id'], 'expected_version': pending['version'] - 1}
     draft=store.stage(kind='fact',category='relationship_state',certainty='inferred',
         content=json.dumps(state,ensure_ascii=False),source_message_ids=source_message_ids,
         occurred_at=occurred_at,**update)
