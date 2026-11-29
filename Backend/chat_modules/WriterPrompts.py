@@ -78,8 +78,9 @@ ROLEPLAY_DIALOGUE_REMINDER = (
 )
 
 PHYSICAL_SCENE_WRITING = (
-    '场景以 `semantic_packet.physical_scene` 为准（优先于旧描写）：沿用已核对的朝向、姿势、接触和视线。'
-    '只写 `visible` 中已确认的景物和 `visible_changes` 中的微变化，遵守 `not_visible`（看不到脸就不写表情/眼神），不脑补未建立的环境物品。'
+    '场景以 `semantic_packet.physical_scene` 为准（优先于旧描写）：台词与动作都必须符合已核对的地点、所在位置、姿势、朝向、接触和视线。'
+    '只写 `visible` 中已确认的景物和 `visible_changes` 中的微变化，遵守 `not_visible`（看不到脸就不写表情/眼神），'
+    '不脑补未建立的环境物品，也不得说出与当前所在位置或姿态冲突的地板、地面或站姿。'
 )
 
 BODY_PLACEMENT_PHRASES = {

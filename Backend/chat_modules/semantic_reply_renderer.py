@@ -551,12 +551,39 @@ def _build_writer_messages(system, material, *, recent_messages, current_batch,
     return [{'role': 'system', 'content': full_system}, *turns]
 
 
+_SCENE_FALLBACK_KEYS = ('location', 'surroundings', 'character_position', 'user_position', 'contact')
+
+
+def _fallback_physical_scene(context: dict) -> dict:
+    """Extract clean verified scene fields as a fallback when the planner omits physical_scene."""
+    fields = (context.get('current_scene') or {}).get('fields') or {}
+    if not isinstance(fields, dict):
+        return {}
+    result = {}
+    for key in _SCENE_FALLBACK_KEYS:
+        item = fields.get(key)
+        if isinstance(item, dict) and isinstance(item.get('value'), str):
+            text = item['value'].strip()
+            if text:
+                result[key] = text[:600]
+    return result
+
+
 async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: float,
                                 shortcut_validator=None) -> tuple[str, dict]:
     data = json.loads(raw)
     if not isinstance(data, dict):
         raise ValueError('语义包必须是一个 JSON 对象')
-    uses_physical_scene = context.get('interaction_mode') == 'virtual_roleplay'
+    constraints = context.get('reply_constraints') or {}
+    instruction = constraints.get('system_instruction')
+    fallback_scene = _fallback_physical_scene(context)
+    is_scene_random_event = (
+        isinstance(instruction, dict)
+        and instruction.get('kind') == 'random_event'
+        and bool(fallback_scene.get('location'))
+        and any(fallback_scene.get(key) for key in ('character_position', 'user_position', 'contact'))
+    )
+    uses_physical_scene = context.get('interaction_mode') == 'virtual_roleplay' or is_scene_random_event
     slots, packet = _plan(data, include_physical_scene=uses_physical_scene)
     reply_layout = data.pop('reply_layout', None)
     if reply_layout is not None and (not isinstance(reply_layout, list) or not 1 <= len(reply_layout) <= MAX_CHAT_BUBBLES
@@ -600,6 +627,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     reacting_to_sticker = has_user_sticker(current_batch)
     instruction_ids = {row['message_id'] for row in history + current_batch
                        if isinstance(row, dict) and row.get('system_instruction') and row.get('message_id')}
+    if uses_physical_scene and not is_description and 'physical_scene' not in packet and fallback_scene:
+        packet['physical_scene'] = fallback_scene
     scene = packet.get('physical_scene') or {}
     placements = None if thought_only else scene.get('body_placements')
     describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
@@ -622,8 +651,6 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         'reply_language': data.get('reply_language'),
         'semantic_packet': packet,
     })
-    constraints = context.get('reply_constraints') or {}
-    instruction = constraints.get('system_instruction')
     user_reference = description_user_reference(packet.pop('description_user_pronoun_evidence', None),
                                                 current_batch, instruction,
                                                 display_name=profile.get('display_name') if isinstance(profile, dict) else None)

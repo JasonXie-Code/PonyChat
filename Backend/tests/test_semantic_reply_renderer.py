@@ -1304,3 +1304,110 @@ def test_semantic_language_cue_selects_single_direction_for_zh_and_en():
 
     zh_cue = semantic_language_cue([{"role": "user", "content": "等你做完今天农场的活再去镇上吧"}])
     assert "目标回复语言非 English" in zh_cue and "甜苹果园" in zh_cue and "Ponyville" in zh_cue
+
+
+def test_roleplay_backfills_physical_scene_from_current_scene_when_agent_omits_it(monkeypatch):
+    source = agent_plan()
+    source["semantic_packet"]["verbatim"] = []
+    source["semantic_packet"].pop("physical_scene", None)
+    scene = {
+        "revision": 3,
+        "fields": {
+            "interaction_mode": {"value": "virtual_roleplay", "source_message_ids": ["m1"]},
+            "location": {"value": "派家房子后面的小洗漱间（浴室）", "source_message_ids": ["m1"]},
+            "surroundings": {"value": "小浴室被热气和木头清香填满，木浴缸里水温刚好。", "source_message_ids": ["m1"]},
+            "character_position": {"value": "玉琪派背对用户被压在浴缸边缘，坐在木浴缸的温水中。", "source_message_ids": ["m1"]},
+            "user_position": {"value": "用户用身体压在玉琪派背上，将她压在浴缸边缘。", "source_message_ids": ["m1"]},
+            "contact": {"value": "用户的身体压着玉琪派的背部。", "source_message_ids": ["m1"]},
+            "scene_time": {"value": "夜晚，洗漱时间", "source_message_ids": ["m1"]},
+        },
+    }
+
+    async def complete(request, timeout_seconds):
+        material = extract_director_note(request)
+        wire = json.dumps(request["messages"], ensure_ascii=False)
+        system = request["messages"][0]["content"]
+        assert material["semantic_packet"]["physical_scene"] == {
+            "location": "派家房子后面的小洗漱间（浴室）",
+            "surroundings": "小浴室被热气和木头清香填满，木浴缸里水温刚好。",
+            "character_position": "玉琪派背对用户被压在浴缸边缘，坐在木浴缸的温水中。",
+            "user_position": "用户用身体压在玉琪派背上，将她压在浴缸边缘。",
+            "contact": "用户的身体压着玉琪派的背部。",
+        }
+        assert "current_scene" not in material
+        assert "source_message_ids" not in wire
+        assert renderer.PHYSICAL_SCENE_WRITING in system
+        return model_response("（我扶住浴缸边缘稳住身体）吓了我一跳，水都晃起来了。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    context = {"interaction_mode": "virtual_roleplay", "current_scene": scene}
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source, ensure_ascii=False), context, timeout_seconds=8))
+    assert report["status"] == "rendered"
+    assert "浴缸边缘" in raw
+
+
+def test_scene_random_event_uses_physical_scene_even_if_mode_inherited_instant(monkeypatch):
+    source = agent_plan()
+    source["semantic_packet"]["verbatim"] = []
+    source["semantic_packet"].pop("physical_scene", None)
+    scene = {
+        "fields": {
+            "interaction_mode": {"value": "instant_messaging", "source_message_ids": ["m1"]},
+            "location": {"value": "派家房子后面的小洗漱间（浴室）", "source_message_ids": ["m1"]},
+            "surroundings": {"value": "木浴缸里水温刚好，水面泛起轻微涟漪。", "source_message_ids": ["m1"]},
+            "character_position": {"value": "玉琪派背对用户被压在浴缸边缘，坐在木浴缸的温水中。", "source_message_ids": ["m1"]},
+            "user_position": {"value": "用户用身体压在玉琪派背上。", "source_message_ids": ["m1"]},
+            "contact": {"value": "用户的身体压着玉琪派的背部。", "source_message_ids": ["m1"]},
+        },
+    }
+    event_text = "浴缸边缘的瓷砖被水汽润得有些滑，玉琪派抵着浴缸的膝盖轻轻打了个滑，不得不重新稳住重心。"
+
+    async def complete(request, timeout_seconds):
+        material = extract_director_note(request)
+        system = request["messages"][0]["content"]
+        physical_scene = material["semantic_packet"]["physical_scene"]
+        assert physical_scene["location"] == "派家房子后面的小洗漱间（浴室）"
+        assert "坐在木浴缸的温水中" in physical_scene["character_position"]
+        assert renderer.PHYSICAL_SCENE_WRITING in system
+        assert renderer.ROLEPLAY_WRITING in system
+        assert renderer.INSTANT_WRITING not in system
+        return model_response("（我前蹄按在浴缸边缘稳住重心）浴缸边缘有点滑，我的膝盖刚才打了个滑。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    context = {
+        "interaction_mode": "instant_messaging",
+        "current_scene": scene,
+        "reply_constraints": {"system_instruction": {"kind": "random_event", "content": event_text}},
+    }
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source, ensure_ascii=False), context, timeout_seconds=8))
+    assert report["status"] == "rendered"
+    assert "浴缸边缘" in raw
+
+
+def test_instant_random_event_without_active_scene_stays_instant(monkeypatch):
+    source = agent_plan()
+
+    async def complete(request, timeout_seconds):
+        material = extract_director_note(request)
+        system = request["messages"][0]["content"]
+        assert "physical_scene" not in material["semantic_packet"]
+        assert renderer.PHYSICAL_SCENE_WRITING not in system
+        assert renderer.INSTANT_WRITING in system
+        return model_response("刚把 42 份资料收拾好，外面就起风了。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    context = {
+        "interaction_mode": "instant_messaging",
+        "current_scene": {"fields": {"location": {"value": "图书馆"}}},
+        "reply_constraints": {"system_instruction": {"kind": "random_event", "content": "窗外突然刮起一阵大风。"}},
+    }
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source, ensure_ascii=False), context, timeout_seconds=8))
+    assert report["status"] == "rendered"
+
+
+def test_prompt_contracts_anchor_physical_scene_and_prevent_conflicting_surfaces():
+    from Backend.chat_modules import AgentPlanPrompts, WriterPrompts
+
+    assert "容器或位置与整体姿势" in AgentPlanPrompts.PLAN_CONTRACT
+    assert "空间锚点词" in AgentPlanPrompts.PLAN_CONTRACT
+    assert "不得说出与当前所在位置或姿态冲突的地板、地面或站姿" in WriterPrompts.PHYSICAL_SCENE_WRITING
