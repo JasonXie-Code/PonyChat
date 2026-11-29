@@ -59,12 +59,14 @@ def test_owner_scene_and_shared_fact(db):
 
 def test_memory_prose_length_limits(db):
     s = store(db)
-    stage(s, category='episode', content='我' * 50)
-    with pytest.raises(ValueError, match='at most 50 characters'):
-        stage(s, category='episode', content='我' * 51)
-    stage(s, category='daily', period='2026-09-05', content='我' * 200)
+    stage(s, category='episode', content='我' * 80)
+    with pytest.raises(ValueError, match='at most 80 characters'):
+        stage(s, category='episode', content='我' * 81)
+    stage(s, category='daily', period='2026-09-05', content='我' * 300)
+    with pytest.raises(ValueError, match='at most 350 characters'):
+        stage(s, category='weekly', period='2026-W36', content='我' * 351)
     with pytest.raises(ValueError, match='at most 200 characters'):
-        stage(s, category='weekly', period='2026-W36', content='我' * 201)
+        stage(s, category='annual', period='2026', content='我' * 201)
     stage(s, kind='current_scene', content='我' * 201)
 
 @pytest.mark.parametrize('change',["content='改为红茶'",'is_hidden=1',"deleted_at='today'"])
@@ -385,6 +387,43 @@ def test_summary_tools_advertise_readiness_without_weakening_evidence(db):
     result = asyncio.run(tools.read_period({'category':'daily','period':'2026-09-05'}))
     assert result['ready_to_stage'] and result['next_action'] == 'stage_memory'
     assert asyncio.run(tools.stage(args))['staged']
+
+
+def test_omitted_summary_is_hidden_until_evidence_changes(db):
+    from unified_memory_test.agent_memory.calendar_context import build_calendar_context
+    from datetime import datetime
+
+    job = {'username': 'alice', 'character_id': 'twilight'}
+    s = store(db)
+    tools = ReviewTools(db, job, s)
+    period = {'category': 'daily', 'period': '2026-09-05'}
+    draft = dict(period, kind='fact', content='本周期没有值得保留的记忆。', importance=1,
+                 status='omitted', source_message_ids=['m1'], occurred_at=None)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE messages SET content='你好' WHERE message_id='m1'")
+    with pytest.raises(ValueError, match='not ready'):
+        asyncio.run(tools.stage(draft))
+    asyncio.run(tools.read_period(period))
+    skipped = asyncio.run(tools.stage(draft))
+    commit(s)
+    assert store(db).list() == []
+    assert not build_calendar_context(store(db), now=datetime.fromisoformat(WHEN))['daily']
+    fresh = ReviewTools(db, job, store(db))
+    assert not any(p['period'] == period['period'] for p in asyncio.run(fresh.periods({}))['pending'])
+    parent = asyncio.run(fresh.summaries({'category': 'weekly', 'period': '2026-W36'}))
+    assert parent['omitted_periods'] == [period['period']] and parent['missing_periods'] == []
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE messages SET content='我喜欢绿茶' WHERE message_id='m1'")
+    pending = asyncio.run(ReviewTools(db, job, store(db)).periods({}))['pending']
+    assert {'entry_id': skipped['entry_id'], 'version': 1, **period} in pending
+
+
+def test_review_rejects_expression_preferences_in_memory(db):
+    tools = ReviewTools(db, {'username': 'alice', 'character_id': 'twilight'}, store(db))
+    with pytest.raises(ValueError, match='personal_preferences'):
+        asyncio.run(tools.stage({'kind': 'fact', 'category': 'preference', 'importance': 9,
+                                'content': '我记得对方让我重写那一段，台词不要加引号',
+                                'source_message_ids': ['m1'], 'occurred_at': None}))
 
 
 def test_review_page_schema_requires_arrays_but_not_foreground_decision():

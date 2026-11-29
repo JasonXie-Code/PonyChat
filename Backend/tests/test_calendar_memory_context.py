@@ -1,32 +1,48 @@
 """Calendar boundaries and evidence-isolated, untruncated summary injection."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import sqlite3
 
 from test_unified_agent_memory import db, store, stage, commit, jobs
-from unified_memory_test.agent_memory.calendar_context import build_calendar_context, calendar_periods
+from unified_memory_test.agent_memory.calendar_context import build_calendar_context
 
 NOW = datetime.fromisoformat('2026-09-06T23:00:00+08:00')
 
 
-def test_calendar_boundaries():
-    _, periods = calendar_periods(NOW)
-    assert periods['daily'] == [f'2026-08-31', *[f'2026-09-0{i}' for i in range(1, 7)]]
-    assert periods['weekly'] == ['2026-W36']
-    assert periods['monthly'] == [f'2026-{i:02d}' for i in range(1, 10)]
-    _, january = calendar_periods(datetime.fromisoformat('2027-01-01T00:30:00+08:00'))
-    assert january['weekly'] == ['2026-W53']
-    assert january['monthly'] == ['2027-01']
+def test_active_windows_cross_week_month_and_iso_year_boundaries(db):
+    now = datetime.fromisoformat('2027-01-04T12:00:00+08:00')
+    for days_ago in (1, 2, 3, 5, 7, 8, 15):
+        day = now - timedelta(days=days_ago)
+        add_summary(db, 'daily', day.date().isoformat(), day)
+    for weeks_ago in (1, 2, 5, 8, 12):
+        day = now - timedelta(days=weeks_ago * 7 - 1)
+        year, week, _ = day.isocalendar()
+        add_summary(db, 'weekly', f'{year}-W{week:02d}', day)
+    result = build_calendar_context(store(db), now=now)
+    assert [r['period'] for r in result['daily']] == ['2026-12-28', '2026-12-30', '2027-01-01', '2027-01-02', '2027-01-03']
+    assert [r['period'] for r in result['weekly']] == ['2026-W46', '2026-W49', '2026-W52', '2026-W53']
+    assert [r['period'] for r in result['monthly']] == ['2027-01']
+
+
+def add_summary(db, category, period, day):
+    mid = f'{category}-{period}'
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,sequence_number) "
+                     "VALUES(?,?,'c1','user','我喜欢散步',?,1)", (mid, mid, int(day.timestamp() * 1000)))
+    s = store(db, sources=[mid])
+    stage(s, category=category, period=period, source_message_ids=[mid], content='我记得一起散步')
+    commit(s)
 
 
 def test_includes_full_summaries_and_excludes_other_owners_and_stale(db):
     for category, period in [('daily', '2026-09-05'), ('weekly', '2026-W36'),
                              ('monthly', '2026-09'), ('annual', '2026')]:
         s = store(db)
-        stage(s, category=category, period=period, content=category + '摘要' * 1000)
+        stage(s, category=category, period=period, content=category + '摘要')
         commit(s)
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE agent_memory_versions SET content=? WHERE category='annual'", ('年度摘要' * 300,))
     ctx = build_calendar_context(store(db), now=NOW)
-    assert ctx['daily'][-2]['content'].startswith('daily')
-    assert ctx['daily'][-1]['status'] == 'missing'
+    assert [r['content'] for r in ctx['daily']] == ['daily摘要']
     assert len(ctx['annual'][0]['content']) > 1000
     assert ctx['monthly'][-1]['in_progress']
     assert ctx['annual'][0]['source_ref'].startswith('memory:')
@@ -35,7 +51,7 @@ def test_includes_full_summaries_and_excludes_other_owners_and_stale(db):
     with sqlite3.connect(db) as conn:
         conn.execute('UPDATE messages SET is_hidden=1')
     ctx = build_calendar_context(store(db, sources=[]), now=NOW)
-    assert ctx['annual'] == [] and all(x['status'] == 'missing' for x in ctx['daily'])
+    assert ctx['annual'] == ctx['daily'] == []
 
 
 def test_disabled_and_reset_do_not_leak_context(db):

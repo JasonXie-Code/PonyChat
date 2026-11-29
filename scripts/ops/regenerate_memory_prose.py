@@ -65,7 +65,7 @@ async def run(args):
         async with semaphore:
             for attempt in range(3):
                 plan = await asyncio.to_thread(snapshot, path, args.username, cid)
-                rows = [row for row in plan['rows'] if row['category'] not in STRUCTURED]
+                rows = [row for row in plan['rows'] if row['category'] not in STRUCTURED and row['status'] != 'omitted']
                 backup = output / f'{cid}-attempt{attempt}.json'
                 backup.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding='utf-8')
                 rewritten = {}

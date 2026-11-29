@@ -1,4 +1,5 @@
 """Expose the existing post-reply JSON types explicitly to local models."""
+from ..agent_memory.store import FRAGMENT_CATEGORIES, FRAGMENT_MAX_CHARS
 from .autonomous_scene_state import FIELDS
 from .autonomous_normal import _source_message_times
 
@@ -26,9 +27,9 @@ def add_local_state_contract(prompt, messages, replies, snapshot):
                 'type': 'object', 'additionalProperties': False,
                 'required': ['content', 'source_message_ids', 'category', 'importance', 'certainty', 'occurred_at'],
                 'properties': {
-                    'content': {'type': 'string', 'maxLength': 50, 'description': '沿用对话语言记录新增事实'},
+                    'content': {'type': 'string', 'maxLength': FRAGMENT_MAX_CHARS, 'description': '用角色自己的第一人称记录新增长期记忆'},
                     'source_message_ids': refs,
-                    'category': {'enum': ['fact', 'preference', 'episode', 'activity', 'commitment', 'relationship', 'understanding']},
+                    'category': {'enum': sorted(FRAGMENT_CATEGORIES)},
                     'importance': {'type': 'integer', 'minimum': 1, 'maximum': 10},
                     'certainty': {'enum': ['explicit', 'observed', 'inferred']},
                     'occurred_at': {'type': ['string', 'null'],

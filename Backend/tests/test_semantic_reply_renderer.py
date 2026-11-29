@@ -143,6 +143,35 @@ def test_writer_receives_resolved_punctuation_sentence(monkeypatch, message, gui
     assert result["status"] == "rendered"
 
 
+def test_writer_keeps_twenty_complete_rounds_and_the_current_user_message(monkeypatch):
+    history = [
+        message
+        for index in range(1, 23)
+        for message in (
+            {"role": "user", "content": f"第{index}回合的问题"},
+            {"role": "user", "content": f"第{index}回合的补充"},
+            {"role": "assistant", "content": f"第{index}回合的答复"},
+            {"role": "assistant", "content": f"第{index}回合的后半段"},
+        )
+    ]
+    context = {"recent_raw_messages": history,
+               "current_user_batch": [{"role": "user", "content": "今天搜到多少份了？"}]}
+
+    async def complete(request, *_):
+        rows = request["messages"]
+        assert rows[0]["role"] == "system"
+        assert len(rows[1:-1]) == 40
+        for index, (question, answer) in enumerate(zip(rows[1:-1:2], rows[2:-1:2]), start=3):
+            assert question == {"role": "user", "content": f"第{index}回合的问题\n\n第{index}回合的补充"}
+            assert answer == {"role": "assistant", "content": f"第{index}回合的答复\n\n第{index}回合的后半段"}
+        assert rows[-1]["role"] == "user" and rows[-1]["content"].startswith("今天搜到多少份了？")
+        return model_response("目前有 42 份。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(agent_plan()), context, timeout_seconds=8))
+    assert report["status"] == "rendered"
+
+
 def test_writer_keeps_dialogue_context_without_exposing_current_or_old_system_instructions(monkeypatch):
     plan = agent_plan()
     plan["semantic_packet"]["writing_preferences"] = ["用英文括号描述停顿"]
@@ -738,7 +767,7 @@ def test_writer_receives_only_agent_continuity_facts(monkeypatch):
     facts = ["目的地是碧琪的书房", "碧琪与用户曾在书房一起读故事"]
     plan["semantic_packet"]["continuity_facts"] = facts
     context = {
-        "memory_fragments": {"recent": [{"content": "private-memory-text"}]},
+        "memory_fragments": {"inner_mind": [{"content": "private-memory-text"}]},
         "continuity_memory_matches": [{"content": "private-episode-text", "source_ref": "memory:opaque:1"}],
         "continuity_history_matches": [{"messages": [{"content": "private-old-raw-message"}]}],
         "current_user_batch": [{"role": "user", "content": "要不我们去你的书房继续读吧。"}],
@@ -760,6 +789,44 @@ def test_writer_receives_only_agent_continuity_facts(monkeypatch):
     monkeypatch.setattr(renderer, "_complete", complete)
     _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
     assert report["status"] == "rendered"
+
+
+@pytest.mark.parametrize('legacy_omit_reply_history', [None, True])
+def test_writer_uses_inner_stance_without_receiving_private_journal(monkeypatch, legacy_omit_reply_history):
+    plan = agent_plan()
+    stance = 'character feels left out when user shares a familiar ritual with someone else'
+    plan['semantic_packet']['intent'] = 'character answers whether character would feel jealous'
+    plan['semantic_packet']['state']['inner_stance'] = stance
+    if legacy_omit_reply_history:
+        plan['semantic_packet']['omit_reply_history'] = legacy_omit_reply_history
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'] = [plan['bubbles'][1]]
+    plan['bubbles'][0]['index'] = 1
+    plan['bubble_count'] = 1
+    context = {
+        'character_profile': '紫悦，慢热，会在意共同留下来的小习惯',
+        'calendar_memory': {'daily': [{'content': 'only-in-journal'}]},
+        'memory_fragments': {'inner_mind': [{'content': 'only-in-fragments'}]},
+        'interaction_mode': 'instant_messaging',
+        'recent_raw_messages': [{'role': 'user', 'content': '如果有一天我和别的朋友有同样的习惯呢？'}],
+        'current_user_batch': [{'role': 'user', 'content': '那你会嫉妒吗？'}],
+    }
+
+    async def complete(request, *_):
+        assert extract_director_note(request)['semantic_packet']['state']['inner_stance'] == stance
+        assert 'state.inner_stance' in request['messages'][0]['content']
+        wire = json.dumps(request['messages'], ensure_ascii=False)
+        assert 'only-in-journal' not in wire and 'only-in-fragments' not in wire
+        assert '如果有一天我和别的朋友' in wire
+        assert '那你会嫉妒吗？' in wire and 'omit_reply_history' not in wire
+        return model_response('会有一点吧。我挺在意你愿不愿意跟我分享那些小事。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    output, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['status'] == 'rendered' and '会有一点' in output
+    plan['semantic_packet']['state']['inner_stance'] = 'a' * 181
+    with pytest.raises(ValueError, match='意图或状态格式无效'):
+        renderer._plan(plan, include_physical_scene=False)
 
 
 @pytest.mark.parametrize(("suggestion", "paragraph_count"), [

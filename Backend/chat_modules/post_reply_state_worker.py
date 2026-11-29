@@ -8,6 +8,8 @@ import re
 import time
 from types import SimpleNamespace
 
+from .memory_content import (MEMORY_EXPRESSION_RULE, contains_expression_directive, is_character_memory,
+                             only_expression_directive)
 from .post_reply_state import connect, mark
 
 
@@ -67,6 +69,8 @@ async def business_for(job, payload):
 
 def validate_result(data, payload, replies, store, business, snapshot, *,
                     preserve_incomplete_positions=False):
+    from ..agent_memory.store import FRAGMENT_CATEGORIES
+    from .autonomous_contracts import user_batch
     from .autonomous_scene_state import validate_patch
     from .autonomous_followup import finalize_followup
     if not isinstance(data, dict) or set(data) != {'scene_patch', 'memories', 'followup_decision'}:
@@ -81,26 +85,48 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     memories = data['memories']
     if not isinstance(memories, list) or len(memories) > 8:
         raise ValueError('memories必须是最多8项的数组，无需记忆时为空数组')
+    required = set(payload.get('required_memory_ids', []))
+    current_user_rows = user_batch(payload['messages'])
+    current_user_ids = {m.get('message_id') for m in current_user_rows
+                        if not only_expression_directive(str(m.get('content') or ''))}
+    if current_user_rows and not current_user_ids:
+        # A delivered rewrite by itself is not a new life event or relationship change.
+        memories = []
+    reply_ids = set(payload['reply_ids'])
     covered = set()
     for item in memories:
         if not isinstance(item, dict) or set(item) - {'content','source_message_ids','category','importance','certainty','occurred_at'}:
             raise ValueError('记忆项字段不符合合同')
-        if item.get('category') not in {'fact','preference','episode','activity','commitment','relationship','understanding'}:
+        category = item.get('category')
+        if category not in FRAGMENT_CATEGORIES:
             raise ValueError('记忆category非法')
         refs = item.get('source_message_ids')
         if not isinstance(refs, list) or not refs or not set(refs) <= payload['evidence'].keys():
             raise ValueError('记忆必须引用本轮可核对的消息ID')
+        refs_set = set(refs)
+        content = item.get('content')
+        importance = item.get('importance')
+        if not isinstance(content, str) or type(importance) is not int or not 1 <= importance <= 10:
+            raise ValueError('记忆需要正文与1至10的整数重要性')
+        if not is_character_memory(content) or contains_expression_directive(content):
+            continue
+        # An explicitly taught term may matter even if it is not a major episode.
+        learned_term = (category == 'episode' and refs_set & current_user_ids and refs_set & reply_ids
+                        and re.search(r'学到|学会|听懂|懂了|明白|\blearned\b|\bunderstood\b', content, re.IGNORECASE))
+        if not refs_set & required and not learned_term:
+            minimum = 7 if category in {'episode', 'activity'} else 6
+            if importance < minimum or not refs_set & (current_user_ids | reply_ids):
+                continue
         # Understanding is an inference by definition. Conservatively lower its
         # certainty here instead of spending another model call repairing a label.
         certainty = item.get('certainty', 'explicit')
-        if item['category'] == 'understanding':
+        if category == 'understanding':
             certainty = 'inferred'
-        store.stage(kind='fact', content=item.get('content'), source_message_ids=refs,
-            occurred_at=item.get('occurred_at'), category=item['category'],
-            certainty=certainty, importance=item.get('importance', 5))
+        store.stage(kind='fact', content=content, source_message_ids=refs,
+            occurred_at=item.get('occurred_at'), category=category, certainty=certainty, importance=importance)
         covered.update(refs)
-    if set(payload.get('required_memory_ids', [])) - covered:
-        raise ValueError('用户明确要求记住的本轮消息尚未写入memories')
+    if required - covered:
+        raise ValueError('请用当前角色第一人称记录用户明确要求记住的生活内容，引用对应的required_memory_ids。')
     text_replies = [row for row in replies if row.get('content')]
     text_replies = text_replies[:payload.get('bubble_count', len(text_replies))]
     delivered = {'bubbles': [{'index': i+1, 'type': 'text', 'purpose': 'answer_user',
@@ -160,12 +186,15 @@ async def process(path, job, *, harness_runner=None, model_config=None,
 
 async def _process(path, job, *, harness_runner=None, model_config=None,
                    preserve_incomplete_positions=False):
-    from ..agent_memory.store import AgentMemoryStore
+    from ..agent_memory.store import AgentMemoryStore, FRAGMENT_CATEGORIES
     from ..agent_memory.usage import record, meter_user
     from .autonomous_scene_state import load_scene
     from .harness_runtime import run_harness_turn
     from .Prompts import POST_REPLY_STATE_PROMPT, continuity, followup_contract
     payload = json.loads(job['payload'])
+    expression_only_ids = {m.get('message_id') for m in payload['messages'] if m.get('role') == 'user'
+                           and only_expression_directive(str(m.get('content') or ''))}
+    payload['required_memory_ids'] = [mid for mid in payload.get('required_memory_ids', []) if mid not in expression_only_ids]
     replies = await asyncio.to_thread(load_material, path, job, payload)
     if replies is None:
         await asyncio.to_thread(mark, path, job['id'], 'cancelled')
@@ -179,9 +208,12 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
         if model_config is None:
             from .. import config
             model_config = config.model_manager.get_model_for_task('normal')
+        recent = await asyncio.to_thread(store.list, kind='fact', limit=24)
         prompt = {'phase': 'post_reply_state', 'character_profile': payload['profile'],
             'current_scene': snapshot, 'messages': payload['messages'], 'delivered_reply': replies,
-            'required_memory_ids': payload.get('required_memory_ids', []),
+            'recent_memories': [{'category': r['category'], 'content': r['content']} for r in recent
+                                if r['category'] in FRAGMENT_CATEGORIES and not contains_expression_directive(r['content'])],
+            'required_memory_ids': payload['required_memory_ids'],
             'interaction_mode': payload.get('interaction_mode'),
             'allowed_source_ids': list(payload['evidence']), 'continuity_rules': continuity,
             'validation_feedback': job.get('last_error'),
@@ -200,7 +232,7 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
         usage = {}
         try:
             result = await (harness_runner or run_harness_turn)(json.dumps(prompt, ensure_ascii=False),
-                model_config, {}, system_prompt=POST_REPLY_STATE_PROMPT, reasoning_effort='low',
+                model_config, {}, system_prompt=POST_REPLY_STATE_PROMPT + '\n' + MEMORY_EXPRESSION_RULE, reasoning_effort='low',
                 timeout_seconds=60, max_tokens=8192)
             usage = {**result, 'incomplete': False}
             if result.get('finish_reason') != 'completed':

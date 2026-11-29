@@ -35,7 +35,8 @@ def apply(path, plan, rewrites):
     remain available for rollback. Never revive stale or retracted entries.
     """
     originals = {row['entry_id']: row for row in plan['rows']}
-    expected = {mid for mid, row in originals.items() if row['category'] not in STRUCTURED}
+    expected = {mid for mid, row in originals.items()
+                if row['category'] not in STRUCTURED and row['status'] != 'omitted'}
     if set(rewrites) != expected:
         raise ValueError('Rewrite coverage must exactly match the snapshot prose entries')
     for text in rewrites.values():

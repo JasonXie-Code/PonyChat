@@ -33,6 +33,7 @@ from .autonomous_behavior_policy import continuity
 from .autonomous_reply import OUTPUT_CONTRACT, PRESERVE_REPLY_TEXT, reply_envelope as _validate_reply_envelope
 from .character_reply_prompt import DEFAULT_CHARACTER_REPLY_STYLE_PROMPT
 from .reply_json import close_complete_json
+from .memory_content import contains_expression_directive, only_expression_directive
 from .memory_importance import IMPORTANCE_SCHEMA, require_importance
 from .autonomous_delivery import keep_text_delivery
 from .slow_reply import (
@@ -160,7 +161,7 @@ def _explicit_memory_request(text: str) -> bool:
         return False
     if re.search(r"(?:记住(?:我)?|记下来|记一下)(?:了|过)?(?:吗|么|没有)", text):
         return False
-    return bool(re.search(r"请记住|记住我|记下来|记一下", text))
+    return bool(re.search(r"请记住|记住我|记下来|记一下", text)) and not only_expression_directive(text)
 
 
 async def _continuity_context(store, user_text: str, messages) -> dict:
@@ -512,6 +513,9 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         async def stage(arguments):
             try:
                 require_importance(arguments)
+                if (arguments.get('kind') == 'fact' and arguments.get('status') != 'retracted'
+                        and contains_expression_directive(arguments['content'])):
+                    raise ValueError('表达指令归 personal_preferences。只记录独立且有依据的生活内容。')
                 return memory_store.stage(**arguments)
             except ValueError as exc:
                 # These are the store's fixed public field/evidence validations;
@@ -520,7 +524,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         capability("stage_memory", AUTONOMOUS_NORMAL_TEXT['run_autonomous_turn_8'], {
             "type": "object", "properties": {
                 "kind": {"type": "string", "enum": ["fact", "current_scene"]},
-                "category": {"type": "string", "enum": ["fact", "preference", "commitment", "episode", "activity", "relationship", "understanding", "current_scene"]},
+                "category": {"type": "string", "enum": ["fact", "preference", "commitment", "episode", "activity", "relationship", "understanding", "self_thread", "current_scene"]},
                 "status": {"type": "string", "enum": ["active", "planned", "completed", "cancelled", "retracted"]},
                 "certainty": {"type": "string", "enum": ["explicit", "observed", "inferred"]},
                 "content": {"type": "string", "minLength": 1, "maxLength": 2000},

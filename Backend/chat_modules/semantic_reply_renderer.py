@@ -18,6 +18,7 @@ from .autonomous_reply import render_envelope, reply_envelope
 from .expression_context import (
     STICKER_REACTION_GUIDANCE, emoji_occurrences, emoji_symbols, has_user_sticker,
 )
+from .history_rounds import recent_round_messages
 from .normal_parts import _NORMAL_STAGE3_PART_KINDS
 from .normal_plain_text import normal_plain_text
 from .normal_reply_count import has_multiple_sentences, requested_ascii_action_suffixes
@@ -32,7 +33,7 @@ from .system_instructions import description_self_reference, description_user_re
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
     BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
-    DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING,
+    DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INNER_STANCE_WRITING, INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING,
     POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
     STAGED_MEDIA_PROSE, THOUGHT_THIRD_PARTY_GUIDANCE, build_writer_system_prompt,
 )
@@ -143,11 +144,14 @@ def _plan(data, *, include_physical_scene):
         return [], {}
     packet = data.get('semantic_packet')
     optional_fields = {'emoji_policy', 'needs_anatomy', 'suggested_bubble_range', 'continuity_facts', 'writing_preferences',
-                       'description_user_pronoun_evidence', 'description_self_pronoun_evidence', 'physical_scene'}
+                       'description_user_pronoun_evidence', 'description_self_pronoun_evidence', 'physical_scene',
+                       'omit_reply_history'}
     if not isinstance(packet, dict) or set(packet) - optional_fields != {'intent', 'state', 'verbatim', 'forbidden'}:
         raise ValueError('语义包必须包含 intent、state、verbatim 和 forbidden')
     if type(packet.get('needs_anatomy', False)) is not bool:
         raise ValueError('needs_anatomy 必须是布尔值')
+    if type(packet.get('omit_reply_history', False)) is not bool:
+        raise ValueError('omit_reply_history 必须是布尔值')
     emoji_policy = packet.get('emoji_policy', 'forbidden')
     if not isinstance(emoji_policy, str) or emoji_policy not in EMOJI_POLICIES:
         raise ValueError('emoji_policy 必须是 forbidden、allowed 或 preferred')
@@ -158,8 +162,9 @@ def _plan(data, *, include_physical_scene):
         packet.pop('suggested_bubble_range', None)
     intent, state = packet['intent'], packet['state']
     if (not isinstance(intent, str) or not intent.strip() or len(intent) > 500
-            or not isinstance(state, dict) or set(state) != {'emotion', 'physical', 'relationship'}
-            or any(not isinstance(value, str) or len(value) > 300 for value in state.values())):
+            or not isinstance(state, dict) or set(state) - {'inner_stance'} != {'emotion', 'physical', 'relationship'}
+            or any(not isinstance(value, str) or len(value) > (180 if key == 'inner_stance' else 300)
+                   for key, value in state.items())):
         raise ValueError('语义包的意图或状态格式无效')
     if 'physical_scene' in packet:
         scene = packet['physical_scene']
@@ -588,6 +593,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
         'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
     }
+    # Older plans may still carry this field. The writer owns the history window.
+    packet.pop('omit_reply_history', None)
     history = context.get('recent_raw_messages', [])
     current_batch = context.get('current_user_batch', [])
     reacting_to_sticker = has_user_sticker(current_batch)
@@ -597,7 +604,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     placements = None if thought_only else scene.get('body_placements')
     describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
     use_agent_material_only = thought_only or describe_posture_only
-    recent_messages = [] if use_agent_material_only else _transcript(history, instruction_ids, group_chat)[-14:]
+    recent_messages = [] if use_agent_material_only else recent_round_messages(
+        _transcript(history, instruction_ids, group_chat), 20)
     if placements is not None:
         recent_messages = [row for row in recent_messages if row.get('role') != 'assistant']
         material['confirmed_body_placements'] = [
@@ -695,6 +703,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         guidance = ''
     else:
         guidance = ROLEPLAY_WRITING if is_roleplay else INSTANT_WRITING
+    if packet['state'].get('inner_stance') and not describe_posture_only:
+        guidance += '\n' + INNER_STANCE_WRITING
     if uses_physical_scene and not use_agent_material_only:
         guidance += '\n' + PHYSICAL_SCENE_WRITING
     if not emoji.get('emoji_options'):

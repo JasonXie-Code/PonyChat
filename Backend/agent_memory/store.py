@@ -14,13 +14,12 @@ from .prose import clean_memory_prose
 from .schema import connect, ensure, state, bump
 
 CATEGORIES = ('fact','preference','episode','activity','commitment','relationship','understanding','current_scene',
-              'daily','weekly','monthly','annual','relationship_page','relationship_state')
+              'daily','weekly','monthly','annual','relationship_page','relationship_state','self_thread')
 STATUSES = ('active','planned','completed','cancelled','retracted')
 CERTAINTIES = ('explicit','observed','inferred')
-FRAGMENT_CATEGORIES = frozenset(('fact','preference','episode','activity','commitment','relationship','understanding'))
-SUMMARY_CATEGORIES = frozenset(('daily','weekly','monthly','annual'))
-FRAGMENT_MAX_CHARS = 50
-SUMMARY_MAX_CHARS = 200
+FRAGMENT_CATEGORIES = frozenset(('fact','preference','episode','activity','commitment','relationship','understanding','self_thread'))
+SUMMARY_MAX_CHARS = {'daily': 300, 'weekly': 350, 'monthly': 350, 'annual': 200}
+FRAGMENT_MAX_CHARS = 80
 
 class MemoryConflictError(RuntimeError):
     pass
@@ -57,7 +56,8 @@ class AgentMemoryStore:
         category = category or ('current_scene' if kind=='current_scene' else 'fact')
         if type(importance) is not int or not 1<=importance<=10:
             raise ValueError('importance must be 1..10')
-        if kind not in ('fact','current_scene') or category not in CATEGORIES or status not in STATUSES or certainty not in CERTAINTIES:
+        if (kind not in ('fact','current_scene') or category not in CATEGORIES or certainty not in CERTAINTIES
+                or (status not in STATUSES and not (status == 'omitted' and category in SUMMARY_MAX_CHARS))):
             raise ValueError('Invalid memory kind/category/status/certainty')
         if (kind=='current_scene') != (category=='current_scene'):
             raise ValueError('current_scene uses conversation scope; other categories use fact scope')
@@ -73,7 +73,7 @@ class AgentMemoryStore:
             content = clean_memory_prose(content)
         if not isinstance(content,str) or not content.strip() or len(content)>8000:
             raise ValueError('content must contain 1..8000 characters')
-        limit = FRAGMENT_MAX_CHARS if category in FRAGMENT_CATEGORIES else SUMMARY_MAX_CHARS if category in SUMMARY_CATEGORIES else None
+        limit = FRAGMENT_MAX_CHARS if category in FRAGMENT_CATEGORIES else SUMMARY_MAX_CHARS.get(category)
         if limit is not None and len(content.strip()) > limit:
             raise ValueError(f'{category} content must be at most {limit} characters; keep the key facts and shorten the wording')
         if isinstance(source_message_ids,(str,bytes)):
@@ -143,11 +143,11 @@ class AgentMemoryStore:
         return await asyncio.to_thread(recall_continuity, self, user_text, json.dumps(sorted(excluded_ids)))
 
     def list(self, *, query='', kind=None, category=None, limit=100, include_stale=False, all_scenes=False, periods=None,
-             rank_by_importance=False):
+             rank_by_importance=False, include_omitted=False):
         with closing(connect(self.path)) as conn:
             return list_entries(conn,self.username,self.character_id,conversation_id=None if all_scenes else self.conversation_id,
                                 query=query,kind=kind,category=category,limit=limit,include_stale=include_stale,
-                                periods=periods,rank_by_importance=rank_by_importance)
+                                periods=periods,rank_by_importance=rank_by_importance,include_omitted=include_omitted)
 
     def commit_on_connection(self, conn, *, generation_is_current, expected_revision=None, allow_disabled=False):
         """Write inside the caller's reply transaction; caller owns commit/rollback.
@@ -241,7 +241,7 @@ def _cancelling():
         return False
 
 def list_entries(conn, username, character_id, *, conversation_id=None, query='',kind=None,category=None,limit=100,
-                 include_stale=False,periods=None,rank_by_importance=False):
+                 include_stale=False,periods=None,rank_by_importance=False,include_omitted=False):
     sql = '''SELECT h.id,h.epoch,v.*,COALESCE(ir.importance,v.importance) AS effective_importance
       FROM agent_memory_heads h JOIN agent_memory_versions v
       ON h.entry_id=v.entry_id AND h.version=v.version JOIN agent_memory_state s
@@ -260,6 +260,8 @@ def list_entries(conn, username, character_id, *, conversation_id=None, query=''
         sql += ' AND v.period IN ('+','.join('?' for _ in periods)+')'; args.extend(periods)
     if not include_stale:
         sql += " AND v.status<>'retracted'"
+    if not include_omitted:
+        sql += " AND v.status<>'omitted'"
     terms = list(dict.fromkeys(t for segment in re.findall(r'[\u3400-\u9fff]+|[A-Za-z0-9]+',query)
                               for t in ([segment.lower()] if len(segment)<2 or segment.isascii() else [segment[i:i+2] for i in range(len(segment)-1)])))[:64]
     if terms:

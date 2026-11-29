@@ -10,7 +10,8 @@ NOW = datetime.fromisoformat('2026-10-02T12:00:00+08:00')
 
 def add(db, name, *, age=0, importance=5, category='fact', status='active'):
     s = store(db)
-    row = stage(s, content='我记得' + name, category=category, importance=importance, status=status)
+    row = stage(s, content='我记得' + name, category=category, importance=importance, status=status,
+                certainty='inferred' if category == 'understanding' else 'explicit')
     commit(s)
     with sqlite3.connect(db) as conn:
         conn.execute('UPDATE agent_memory_versions SET created_at=? WHERE entry_id=?',
@@ -18,16 +19,22 @@ def add(db, name, *, age=0, importance=5, category='fact', status='active'):
     return row['entry_id']
 
 
-def test_recent_thirty_plus_ten_unique_important_with_times(db):
+def test_episode_flood_cannot_displace_inner_memory_or_active_commitments(db):
     old = {add(db, str(i), age=100+i, importance=8) for i in range(15)}
-    recent = {add(db, '近期' + str(i), age=i, importance=10 if i == 0 else 2) for i in range(30)}
+    recent = [add(db, '近期' + str(i), age=i, importance=6, category='episode') for i in range(30)]
+    self_thread = add(db, '我还想补完地图', age=100, category='self_thread')
+    understanding = [add(db, f'相处感受{i}', age=i, category='understanding') for i in range(12)]
+    commitment = add(db, '下次一起采茶', age=100, category='commitment', status='planned')
+    add(db, '已经取消的事', importance=10, category='commitment', status='cancelled')
+    add(db, '台词不要加引号', importance=10, category='preference')
     ctx = build_fragment_context(store(db), now=NOW)
-    assert {r['entry_id'] for r in ctx['recent']} == recent
-    assert len(ctx['important']) == 10
-    assert {r['entry_id'] for r in ctx['important']} <= old
-    assert all(r['importance'] >= 8 for r in ctx['important'])
-    assert all(r['created_at'] and r['occurred_at'] and r['source_ref'] for r in ctx['recent'])
-    assert ctx['recent'][0]['created_at'] == NOW.isoformat()
+    assert [r['entry_id'] for r in ctx['recent_episodes']] == recent[:14]
+    assert len(ctx['core_anchors']) == 10
+    assert {r['entry_id'] for r in ctx['core_anchors']} <= old
+    assert {r['entry_id'] for r in ctx['inner_mind']} == {self_thread, *understanding[:9]}
+    assert [r['entry_id'] for r in ctx['active_commitments']] == [commitment]
+    assert all(r['created_at'] and r['occurred_at'] and r['source_ref'] for r in ctx['recent_episodes'])
+    assert ctx['recent_episodes'][0]['created_at'] == NOW.isoformat()
 
 
 def test_age_and_importance_both_affect_extra_order(db):
@@ -37,7 +44,7 @@ def test_age_and_importance_both_affect_extra_order(db):
     add(db, '七分不入额外', age=31, importance=7)
     for i in range(30):
         add(db, '近期' + str(i), age=i)
-    rows = build_fragment_context(store(db), now=NOW)['important']
+    rows = build_fragment_context(store(db), now=NOW)['core_anchors']
     assert [r['entry_id'] for r in rows] == [fresh10, fresh8, old10]
 
 
@@ -55,7 +62,7 @@ def test_all_fragments_not_only_first_five_hundred(db):
                 source_message_ids,evidence_json,occurred_at,?,origin_conversation_id,scope_conversation_id,
                 period,period_hash,2 FROM agent_memory_versions WHERE entry_id=?''',
                 (mid, (NOW-timedelta(hours=i)).isoformat(), first['entry_id']))
-    assert [r['entry_id'] for r in build_fragment_context(store(db), now=NOW)['important']] == [first['entry_id']]
+    assert [r['entry_id'] for r in build_fragment_context(store(db), now=NOW)['core_anchors']] == [first['entry_id']]
 
 
 def test_scope_validity_effective_score_and_unknown_event_time(db):
@@ -70,14 +77,14 @@ def test_scope_validity_effective_score_and_unknown_event_time(db):
         conn.execute("INSERT INTO agent_memory_importance_reviews VALUES(?,1,8,'review','test','digest',?)", (target, NOW.isoformat()))
         conn.execute("UPDATE agent_memory_versions SET occurred_at='' WHERE entry_id=?", (target,))
     ctx = build_fragment_context(store(db, conversation_id='c2'), now=NOW)
-    assert ctx['important'][0]['importance'] == 8
-    assert ctx['important'][0]['occurred_at'] is None
+    assert ctx['core_anchors'][0]['importance'] == 8
+    assert ctx['core_anchors'][0]['occurred_at'] is None
     jobs.configure(db, 'bob', 'twilight', True)
-    assert build_fragment_context(store(db, username='bob', sources=[]), now=NOW)['recent'] == []
+    assert build_fragment_context(store(db, username='bob', sources=[]), now=NOW)['recent_episodes'] == []
     with sqlite3.connect(db) as conn:
         conn.execute('UPDATE messages SET is_hidden=1')
     ctx = build_fragment_context(store(db), now=NOW)
-    assert ctx['recent'] == ctx['important'] == []
+    assert ctx['recent_episodes'] == ctx['core_anchors'] == []
 
 
 def test_disabled_and_reset(db):
@@ -93,7 +100,7 @@ def test_disabled_and_reset(db):
 def test_fragments_reach_normal_prompt_and_survive_degraded_delivery(db):
     from test_autonomous_normal import normal, run, model_result
 
-    add(db, '用户喜欢绿茶')
+    add(db, '对方喜欢绿茶', importance=8)
     fragments = build_fragment_context(store(db), now=NOW)
     observed = []
 

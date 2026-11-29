@@ -7,8 +7,9 @@ from pathlib import Path
 
 from . import evidence
 from .schema import connect
+from .store import FRAGMENT_CATEGORIES
 
-FRAGMENTS = ('fact', 'preference', 'episode', 'activity', 'commitment', 'relationship', 'understanding')
+FRAGMENTS = tuple(sorted(FRAGMENT_CATEGORIES))
 
 
 def snapshot(conn, username, entry_id):

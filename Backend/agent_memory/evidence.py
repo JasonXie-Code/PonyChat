@@ -72,7 +72,7 @@ def resolve(conn, username, character_id, ref, *, depth=0):
           JOIN agent_memory_heads h ON h.entry_id=v.entry_id AND h.version=v.version
           JOIN agent_memory_state s ON s.username=h.username AND s.character_id=h.character_id AND s.epoch=h.epoch
           WHERE h.username=? AND h.character_id=? AND h.entry_id=? AND v.version=?''', (username,character_id,entry_id,version)).fetchone()
-        if not row or row['status']=='retracted' or not valid(conn,username,character_id,row,depth=depth+1):
+        if not row or row['status'] in ('retracted','omitted') or not valid(conn,username,character_id,row,depth=depth+1):
             return None
         return digest(dict(row))
     row = conn.execute(RAW_SELECT+RAW_REF_FILTER, (username,character_id,ref)).fetchone()

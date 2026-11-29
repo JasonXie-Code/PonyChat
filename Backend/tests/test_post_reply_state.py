@@ -30,13 +30,13 @@ def isolated_progress(monkeypatch, tmp_path):
     monkeypatch.setenv('PONYCHAT_AGENT_STATUS_DB_PATH', str(tmp_path / 'progress.sqlite'))
 
 
-def enqueue(database):
+def enqueue(database, content='请记住我喜欢绿茶'):
     jobs.configure(database.db_path, 'alice', 'twilight', True)
     store = AgentMemoryStore(database.db_path, username='alice', character_id='twilight',
                             conversation_id='c1', allowed_sources=['m1'])
     req = request()
     req._post_reply_state_payload = {'messages': [{'role': 'user', 'message_id': 'm1',
-        'content': '请记住我喜欢绿茶'}], 'profile': '暮光是独角兽',
+        'content': content}], 'profile': '暮光是独角兽',
         'interaction_mode': 'instant_messaging', 'required_memory_ids': ['m1']}
     install_memory_transaction(req, store)
     assert asyncio.run(save(database, req))
@@ -46,7 +46,7 @@ def enqueue(database):
 def state_result():
     return {'scene_patch': {'reset': False, 'changes': {
         key: {'value': None, 'source_message_ids': ['m1']} for key in FIELDS}},
-        'memories': [{'content': '用户喜欢绿茶', 'source_message_ids': ['m1'],
+        'memories': [{'content': '我记得对方喜欢绿茶', 'source_message_ids': ['m1'],
                       'category': 'preference', 'importance': 5, 'occurred_at': None}],
         'followup_decision': {'enabled': False, 'reason': '本轮已经答完，没有需要主动补充的新消息。'}}
 
@@ -86,8 +86,10 @@ def test_reply_commits_before_any_state_model_and_retries_do_not_rewrite(databas
         assert data['delivered_reply'][0]['content'] == '记住了'
         assert data['phase'] == 'post_reply_state'
         if len(calls) == 1:
-            return {'finish_reason':'completed','final_response':'{}'}
-        assert data['validation_feedback']
+            invalid = state_result()
+            invalid['memories'][0]['content'] = '用户喜欢绿茶'
+            return {'finish_reason':'completed','final_response':json.dumps(invalid)}
+        assert '第一人称' in data['validation_feedback']
         return {'finish_reason':'completed','final_response':json.dumps(state_result())}
     async def process(path, job):
         await worker.process(path, job, harness_runner=runner, model_config={})
@@ -132,8 +134,8 @@ def test_understanding_is_conservatively_inferred_without_model_retry(database, 
         calls.append(1)
         assert kwargs['max_tokens'] == 8192
         data = state_result()
-        data['memories'].append({'content': '用户可能喜欢清淡的饮品',
-            'source_message_ids': ['m1'], 'category': 'understanding', 'certainty': certainty})
+        data['memories'].append({'content': '我觉得对方可能喜欢清淡的饮品',
+            'source_message_ids': ['m1'], 'category': 'understanding', 'certainty': certainty, 'importance': 6})
         return {'finish_reason': 'completed', 'final_response': json.dumps(data)}
     async def process(path, job):
         await worker.process(path, job, harness_runner=runner, model_config={})
@@ -142,6 +144,51 @@ def test_understanding_is_conservatively_inferred_without_model_retry(database, 
         assert conn.execute("SELECT certainty FROM agent_memory_versions WHERE category='understanding'").fetchone()[0] == 'inferred'
         assert conn.execute('SELECT status,attempts FROM normal_post_reply_jobs').fetchone() == ('done', 1)
     assert len(calls) == 1
+
+
+def test_post_reply_filters_expression_and_trivial_actions_while_committing_scene(database):
+    from Backend.chat_modules.autonomous_normal import _explicit_memory_request
+
+    assert not _explicit_memory_request('请记住，回复不要加引号')
+    assert _explicit_memory_request('请记住我喜欢绿茶，回复不要加引号')
+    req, store = enqueue(database)
+    queue.activate(database.db_path, req._post_reply_job_id)
+
+    async def runner(prompt, *args, **options):
+        assert 'personal_preferences' in options['system_prompt']
+        reply_id = json.loads(prompt)['delivered_reply'][0]['message_id']
+        data = state_result()
+        for content, category, importance in (
+            ('我被要求重写那一段，台词不要加引号', 'preference', 10),
+            ('我挪了一下杯子', 'episode', 4),
+            ('角色把杯子移到窗边', 'activity', 9),
+            ('我还想接着照看刚救回来的小鸟', 'self_thread', 8),
+        ):
+            data['memories'].append({'content': content, 'category': category, 'importance': importance,
+                                     'source_message_ids': [reply_id],
+                                     'certainty': 'observed', 'occurred_at': None})
+        return {'finish_reason': 'completed', 'final_response': json.dumps(data)}
+
+    asyncio.run(worker.process(database.db_path, queue.pending(database.db_path)[0],
+                               harness_runner=runner, model_config={}))
+    assert {r['category'] for r in store.list(kind='fact')} == {'preference', 'self_thread'}
+    assert load_scene(store)['revision'] == 1
+
+
+def test_legacy_expression_only_job_does_not_create_inferred_memory(database):
+    req, store = enqueue(database, content='请记住，回复不要加引号')
+    queue.activate(database.db_path, req._post_reply_job_id)
+
+    async def runner(prompt, *args, **options):
+        assert json.loads(prompt)['required_memory_ids'] == []
+        data = state_result()
+        data['memories'][0].update(content='我觉得对方对细节特别认真', category='understanding', importance=9)
+        return {'finish_reason': 'completed', 'final_response': json.dumps(data)}
+
+    asyncio.run(worker.process(database.db_path, queue.pending(database.db_path)[0],
+                               harness_runner=runner, model_config={}))
+    assert not store.list(kind='fact')
+    assert load_scene(store)['revision'] == 1
 
 
 def test_state_progress_is_separate_from_waiting_foreground(database):
