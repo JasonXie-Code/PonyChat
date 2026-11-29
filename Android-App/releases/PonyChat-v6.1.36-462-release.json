@@ -1,0 +1,18 @@
+{
+  "version_name": "6.1.36",
+  "version_code": 462,
+  "package": "top.ponychat.webview",
+  "sha256": "ff4b0d3cdd6c31e8be31c00503e1e8c44784fb5c24ab3fa46e462eff07f8c418",
+  "bytes": 15187457,
+  "certificate_sha256": "a91fd0637ac948ed0a6ef86e3e5fdb7868bbb9d011498ef7c0145a41c3de4eb1",
+  "local_apk": "P:\\PonyChat\\Android-App\\releases\\PonyChat-v6.1.36-462-release.apk",
+  "public_url": "https://www.ponychat.org/download/apk",
+  "remote_path": null,
+  "backend_restart": false,
+  "published": true,
+  "release_notes": "普通聊天的系统指令改为卡片，可在「我的指令」管理自定义内容。\n新增随机事件，掷骰后根据当前对话生成角色或环境变化。\n改善切后台、息屏和网络恢复后的消息提醒，设置里可查看通知状态和调整震动。",
+  "distribution": "local",
+  "local_distribution_path": "P:\\PonyChat\\var\\releases\\PonyChat-v6.1.36-462-release.apk",
+  "app_download_url": "https://39.101.74.217/download/apk",
+  "server_apk_upload": false
+}
