@@ -28,16 +28,26 @@ internal fun ChatViewModel.rollRandomEvent() {
     val sentAtMs = nextNormalUserSendTimestamp()
     val conversationId = ensureConversationId()
     val score = Random.nextInt(1, 7)
+    val visibleMessages = snapshot.messages.filter {
+        (it.isUser() || it.isAssistant()) && !it.isStreaming && !it.isError && !it.isRetracted
+    }
     val request = RandomEventRequest(
         score = score,
         characterName = character.displayName().take(120),
-        messages = snapshot.messages
-            .filter { (it.isUser() || it.isAssistant()) && !it.isStreaming && !it.isError && !it.isRetracted }
-            .takeLast(16)
-            .mapNotNull { message ->
-                val content = splitMessageMedia(message.content).text.trim().takeLast(1000)
-                content.takeIf { it.isNotBlank() }?.let { RandomEventContextMessage(message.role, it) }
-            },
+        characterId = character.id,
+        conversationId = conversationId,
+        throughMessageId = visibleMessages.lastOrNull {
+            !it.isPendingServerAccept && !it.messageId.isNullOrBlank()
+        }?.messageId,
+        messages = visibleMessages.takeLast(16).mapNotNull { message ->
+            val content = splitMessageMedia(message.content).text.trim().takeLast(1000)
+            if (content.isBlank()) null else RandomEventContextMessage(
+                role = message.role,
+                content = content,
+                messageId = message.messageId,
+                pending = message.isPendingServerAccept,
+            )
+        },
     )
     val pending = RandomEventRoll(conversationId)
     val rolled = pending.copy(score = score)

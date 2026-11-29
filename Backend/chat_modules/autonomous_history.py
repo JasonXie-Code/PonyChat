@@ -60,11 +60,14 @@ def historical_image_attachments(row, *, include_user_sticker_details=True):
 
 
 async def read_history(db_path, *, username, character_id, conversation_id,
-                       before_sequence=None, before_message_id=None, limit=20, round_limit=None):
+                       before_sequence=None, before_message_id=None, through_message_id=None,
+                       limit=20, round_limit=None, delivered_only=False):
     """Return chronological visible messages, bound to server-supplied ownership.
 
     Prefer before_message_id for paging: sequence_number is nullable and is not
     unique in the real schema. Timestamp/sequence/rowid matches the DAO's order.
+    through_message_id is inclusive for snapshots of already visible messages.
+    delivered_only excludes replies still waiting to be shown to the user.
     The legacy before_sequence filter remains available for known sequence IDs.
     Raw visible content is retained; raw_content contains internal reasoning and
     must never be passed to an agent as if it were a visible chat message.
@@ -77,12 +80,12 @@ async def read_history(db_path, *, username, character_id, conversation_id,
     # Internal bootstrap option; the Agent's paging tool still counts messages.
     if round_limit is not None and (type(round_limit) is not int or not 1 <= round_limit <= 100):
         raise ValueError('round_limit must be an integer from 1 to 100')
-    if before_message_id is not None and (not isinstance(before_message_id, str)
-                                          or not before_message_id or len(before_message_id) > 256):
-        raise ValueError("before_message_id must be a bounded raw message ID")
+    for arg, cursor_id in (("before_message_id", before_message_id), ("through_message_id", through_message_id)):
+        if cursor_id is not None and (not isinstance(cursor_id, str) or not cursor_id or len(cursor_id) > 256):
+            raise ValueError(f"{arg} must be a bounded raw message ID")
     if before_sequence is not None and (type(before_sequence) is not int or before_sequence < 0):
         raise ValueError("before_sequence must be a nonnegative integer")
-    if before_message_id is not None and before_sequence is not None:
+    if sum(value is not None for value in (before_message_id, through_message_id, before_sequence)) > 1:
         raise ValueError("Use only one history cursor")
 
     pending_before = pending_message_ids(username, character_id, conversation_id)
@@ -103,25 +106,33 @@ async def read_history(db_path, *, username, character_id, conversation_id,
                     select.append("m." + field)
             if "raw_content" in columns:
                 select.append("m.raw_content")
-            conditions = ["u.username=?", "c.character_id=?", "c.id=?", "COALESCE(c.is_hidden,0)=0",
-                          "m.role IN ('user','assistant')"]
-            args = [username, character_id, conversation_id]
+            scope = ["u.username=?", "c.character_id=?", "c.id=?", "COALESCE(c.is_hidden,0)=0",
+                     "m.role IN ('user','assistant')"]
+            scope_args = [username, character_id, conversation_id]
+            conditions, args = scope.copy(), scope_args.copy()
             joins = " FROM messages m JOIN conversations c ON c.id=m.conversation_id JOIN users u ON u.id=c.user_id"
             if "deleted_at" in columns:
                 conditions.append("m.deleted_at IS NULL")
             if "is_hidden" in columns:
                 conditions.append("COALESCE(m.is_hidden,0)=0")
-            if before_message_id is not None:
-                # Resolve the anchor through exactly the same visibility and
-                # ownership predicates; a foreign/hidden cursor fails closed.
+            if delivered_only and pending_before:
+                placeholders = ",".join("?" for _ in pending_before)
+                conditions.append(f"COALESCE(NULLIF(m.message_id,''),m.id) NOT IN ({placeholders})")
+                args.extend(pending_before)
+            cursor_id = before_message_id or through_message_id
+            if cursor_id is not None:
+                # A snapshot can keep its boundary if that message is retracted
+                # after the tap. Only visible messages will appear in the result.
+                cursor_scope, cursor_args = (scope, scope_args) if through_message_id else (conditions, args)
                 anchor = conn.execute(
                     "SELECT COALESCE(m.timestamp,0), COALESCE(m.sequence_number,0), m.rowid" + joins
-                    + " WHERE " + " AND ".join(conditions)
-                    + " AND COALESCE(NULLIF(m.message_id,''),m.id)=?", args + [before_message_id]
+                    + " WHERE " + " AND ".join(cursor_scope)
+                    + " AND COALESCE(NULLIF(m.message_id,''),m.id)=?", cursor_args + [cursor_id]
                 ).fetchone()
                 if anchor is None:
                     return []
-                conditions.append("(COALESCE(m.timestamp,0), COALESCE(m.sequence_number,0), m.rowid) < (?, ?, ?)")
+                comparison = "<=" if through_message_id is not None else "<"
+                conditions.append(f"(COALESCE(m.timestamp,0), COALESCE(m.sequence_number,0), m.rowid) {comparison} (?, ?, ?)")
                 args.extend(tuple(anchor))
             elif before_sequence is not None:
                 conditions.append("m.sequence_number < ?")
@@ -213,6 +224,8 @@ async def read_history(db_path, *, username, character_id, conversation_id,
     visible = []
     for row in rows:
         if row['message_id'] in pending:
+            if delivered_only:
+                continue
             if row.pop('attachments', None) and not row.get('content'):
                 continue
             if row.pop('voice_state', None) or row.get('voice_delivery'):
