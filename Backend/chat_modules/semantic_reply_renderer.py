@@ -33,7 +33,8 @@ from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_ref
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
     BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
-    DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INNER_STANCE_WRITING, INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING,
+    DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INNER_STANCE_WRITING, INSTANT_ANATOMY, INSTANT_WRITING,
+    MAMMARY_LOCATION_WRITING, PHYSICAL_SCENE_WRITING,
     POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
     STAGED_MEDIA_PROSE, THOUGHT_THIRD_PARTY_GUIDANCE, build_writer_system_prompt,
 )
@@ -45,6 +46,7 @@ ENDPOINT = 'http://127.0.0.1:18797/v1/chat/completions'
 EMOJI_POLICIES = {'forbidden', 'allowed', 'preferred'}
 BUBBLE_SUGGESTIONS = ('1-2', '2-3', '3-5', '4-6')
 MAX_CHAT_BUBBLES = 6
+_MAMMARY_TOPIC = re.compile(r'乳房|乳腺|乳头|\b(?:mammae|mammary|udders?|teats?|breasts?)\b', re.IGNORECASE)
 _PHYSICAL_TEXT_FIELDS = {'location', 'surroundings', 'character_position', 'user_position', 'contact', 'line_of_sight'}
 _PHYSICAL_LIST_FIELDS = {'visible', 'not_visible', 'visible_changes'}
 _BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
@@ -801,6 +803,10 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         system = STICKER_REACTION_GUIDANCE + '\n\n' + system
     if is_random_event:
         system += '\n\n' + RANDOM_EVENT_CONTINUATION
+    anatomy_material = [packet, all_required, material.get('optional'),
+                        [row.get('content', '') for row in request_rows]]
+    if not source_summary and _MAMMARY_TOPIC.search(json.dumps(anatomy_material, ensure_ascii=False)):
+        system += '\n\n' + MAMMARY_LOCATION_WRITING
     writer_messages = _build_writer_messages(
         system, material,
         recent_messages=recent_messages,

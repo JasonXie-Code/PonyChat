@@ -314,6 +314,7 @@ def test_anatomy_detail_depends_on_mode_and_explicit_need(monkeypatch, mode, nee
         else:
             assert "【本轮描写人称】" not in system
         assert "needs_anatomy" not in material["semantic_packet"]
+        assert renderer.MAMMARY_LOCATION_WRITING not in system
         expected = renderer.character_body if mode == "virtual_roleplay" or needs_anatomy else renderer.INSTANT_ANATOMY
         assert expected in system
         assert logs[0].get("anatomy_constraints") == expected
@@ -323,6 +324,40 @@ def test_anatomy_detail_depends_on_mode_and_explicit_need(monkeypatch, mode, nee
     monkeypatch.setattr(renderer, "_complete", complete)
     _, report = asyncio.run(renderer.render_semantic_reply(
         json.dumps(plan), {"interaction_mode": mode}, timeout_seconds=8))
+    assert report["attempts"] == 1
+
+
+@pytest.mark.parametrize("mode", ["instant_messaging", "virtual_roleplay"])
+@pytest.mark.parametrize("from_plan", [True, False])
+def test_writer_gets_scoped_anatomy_for_the_current_contact(monkeypatch, mode, from_plan):
+    source = agent_plan()
+    source["semantic_packet"]["verbatim"] = []
+    source["semantic_packet"]["physical_scene"] = {
+        "character_position": "character's head rests against user's chest",
+    }
+    speech = "character reports the local temperature"
+    if from_plan and mode == "virtual_roleplay":
+        source["semantic_packet"]["physical_scene"]["contact"] = "the examination probe rests on character's mammary gland"
+    elif from_plan:
+        speech = "character reports whether the mammary ultrasound probe feels cold"
+    source["bubbles"][0]["parts"][1]["required"] = [speech]
+    current_text = "探头凉吗？" if from_plan else "放在乳腺附近的检查探头凉吗？"
+
+    async def complete(request, timeout_seconds):
+        system = request["messages"][0]["content"]
+        assert renderer.MAMMARY_LOCATION_WRITING in system
+        assert "后腹下方、两后腿之间" in system
+        assert "各自的接触、支撑和触感分别归属" in system
+        material = extract_director_note(request)
+        if mode == "virtual_roleplay":
+            assert material["semantic_packet"]["physical_scene"]["character_position"] == "character's head rests against user's chest"
+        return model_response("探头碰到的地方有一点凉。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source, ensure_ascii=False), {
+        "interaction_mode": mode, "character_profile": "名称：玉琪派\n种族：陆马",
+        "current_user_batch": [{"role": "user", "content": current_text}],
+    }, timeout_seconds=8))
     assert report["attempts"] == 1
 
 
