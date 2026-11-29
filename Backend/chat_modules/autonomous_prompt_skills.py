@@ -5,7 +5,7 @@ its catalog, profile and loaded modules; nothing is shared between users/turns.
 The production service uses this entry; the lower-level turn keeps its guards.
 """
 from __future__ import annotations
-from .Prompts import (AUTONOMOUS_PROMPT_SKILLS_TEXT, CHAT_SKILL_TEXTS,
+from .Prompts import (AUTONOMOUS_PROMPT_SKILLS_TEXT, CHAT_SKILL_TEXTS, INTERACTION_MODES_TEXT,
                       COGNITION_CORE, RELATIONSHIP_MODE_TEXT, calculation, evidence,
                       narrative, SKILL_WHEN, SKILL_TITLES, EXPRESSION_FULL_REFERENCE_POLICY,
                       EXPRESSION_MATERIAL_SOURCE_NOTE, EXPRESSION_MATERIAL_ROUTING, SEMANTIC_PLANNING_SKILLS)
@@ -115,6 +115,8 @@ class PromptSkills:
         self.business = business
         self.loaded = set()
         self.interaction_mode = None
+        self.mode_review_message = None
+        self.mode_reviewed_message = None
         self.reads = []
         self.attempts = []
         self.input_channel = None
@@ -195,11 +197,27 @@ class PromptSkills:
                 if block.get('type') == 'text':
                     data = json.loads(block['text'])
                     self.prepare_task_manuals(data)
+                    self.set_interaction_context(data, {**self.task_snapshot, **data}, allow_tools=True)
                     self.task_snapshot.update(deepcopy(data))
                     block['text'] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
                     break
             return blocks
         channel.prepare_input = compact_update
+
+    @property
+    def mode_review_pending(self):
+        return (self.interaction_mode == 'instant_messaging'
+                and self.mode_review_message is not None
+                and self.mode_review_message != self.mode_reviewed_message)
+
+    def set_interaction_context(self, data, evidence, *, allow_tools):
+        self.mode_review_message = interaction_modes.scene_action_for_review(evidence)
+        context = {'previous_mode': interaction_modes.previous_mode(evidence),
+                   'selected_this_turn': self.interaction_mode}
+        if allow_tools and self.mode_review_pending:
+            context['selected_this_turn'] = None
+            context['selection_required'] = INTERACTION_MODES_TEXT['REVIEW']
+        data['interaction_context'] = context
 
     async def load(self, args):
         """Read one or more skill manuals in a single round trip.
@@ -228,6 +246,7 @@ class PromptSkills:
                 self.server_core_manuals = [item for item in self.server_core_manuals
                                             if item['skill'] not in interaction_modes.MODES]
                 self.interaction_mode = name
+                self.mode_reviewed_message = self.mode_review_message
             self.loaded.add(name)
             self.reads.append({"type": "skill", "name": name})
             item = {"skill": name, "instructions": self.skill_instructions(name),
@@ -387,8 +406,7 @@ class PromptSkills:
         if any(key.startswith('item:') and isinstance(item, dict) and item.get('value')
                for key, item in scene_fields.items()):
             required_skills.append('continuity')
-        data['interaction_context'] = {'previous_mode': interaction_modes.previous_mode(data),
-                                       'selected_this_turn': self.interaction_mode}
+        self.set_interaction_context(data, data, allow_tools=allow_tools)
         if data.get('web_images_available'):
             self.catalog['image_style'] = (SKILL_WHEN['image_style'], CHAT_SKILL_TEXTS['image_style'])
             data['available_skills'].append({'name': 'image_style', 'when': self.catalog['image_style'][0]})
@@ -428,8 +446,9 @@ class PromptSkills:
                 observations.extend(pending)
         data['required_skills_before_reply'] = [name for name in required_skills if name not in self.loaded]
         pending = list(data.get("required_tools_before_reply") or [])
-        if allow_tools and (self.interaction_mode is None or data['required_skills_before_reply']):
-            pending.append('load_chat_skill')
+        if allow_tools and (self.interaction_mode is None or self.mode_review_pending or data['required_skills_before_reply']):
+            if 'load_chat_skill' not in pending:
+                pending.append('load_chat_skill')
             new_system += '\n' + EXPRESSION_MATERIAL_ROUTING
         if allow_tools and ((not self.reference_searched and not self.full_reference_supplied) or self.keyword_retry_required):
             pending.append("read_character_reference")
@@ -508,8 +527,9 @@ class PromptSkills:
                 extra = {}
                 options['system_prompt'] += AUTONOMOUS_PROMPT_SKILLS_TEXT['call_1']
             if options.get('max_tool_calls') == 0 and not force_no_tools and not delivery_only and (
-                    self.interaction_mode is None or (not self.reference_searched and not self.full_reference_supplied) or self.keyword_retry_required):
-                # Reference requirements are added by this prompt adapter;
+                    self.mode_review_pending or self.interaction_mode is None or
+                    (not self.reference_searched and not self.full_reference_supplied) or self.keyword_retry_required):
+                # Mode and reference requirements are added by this prompt adapter;
                 # the outer format-repair loop cannot see them yet.
                 options['max_tool_calls'] = self.tool_call_limit
             if options.get('max_tool_calls') == 0:
@@ -558,7 +578,8 @@ class PromptSkills:
                         '省去复述来意、解释比喻、编出误会过程和无关的职业细节。需要准确完成的任务仍按交付协议处理。'
                     )
             result = await base_runner(prompt, config, {**tools, **extra}, **options)
-            if result.get('finish_reason') == 'completed' and self.interaction_mode is None:
+            if result.get('finish_reason') == 'completed' and (
+                    self.interaction_mode is None or ('load_chat_skill' in extra and self.mode_review_pending)):
                 result['mode_selection_required'] = True
             if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
                 result['reply_renderer_context'] = {

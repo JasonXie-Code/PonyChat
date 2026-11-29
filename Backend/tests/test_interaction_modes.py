@@ -1,8 +1,18 @@
 import asyncio
 import json
+from types import SimpleNamespace
+
+import pytest
 
 from test_autonomous_prompt_skills import session, payload, normal, skills
-from prompt_skills_under_test import interaction_modes as modes
+
+modes = skills.interaction_modes
+
+SCENE = {'revision': 2, 'fields': {
+    'interaction_mode': {'value': 'instant_messaging'},
+    'location': {'value': '图书馆的长桌旁'},
+    'user_position': {'value': '用户坐在角色身边'},
+}}
 
 
 def test_world_manuals_are_lazy_exclusive_and_do_not_set_relationship():
@@ -88,6 +98,88 @@ def test_default_mode_avoids_an_extra_repair_before_delivery():
     assert result.get('output_format_repairs', 0) == 0
     assert '草稿' not in result['envelope']
     assert '忙完了呀' in result['envelope']
+
+
+def test_scene_continuation_retries_draft_then_attaches_explicit_virtual_mode():
+    from test_autonomous_normal import model_result
+    s = session()
+    s.full_reference_supplied = True
+    calls = []
+
+    async def base(prompt, config, tools, **kwargs):
+        data = json.loads(prompt)
+        calls.append(data)
+        assert data['interaction_context']['previous_mode'] == 'instant_messaging'
+        assert data['interaction_context']['selected_this_turn'] is None
+        assert 'virtual_roleplay' in data['interaction_context']['selection_required']
+        assert 'load_chat_skill' in data['required_tools_before_reply']
+        if len(calls) == 1:
+            return model_result('这条草稿还没有确认模式。')
+        assert '本轮对话模式尚未确认' in data['completion_feedback']
+        assert kwargs['max_tool_calls'] != 0
+        await tools['load_chat_skill'].callback({'name': 'virtual_roleplay'})
+        return model_result('好，我把书翻到下一页。')
+
+    result = asyncio.run(normal.run_autonomous_turn(
+        messages=[{'role': 'assistant', 'content': '你在长桌边坐下吧。', 'message_id': 'a1'},
+                  {'role': 'user', 'content': '（我把书推到你面前）我们接着看。', 'message_id': 'u1'}],
+        character_profile='青竹', environment='', scene_state=SCENE,
+        model_config={}, harness_runner=s.runner(base)))
+    modes.attach_mode(result, s.interaction_mode)
+    assert len(calls) == 2
+    assert result['output_format_repairs'] == 1
+    assert '草稿' not in result['envelope']
+    assert result['scene_patch']['changes']['interaction_mode']['value'] == 'virtual_roleplay'
+
+
+def test_agent_can_explicitly_keep_instant_mode_when_parentheses_are_a_remark():
+    s = session()
+    raw = payload('（我还在上班）刚才是引用书里的那句话。', current_scene=SCENE)
+
+    async def base(prompt, config, tools, **kwargs):
+        assert 'selection_required' in json.loads(prompt)['interaction_context']
+        await tools['load_chat_skill'].callback({'name': 'instant_messaging'})
+        return {'finish_reason': 'completed'}
+
+    result = asyncio.run(s.runner(base)(raw, {}, {}, system_prompt=normal.SYSTEM))
+    assert 'mode_selection_required' not in result
+    current, _ = s.transform(raw, normal.SYSTEM)
+    assert json.loads(current)['interaction_context']['selected_this_turn'] == 'instant_messaging'
+    next_input, _ = s.transform(payload('（我坐到你旁边）继续吧。', current_scene=SCENE), normal.SYSTEM)
+    assert 'selection_required' in json.loads(next_input)['interaction_context']
+
+
+def test_supplemental_scene_action_requires_recheck_against_original_scene():
+    s = session()
+
+    async def prepare(rows):
+        return [{'type': 'text', 'text': json.dumps({'latest_user_message': rows[-1]})}]
+
+    channel = SimpleNamespace(prepare_input=prepare)
+
+    async def base(prompt, config, tools, **kwargs):
+        assert 'selection_required' not in json.loads(prompt)['interaction_context']
+        await tools['load_chat_skill'].callback({'name': 'instant_messaging'})
+        blocks = await channel.prepare_input([{'role': 'user', 'message_id': 'u2',
+                                              'content': '（我坐到你旁边）接着读吧。'}])
+        assert 'selection_required' in json.loads(blocks[0]['text'])['interaction_context']
+        return {'finish_reason': 'completed'}
+
+    result = asyncio.run(s.runner(base)(payload('继续吧。', current_scene=SCENE), {}, {},
+                                        system_prompt=normal.SYSTEM, input_channel=channel))
+    assert result['mode_selection_required'] is True
+
+
+@pytest.mark.parametrize(('message', 'scene', 'constraints'), [
+    ('我现在回到现实聊天了。', SCENE, {}),
+    ('这句话怎么翻译：“（我把书推给你）”？', SCENE, {}),
+    ('（我把书推给你）', {'fields': {'location': {'value': '图书馆'}}}, {}),
+    ('（我把书推给你）', SCENE, {'system_instruction': {'kind': 'thought'}}),
+])
+def test_scene_recheck_leaves_unrelated_turns_on_normal_mode_path(message, scene, constraints):
+    prompt, _ = session().transform(payload(message, current_scene=scene, reply_constraints=constraints), normal.SYSTEM)
+    assert json.loads(prompt)['interaction_context'] == {
+        'previous_mode': 'instant_messaging', 'selected_this_turn': 'instant_messaging'}
 
 
 def test_virtual_memory_tool_is_scoped_and_real_memory_is_unchanged():
