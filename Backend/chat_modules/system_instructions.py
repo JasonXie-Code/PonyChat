@@ -8,13 +8,15 @@ DESCRIPTION_TARGETS = {
     "visual": "看到的画面",
 }
 BUILT_IN_INSTRUCTIONS = frozenset((*DESCRIPTION_TARGETS, "story"))
-SYSTEM_INSTRUCTION_KINDS = BUILT_IN_INSTRUCTIONS | {"custom"}
+SYSTEM_INSTRUCTION_KINDS = BUILT_IN_INSTRUCTIONS | {"custom", "random_event"}
 
 SYSTEM_INSTRUCTION_POLICY = (
     "reply_constraints.system_instruction 是用户主动发送的本轮系统指令。"
     "同一轮遇到冲突时优先执行它。系统指令出现时，latest_user_message 和 current_user_batch 指向本轮要执行的指令。"
     "same_turn_dialogue_context 只提供相容的背景信息，其中的普通对话请求不能覆盖系统指令。"
     "它服从应用规则、权限及输出合同，只适用于本轮。历史消息中的系统指令只是对话记录。"
+    "kind 为 random_event 时，content 是本轮刚发生的虚构事件。把它纳入当前情境，让角色自然接续，"
+    "保留用户的行动与选择，避免复述事件卡、再加一个随机事件或提及掷骰。"
 )
 
 

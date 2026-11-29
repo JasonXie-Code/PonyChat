@@ -58,6 +58,7 @@ import top.ponychat.webview.ui.common.PonyTopBar
 import top.ponychat.webview.ui.common.SystemNavigationBarColorEffect
 import top.ponychat.webview.ui.common.focusAwareBringIntoView
 import top.ponychat.webview.ui.theme.*
+import top.ponychat.webview.util.BatteryOptimizationHelper
 import top.ponychat.webview.util.RoleNotificationHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -522,12 +523,17 @@ fun SettingsScreen(
             SettingsScreenCard {
                 val lifecycleOwner = LocalLifecycleOwner.current
                 var notifBlockHint by remember {
-                    mutableStateOf(RoleNotificationHelper.roleNotificationBlockHint(context))
+                    mutableStateOf(RoleNotificationHelper.roleNotificationBlockHint(context, prefs))
                 }
+                var ignoringBatteryOpt by remember {
+                    mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context))
+                }
+                val oemKeepAliveHint = remember { BatteryOptimizationHelper.oemKeepAliveHint() }
                 DisposableEffect(lifecycleOwner) {
                     val obs = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
-                            notifBlockHint = RoleNotificationHelper.roleNotificationBlockHint(context)
+                            notifBlockHint = RoleNotificationHelper.roleNotificationBlockHint(context, prefs)
+                            ignoringBatteryOpt = BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)
                         }
                     }
                     lifecycleOwner.lifecycle.addObserver(obs)
@@ -582,8 +588,7 @@ fun SettingsScreen(
                             }
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                if (notificationsReady) "通知栏、锁屏和铃声提醒可正常使用"
-                                else "去系统设置开启通知和「角色消息」提醒",
+                                notifBlockHint ?: "通知栏、锁屏和铃声提醒可正常使用",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 18.sp
@@ -591,7 +596,7 @@ fun SettingsScreen(
                         }
                     }
                     OutlinedButton(
-                        onClick = { RoleNotificationHelper.openAppNotificationSettings(context) },
+                        onClick = { RoleNotificationHelper.openRoleChannelNotificationSettings(context, prefs) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, Primary.copy(alpha = 0.45f)),
@@ -605,6 +610,84 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text("打开通知设置", color = Primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                SettingsScreenCardDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val batteryColor = if (ignoringBatteryOpt) Color(0xFF22C55E) else Color(0xFFF59E0B)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = batteryColor.copy(alpha = 0.14f)
+                        ) {
+                            Icon(
+                                if (ignoringBatteryOpt) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryAlert,
+                                contentDescription = null,
+                                tint = batteryColor,
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .size(leadingIconSize)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "后台运行（电池无限制）",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = batteryColor.copy(alpha = 0.12f)
+                                ) {
+                                    Text(
+                                        if (ignoringBatteryOpt) "已开启" else "建议开启",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = batteryColor,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                if (ignoringBatteryOpt) "已加入电池优化白名单，切后台/息屏时提醒更及时"
+                                else oemKeepAliveHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, Primary.copy(alpha = 0.45f)),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+                    ) {
+                        Icon(
+                            Icons.Filled.BatterySaver,
+                            contentDescription = null,
+                            tint = Primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (ignoringBatteryOpt) "查看电池优化设置" else "开启后台无限制",
+                            color = Primary,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
                 SettingsScreenCardDivider()
@@ -639,6 +722,7 @@ fun SettingsScreen(
                         onCheckedChange = {
                             messageVibrationEnabled = it
                             prefs.messageVibrationEnabled = it
+                            notifBlockHint = RoleNotificationHelper.roleNotificationBlockHint(context, prefs)
                         },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = androidx.compose.ui.graphics.Color.White,

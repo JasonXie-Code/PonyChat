@@ -355,6 +355,7 @@ class LocalCacheStore(context: Context) {
         val next = loadLocallyHiddenMessageIds(username, characterId, mode, conversationId).toMutableSet()
         next.add(messageId)
         prefs.edit { putStringSet(key, next) }
+        if (mode == "normal") appPrefs.clearNormalSyncedChatPreview(characterId, messageId = messageId)
 
         val cached = loadConversation(username, characterId, mode, conversationId ?: "")
         if (cached != null) {
@@ -435,7 +436,10 @@ class LocalCacheStore(context: Context) {
     }
 
     fun removeConversation(username: String, characterId: String, mode: String, conversationId: String) {
-        if (mode == "normal") historyImages.remove(username, characterId, conversationId)
+        if (mode == "normal") {
+            historyImages.remove(username, characterId, conversationId)
+            appPrefs.clearNormalSyncedChatPreview(characterId, conversationId = conversationId)
+        }
         val key = rootKey(username, characterId, mode)
         val map = readMap(key)
         map.remove(conversationId)
@@ -549,7 +553,10 @@ class LocalCacheStore(context: Context) {
 
     /** 清除指定角色+模式下的所有本地对话缓存（含 __latest 指针）。 */
     fun clearForCharacterMode(username: String, characterId: String, mode: String) {
-        if (mode == "normal") historyImages.remove(username, characterId)
+        if (mode == "normal") {
+            historyImages.remove(username, characterId)
+            appPrefs.clearNormalSyncedChatPreview(characterId)
+        }
         val key = rootKey(username, characterId, mode)
         prefs.edit {
             remove(key)
@@ -588,6 +595,7 @@ class LocalCacheStore(context: Context) {
             }
         }
         removedPairs.forEach { (characterId, mode) ->
+            if (mode == "normal") appPrefs.clearNormalSyncedChatPreview(characterId)
             appPrefs.clearModeLastChatSnippet(characterId, mode)
             appPrefs.clearModeLastChatTime(characterId, mode)
         }

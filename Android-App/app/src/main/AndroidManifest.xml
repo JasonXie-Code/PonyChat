@@ -35,8 +35,13 @@
     <!-- 🔔 [后台通知] Android 13+ 需要运行时权限才能发系统通知 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- 前台服务：保持 WebSocket（dataSync 类型，Android 14+） -->
+    <!-- 前台服务：保持 WebSocket 与实时消息推送（remoteMessaging 类型，Android 14+，规避 dataSync 时长限制） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- 后台保活引导：请求加入电池优化白名单与开机/升级后恢复在线同步 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- 🎮 [聊天陪玩] 屏幕截图服务所需权限 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -151,7 +156,22 @@
         <service
             android:name=".ConnectionService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="remoteMessaging" />
+
+        <!-- 后台定时探活与 outbox 补拉兜底（AlarmManager setAndAllowWhileIdle） -->
+        <receiver
+            android:name=".KeepAliveAlarmReceiver"
+            android:exported="false" />
+
+        <!-- 开机或应用更新后恢复登录态后台同步 -->
+        <receiver
+            android:name=".BootCompletedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- 🤖 操作陪玩无障碍服务：AI 代理模式，执行 tap/swipe 手势操作 -->
         <service

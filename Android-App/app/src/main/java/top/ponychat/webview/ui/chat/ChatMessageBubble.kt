@@ -830,6 +830,14 @@ fun MessageBubble(
                                                 }
                                             }
                                         }
+                                        if (!message.systemInstruction.isNullOrBlank()) {
+                                            Text(
+                                                "系统指令",
+                                                color = Color.White.copy(alpha = 0.9f),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                modifier = Modifier.padding(bottom = 3.dp)
+                                            )
+                                        }
                                         SelectableMessageText(
                                             text = bubbleText,
                                             validMentionNames = validMentionNames,

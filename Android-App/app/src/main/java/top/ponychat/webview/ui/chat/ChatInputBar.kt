@@ -273,7 +273,10 @@ fun ChatInputBar(
     onStickerDelete: (StickerAsset) -> Unit = {},
     onStickerPreview: (String) -> Unit = {},
     onLoadStickers: () -> Unit = {},
-    onQuickMessageSend: (String) -> Unit = {},
+    onQuickMessageSend: (String, String) -> Unit = { _, _ -> },
+    randomEventRoll: RandomEventRoll? = null,
+    canRollRandomEvent: Boolean = false,
+    onRandomEventClick: () -> Unit = {},
     onQuickMessageAdd: (String, String) -> Unit = { _, _ -> },
     onQuickMessageUpdate: (QuickMessage) -> Unit = {},
     onQuickMessageDelete: (Int) -> Unit = {},
@@ -331,7 +334,7 @@ fun ChatInputBar(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val emojiPanelHeight = 255.dp
-    val quickMessagePanelHeight = 280.dp
+    val quickMessagePanelHeight = systemInstructionPanelHeight
     val morePanelHeight = 280.dp
     fun panelHeightPx(emoji: Boolean, quick: Boolean, more: Boolean): Int {
         val height = when {
@@ -778,7 +781,7 @@ fun ChatInputBar(
                     )
                     PonyToolIcon(
                         icon = Icons.Filled.Bolt,
-                        enabled = mode != "creation", description = "快捷回复",
+                        enabled = mode != "creation", description = "系统指令",
                         tint = when {
                             isGalgameMode -> MaterialTheme.colorScheme.onSurfaceVariant.copy(0.25f)
                             showQuickMessagePanel -> Primary
@@ -847,9 +850,12 @@ fun ChatInputBar(
                             QuickMessagePanel(
                                 quickMessages = quickMessages,
                                 isLoading = isLoadingQuickMessages,
-                                onSend = { content ->
+                                randomEventRoll = randomEventRoll,
+                                canRollRandomEvent = canRollRandomEvent,
+                                onRandomEventClick = onRandomEventClick,
+                                onSend = { content, kind ->
                                     setPanels(emoji = false, quick = false, more = false)
-                                    onQuickMessageSend(content)
+                                    onQuickMessageSend(content, kind)
                                 },
                                 onFill = { content ->
                                     appendQuickMessageToInput(content)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Optional
 
@@ -7,6 +8,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from ..chat_modules.service import handle_chat_request
+from ..chat_modules.random_event import RandomEventRequest, generate_random_event
 from ..chat_modules.state import mark_generation_cancelled
 from ..config import logger, model_manager
 from ..utils import ChatRequest, MessageAttachment
@@ -337,6 +339,29 @@ async def chat(
     return await handle_chat_request(
         body, x_client_id, x_chat_auth, active_model, use_json_protocol=use_json
     )
+
+
+@router.post("/chat/random-event")
+async def random_event(
+    body: RandomEventRequest,
+    x_chat_auth: Optional[str] = Header(None, alias="X-Chat-Auth"),
+):
+    from .auth import auth_token_verify
+    from ..db import get_membership_dao
+
+    username = await auth_token_verify((x_chat_auth or "").strip())
+    if not username:
+        raise HTTPException(status_code=401, detail="unauthorized")
+    quota = await get_membership_dao().check_daily_quota(username)
+    if not quota["allowed"]:
+        raise HTTPException(status_code=429, detail="今日对话配额已用尽")
+
+    try:
+        content = await asyncio.wait_for(generate_random_event(body, username), timeout=30)
+    except Exception as exc:
+        logger.warning("Random event generation failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="随机事件生成失败，请重试") from exc
+    return {"content": content}
 
 
 @router.post("/chat/sticker")

@@ -70,6 +70,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Subject
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Textsms
 import androidx.compose.material3.*
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.TextFieldDefaults
@@ -103,6 +104,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -112,6 +114,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
@@ -201,19 +204,31 @@ import java.util.Date
 import java.util.Locale
 
 
-private val defaultQuickMessages = listOf(
-    "（请详细写出当前你的心理活动）",
-    "（请详细写出当前你的身体状态）",
-    "（请详细写出当前你看到的画面）",
-    "（请推进剧情发展）"
+private data class SystemInstructionCard(
+    val kind: String,
+    val title: String,
+    val content: String,
+    val icon: ImageVector,
 )
+
+private val defaultQuickMessages = listOf(
+    SystemInstructionCard("thought", "心理活动", "请详细写出当前你的心理活动", Icons.Outlined.Textsms),
+    SystemInstructionCard("body_state", "身体状态", "请详细写出当前你的身体状态", Icons.Filled.FavoriteBorder),
+    SystemInstructionCard("visual", "环境描写", "请详细写出当前你看到的画面", Icons.Filled.LocalFlorist),
+    SystemInstructionCard("story", "推进剧情", "请推进剧情发展", Icons.Filled.AutoStories),
+)
+
+internal val systemInstructionPanelHeight = 336.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun QuickMessagePanel(
     quickMessages: List<QuickMessage>,
     isLoading: Boolean,
-    onSend: (String) -> Unit,
+    randomEventRoll: RandomEventRoll?,
+    canRollRandomEvent: Boolean,
+    onRandomEventClick: () -> Unit,
+    onSend: (String, String) -> Unit,
     onFill: (String) -> Unit,
     onAdd: (String, String) -> Unit,
     onUpdate: (QuickMessage) -> Unit,
@@ -269,7 +284,7 @@ internal fun QuickMessagePanel(
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = if (editingMessage == null) "添加快捷消息" else "编辑快捷消息",
+                            text = if (editingMessage == null) "添加系统指令" else "编辑系统指令",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground
@@ -318,7 +333,7 @@ internal fun QuickMessagePanel(
                     Spacer(Modifier.height(16.dp))
 
                     Text(
-                        "消息内容",
+                        "指令内容",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
@@ -344,7 +359,7 @@ internal fun QuickMessagePanel(
                                 decorationBox = { inner ->
                                     if (content.isEmpty()) {
                                         Text(
-                                            "输入要快捷发送的消息内容…",
+                                            "输入要发送的指令内容…",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.45f)
                                         )
@@ -376,7 +391,7 @@ internal fun QuickMessagePanel(
                     if (editingMessage != null) {
                         Spacer(Modifier.height(8.dp))
                         PonyButton(
-                            text = "删除这条快捷消息",
+                            text = "删除这条指令",
                             onClick = {
                                 editingMessage?.let { onDelete(it.id) }
                                 showEditor = false
@@ -408,14 +423,47 @@ internal fun QuickMessagePanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 280.dp)
+                .heightIn(max = systemInstructionPanelHeight)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Text("系统指令", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            RandomEventCard(randomEventRoll, canRollRandomEvent, onRandomEventClick)
+
+            defaultQuickMessages.chunked(2).forEach { cards ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cards.forEach { card ->
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .combinedClickable(
+                                        role = Role.Button,
+                                        onClick = { onSend(card.content, card.kind) },
+                                        onLongClick = { onFill(card.content) },
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(card.icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(card.title, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "快捷消息",
+                    text = "我的指令",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -428,30 +476,11 @@ internal fun QuickMessagePanel(
                 }
             }
 
-            defaultQuickMessages.forEach { text ->
-                QuickMessageRow(
-                    title = text,
-                    content = text,
-                    isCustom = false,
-                    onSend = { onSend(text) },
-                    onFill = { onFill(text) },
-                    onEdit = {}
-                )
-            }
-
-            if (quickMessages.isNotEmpty()) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.12f),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-            }
-
             quickMessages.forEach { message ->
                 QuickMessageRow(
                     title = message.title.ifBlank { message.content.take(24) },
                     content = message.content,
-                    isCustom = true,
-                    onSend = { onSend(message.content) },
+                    onSend = { onSend(message.content, "custom") },
                     onFill = { onFill(message.content) },
                     onEdit = { openEditor(message) }
                 )
@@ -464,12 +493,88 @@ internal fun QuickMessagePanel(
     }
 }
 
+@Composable
+private fun RandomEventCard(roll: RandomEventRoll?, enabled: Boolean, onClick: () -> Unit) {
+    val score = roll?.score
+    val rolling = roll?.isGenerating == true && score == null
+    var animatedFace by remember { mutableIntStateOf(5) }
+    LaunchedEffect(rolling) {
+        if (rolling) {
+            repeat(8) {
+                animatedFace = animatedFace % 6 + 1
+                delay(RANDOM_EVENT_ANIMATION_MS / 8)
+            }
+        }
+    }
+    val rotation by animateFloatAsState(
+        targetValue = if (!rolling) 0f else if (animatedFace % 2 == 0) 22f else -22f,
+        animationSpec = tween(80),
+        label = "随机事件骰子",
+    )
+    val face = if (rolling) animatedFace else score ?: 5
+    val pips = when (face) {
+        1 -> listOf(4)
+        2 -> listOf(2, 6)
+        3 -> listOf(2, 4, 6)
+        4 -> listOf(0, 2, 6, 8)
+        5 -> listOf(0, 2, 4, 6, 8)
+        else -> listOf(0, 2, 3, 5, 6, 8)
+    }
+    val accent = ponyTintContainerColors(Primary)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        color = accent.container,
+        contentColor = accent.content,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, accent.border),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(
+                Modifier.size(34.dp)
+                    .graphicsLayer { rotationZ = rotation }
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                    .border(1.dp, accent.border, RoundedCornerShape(8.dp))
+            ) {
+                pips.forEach { pip ->
+                    drawCircle(
+                        color = accent.content,
+                        radius = size.width * 0.063f,
+                        center = Offset(
+                            x = size.width * (0.25f + (pip % 3) * 0.25f),
+                            y = size.height * (0.25f + (pip / 3) * 0.25f),
+                        ),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("随机事件", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = when {
+                        rolling -> "掷骰中…"
+                        roll?.isGenerating == true -> "生成中 · $score 点"
+                        score != null -> "再掷一次 · 上次 $score 点"
+                        else -> "掷骰改变当前剧情"
+                    },
+                    modifier = Modifier.padding(top = 1.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QuickMessageRow(
     title: String,
     content: String,
-    isCustom: Boolean,
     onSend: () -> Unit,
     onFill: () -> Unit,
     onEdit: () -> Unit
@@ -500,7 +605,7 @@ private fun QuickMessageRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (isCustom && content != title) {
+                if (content != title) {
                     Text(
                         text = content,
                         style = MaterialTheme.typography.bodySmall,
@@ -510,15 +615,13 @@ private fun QuickMessageRow(
                     )
                 }
             }
-            if (isCustom) {
-                IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.MoreVert,
-                        contentDescription = "编辑快捷消息",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.MoreVert,
+                    contentDescription = "编辑系统指令",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

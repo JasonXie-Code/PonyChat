@@ -550,6 +550,16 @@ data class ClientContext(
 
 // ==================== 聊天请求 ====================
 
+data class RandomEventContextMessage(val role: String, val content: String)
+
+data class RandomEventRequest(
+    val score: Int,
+    @SerializedName("character_name") val characterName: String,
+    val messages: List<RandomEventContextMessage>,
+)
+
+data class RandomEventResponse(val content: String)
+
 data class ChatRequest(
     @SerializedName("username") val username: String,
     @SerializedName("character_id") val characterId: String,

@@ -1,9 +1,6 @@
 package top.ponychat.webview
 
 import android.app.Application
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -20,9 +17,7 @@ import top.ponychat.webview.data.prefs.AppPreferences
 import top.ponychat.webview.util.ChatEventBus
 import top.ponychat.webview.util.DebugLog
 import top.ponychat.webview.util.NotificationTrace
-import android.media.AudioAttributes
-import android.media.RingtoneManager
-import android.provider.Settings
+import top.ponychat.webview.util.RoleNotificationHelper
 
 class PonyChatApp : Application(), ImageLoaderFactory {
 
@@ -83,38 +78,6 @@ class PonyChatApp : Application(), ImageLoaderFactory {
     }
 
     private fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            // 系统当前「默认通知铃声」；若为 null 则回退到平台常量，避免渠道被创建为静音
-            val soundUri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_NOTIFICATION)
-                ?: Settings.System.DEFAULT_NOTIFICATION_URI
-            val attrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-            // IMPORTANCE_MAX（API 34+）更易触发/heads-up；已存在频道不会自动升级，故使用新 channel id
-            val importance = if (Build.VERSION.SDK_INT >= 34) {
-                NotificationManager.IMPORTANCE_MAX
-            } else {
-                NotificationManager.IMPORTANCE_HIGH
-            }
-            val roleMessages = NotificationChannel(
-                "ai_message_v3",
-                "角色消息",
-                importance
-            ).apply {
-                description = "管理角色新消息的通知"
-                setSound(soundUri, attrs)
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0L, 140L, 80L, 140L)
-                enableLights(true)
-                lightColor = android.graphics.Color.parseColor("#6366F1")
-                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                setShowBadge(true)
-                setBypassDnd(false)
-            }
-            nm.createNotificationChannel(roleMessages)
-            NotificationTrace.log("channel", "ai_message_v3 importance=$importance")
-        }
+        RoleNotificationHelper.ensureRoleNotificationChannels(this)
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.net.URI
+import org.json.JSONObject
+import top.ponychat.webview.util.NormalChatPreview
 
 class AppPreferences(context: Context) {
 
@@ -36,6 +38,7 @@ class AppPreferences(context: Context) {
     }
 
     companion object {
+        private val normalChatPreviewLock = Any()
         private const val PREFS_NAME = "ponychat_prefs"
         private const val KEY_USERNAME = "username"
         private const val KEY_GENDER = "gender"
@@ -424,6 +427,47 @@ class AppPreferences(context: Context) {
     // ==================== 模式专属列表第二行摘要（无本地会话缓存时的回退）====================
 
     private fun modeLastChatSnippetKey(characterId: String, mode: String) = "mlcs_${mode}_${characterId}"
+    private fun normalSyncedChatPreviewKey(characterId: String) = "mlcs_sync_normal_${username}_${characterId}"
+
+    internal fun getNormalSyncedChatPreview(characterId: String): NormalChatPreview? {
+        val raw = prefs.getString(normalSyncedChatPreviewKey(characterId), null) ?: return null
+        return runCatching {
+            val json = JSONObject(raw)
+            NormalChatPreview(
+                text = json.getString("text"),
+                timestamp = json.getLong("timestamp"),
+                messageId = json.getString("message_id"),
+                conversationId = json.optString("conversation_id").ifBlank { null },
+            )
+        }.getOrNull()
+    }
+
+    internal fun setNormalSyncedChatPreview(characterId: String, preview: NormalChatPreview) {
+        if (preview.text.isBlank()) return
+        synchronized(normalChatPreviewLock) {
+            val previous = getNormalSyncedChatPreview(characterId)
+            if (previous != null && preview.timestamp < previous.timestamp) return
+            val json = JSONObject()
+                .put("text", preview.text.trim().take(400))
+                .put("timestamp", preview.timestamp)
+                .put("message_id", preview.messageId)
+                .put("conversation_id", preview.conversationId)
+            prefs.edit { putString(normalSyncedChatPreviewKey(characterId), json.toString()) }
+        }
+    }
+
+    internal fun clearNormalSyncedChatPreview(
+        characterId: String,
+        conversationId: String? = null,
+        messageId: String? = null,
+    ) {
+        synchronized(normalChatPreviewLock) {
+            val previous = getNormalSyncedChatPreview(characterId) ?: return
+            if (conversationId != null && previous.conversationId != conversationId) return
+            if (messageId != null && previous.messageId != messageId) return
+            prefs.edit { remove(normalSyncedChatPreviewKey(characterId)) }
+        }
+    }
 
     /** 角色列表第二行：该模式下最近一条助手摘要的纯文本缓存（已去 MD/HTML）。 */
     fun getModeLastChatSnippet(characterId: String, mode: String): String =

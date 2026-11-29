@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Lifecycle
@@ -16,9 +18,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import top.ponychat.webview.MainActivity
@@ -27,7 +26,9 @@ import top.ponychat.webview.data.local.LocalCacheStore
 import top.ponychat.webview.data.prefs.AppPreferences
 import top.ponychat.webview.util.ChatCompletionSource
 import top.ponychat.webview.util.ChatEventBus
+import top.ponychat.webview.util.DebugLog
 import top.ponychat.webview.util.GalgameNotificationPreview
+import top.ponychat.webview.util.NormalChatPreview
 import top.ponychat.webview.util.MessageVibrationHelper
 import top.ponychat.webview.util.MessageNotifyDeduper
 import top.ponychat.webview.util.NotificationTrace
@@ -53,20 +54,21 @@ import top.ponychat.webview.data.model.VoiceAudioTransfer
 object SyncWebSocketManager {
 
     private const val TAG = "SyncWS"
-    /** 角色主动消息与 AI 回复完成共用，与 [PonyChatApp.createNotificationChannels] 一致 */
-    private const val ROLE_MESSAGE_CHANNEL_ID = "ai_message_v3"
 
     /** 本会话已处理过的 outbox_id，避免 WS 补推与 HTTP 兜底重复通知 */
     private val seenOutboxIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /** 客户端发送 ping 的间隔（秒） */
-    private const val PING_EVERY_SEC = 25
-
-    /** 长时间未收到任何帧则主动断开并重连（毫秒） */
-    private const val RX_IDLE_DISCONNECT_MS = 60_000L
+    /** 心跳与半开死连接快检配置（可由单测/仪器测试覆盖加速验证） */
+    @Volatile
+    internal var heartbeatConfig: WsHeartbeatConfig = WsHeartbeatConfig()
 
     /** 重连退避上限（毫秒） */
     private const val MAX_RECONNECT_DELAY_MS = 30_000L
+
+    /** 后台事件短时唤醒锁超时（毫秒），执行完立即释放 */
+    private const val EVENT_WAKE_LOCK_MS = 6_000L
+    private const val PULL_WAKE_LOCK_MS = 10_000L
+    private const val NOTIFY_WAKE_LOCK_MS = 3_500L
 
     /**
      * 每次 [nudgeReconnect] 自增。当前会话的保活循环在 [sessionEpoch] 上捕获；
@@ -76,8 +78,64 @@ object SyncWebSocketManager {
     @Volatile
     private var lastNudgeWallMs: Long = 0L
     private val nudgeLock = Any()
-    /** 两次 nudge 至少间隔，合并短时间多次 ON_START/网络可用（毫秒） */
-    private const val NUDGE_MIN_INTERVAL_MS = 5_000L
+    /** 两次强制断连 nudge 至少间隔，合并短时间多次网络抖动（毫秒） */
+    private const val NUDGE_MIN_INTERVAL_MS = 3_000L
+
+    private val isSocketOpen = AtomicBoolean(false)
+    private val pendingPingSentAt = AtomicLong(0L)
+    private val pendingPingTimeoutMs = AtomicLong(0L)
+
+    private val pullInFlight = AtomicBoolean(false)
+    private val pullPendingAgain = AtomicBoolean(false)
+    private val ioScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private val wakeSignalLock = Any()
+    private var reconnectWakeSignal: CompletableDeferred<Unit>? = null
+
+    private fun signalReconnectWake() {
+        synchronized(wakeSignalLock) {
+            reconnectWakeSignal?.complete(Unit)
+            reconnectWakeSignal = null
+        }
+    }
+
+    private suspend fun awaitBackoffOrWake(delayMs: Long) {
+        if (delayMs <= 0L) return
+        val deferred = CompletableDeferred<Unit>()
+        synchronized(wakeSignalLock) {
+            reconnectWakeSignal = deferred
+        }
+        try {
+            withTimeoutOrNull(delayMs) { deferred.await() }
+        } finally {
+            synchronized(wakeSignalLock) {
+                if (reconnectWakeSignal === deferred) {
+                    reconnectWakeSignal = null
+                }
+            }
+        }
+    }
+
+    private fun acquireShortWakeLock(ctx: Context?, tagSuffix: String, timeoutMs: Long): PowerManager.WakeLock? {
+        val app = ctx?.applicationContext ?: return null
+        return try {
+            val pm = app.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return null
+            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PonyChat:SyncWs:$tagSuffix").apply {
+                setReferenceCounted(false)
+                acquire(timeoutMs)
+            }
+        } catch (e: Throwable) {
+            DebugLog.w(TAG, "acquireShortWakeLock($tagSuffix) failed: ${e.message}", e)
+            null
+        }
+    }
+
+    private fun releaseShortWakeLock(lock: PowerManager.WakeLock?) {
+        try {
+            if (lock?.isHeld == true) lock.release()
+        } catch (_: Throwable) {
+        }
+    }
 
     private fun nextBackoffMs(current: Long): Long {
         val cap = (current * 2).coerceAtMost(MAX_RECONNECT_DELAY_MS)
@@ -176,6 +234,10 @@ object SyncWebSocketManager {
     /** 退出登录时停止 */
     fun stop() {
         running.set(false)
+        isSocketOpen.set(false)
+        pendingPingSentAt.set(0L)
+        pendingPingTimeoutMs.set(0L)
+        signalReconnectWake()
         ws?.close(1000, "logout")
         ws = null
         scope?.cancel()
@@ -230,6 +292,24 @@ object SyncWebSocketManager {
     private fun chatCompleteTsFromJson(json: JSONObject): Long {
         val v = json.optLong("completed_at_ms", 0L)
         return v.takeIf { it > 0L } ?: System.currentTimeMillis()
+    }
+
+    private fun recordChatCompleteListPreview(
+        prefs: AppPreferences,
+        characterId: String,
+        mode: String,
+        preview: String,
+        timestamp: Long,
+        messageId: String,
+        conversationId: String?,
+    ) {
+        if (characterId.isBlank()) return
+        val text = GalgameNotificationPreview.stripMarkdownForListPreview(preview)
+        if (mode == "normal") {
+            prefs.setNormalSyncedChatPreview(characterId, NormalChatPreview(text, timestamp, messageId, conversationId))
+        } else {
+            prefs.setModeLastChatSnippet(characterId, mode, text)
+        }
     }
 
     private fun emitVoiceUpdateFromChatCompletePayload(payload: Map<*, *>) {
@@ -402,7 +482,8 @@ object SyncWebSocketManager {
     }
 
     /**
-     * HTTP 兜底：拉取未送达 outbox，展示后批量 ACK（由 ConnectionService 延迟调用）。
+     * HTTP 兜底：拉取未送达 outbox，展示后批量 ACK（由 ConnectionService / 生命周期 / 网络恢复调用）。
+     * 合并并发调用，并用短时唤醒锁保证后台拉取与发通知不被 CPU 休眠截断。
      */
     @Suppress("UNCHECKED_CAST")
     fun pullUndeliveredOnce(prefs: AppPreferences, trigger: String = "unspecified") {
@@ -410,104 +491,123 @@ object SyncWebSocketManager {
             NotificationTrace.log("pull_skip", "trigger=$trigger reason=not_logged_in")
             return
         }
+        if (!pullInFlight.compareAndSet(false, true)) {
+            pullPendingAgain.set(true)
+            NotificationTrace.log("pull_coalesce", "trigger=$trigger queued_after_inflight")
+            return
+        }
         NotificationTrace.log("pull_begin", "trigger=$trigger user=${prefs.username}")
-        CoroutineScope(Dispatchers.IO).launch {
+        ioScope.launch {
+            var currentTrigger = trigger
+            val lock = acquireShortWakeLock(appContext, "pull", PULL_WAKE_LOCK_MS)
             try {
-                val api = NetworkClient.createApiService(prefs)
-                val resp = api.getUndeliveredMessages()
-                if (!resp.isSuccessful) {
-                    NotificationTrace.log("pull_http", "trigger=$trigger code=${resp.code()}")
-                    return@launch
-                }
-                val body = resp.body() ?: run {
-                    NotificationTrace.log("pull_http", "trigger=$trigger empty_body")
-                    return@launch
-                }
-                val list = body["messages"] as? List<*> ?: run {
-                    NotificationTrace.log("pull_http", "trigger=$trigger no_messages_key")
-                    return@launch
-                }
-                NotificationTrace.log("pull_batch", "trigger=$trigger msg_count=${list.size}")
-                val toAck = mutableListOf<String>()
-                for (item in list) {
-                    val m = item as? Map<*, *> ?: continue
-                    val oid = m["outbox_id"]?.toString()?.trim().orEmpty()
-                    if (oid.isNotBlank() && !tryConsumeOutbox(oid)) {
-                        NotificationTrace.log("pull_dup", "trigger=$trigger outbox_id=$oid skip_duplicate")
-                        continue
+                while (true) {
+                    pullPendingAgain.set(false)
+                    runPullUndeliveredPass(prefs, currentTrigger)
+                    if (!pullPendingAgain.compareAndSet(true, false) || !prefs.isLoggedIn()) {
+                        break
                     }
-                    val msgType = m["msg_type"]?.toString().orEmpty()
-                    val payload = m["payload"] as? Map<*, *> ?: emptyMap<String, Any>()
-                    if (msgType == "provider_notice") {
-                        ProviderServiceNotice.receive(appContext, payload["incident_id"]?.toString().orEmpty(),
-                            payload["state"]?.toString().orEmpty(), (payload["timestamp"] as? Number)?.toLong() ?: 0L,
-                            payload["message"]?.toString().orEmpty())
-                    }
-                    if (msgType == "chat_complete") {
-                        NotificationTrace.log("pull_item", "trigger=$trigger chat_complete oid=$oid char=${payload["character_id"]}")
-                        val previewRaw = payload["preview"]?.toString().orEmpty()
-                        val characterId = payload["character_id"]?.toString().orEmpty()
-                        val mode = payload["mode"]?.toString()?.ifBlank { "normal" } ?: "normal"
-                        val sceneMap = GalgameNotificationPreview.normalizeSceneMap(payload["scene"])
-                        val scoreReason = payload["score_delta_reason"]?.toString()?.trim()?.ifBlank { null }
-                        val preview = GalgameNotificationPreview.resolveForChatComplete(mode, previewRaw, sceneMap, scoreReason)
-                        val messageId = payload["message_id"]?.toString()?.trim().orEmpty()
-                        emitVoiceUpdateFromChatCompletePayload(payload)
-                        val ts = chatCompleteTsFromPayload(payload)
-                        val messageCount = if (mode.startsWith("galgame")) 1 else chatCompleteMessageCount(payload)
-                        val skipDup = characterId.isNotBlank() &&
-                            !MessageNotifyDeduper.markIfFirst(
-                                "pull",
-                                "chat_complete",
-                                oid.ifBlank { null },
-                                messageId.ifBlank { null },
-                            )
-                        if (skipDup) {
-                            NotificationTrace.log("pull_dup", "trigger=$trigger chat_complete deduped oid=$oid")
-                        } else {
-                            if (characterId.isNotBlank()) {
-                                prefs.setModeLastChatSnippet(
-                                    characterId,
-                                    mode,
-                                    GalgameNotificationPreview.stripMarkdownForListPreview(preview),
-                                )
-                            }
-                            // 与前台 [ChatViewModel.emitForegroundChatCompleted] 使用同一 message_id，避免与 outbox_id 不一致导致未读 +2
-                            ChatEventBus.notifyCompleted(
-                                characterId,
-                                mode,
-                                ts,
-                                ChatCompletionSource.HTTP_PULL,
-                                messageId.ifBlank { oid }.ifBlank { null },
-                                messageCount = messageCount,
-                                messageId = messageId.ifBlank { null },
-                                conversationId = conversationIdFromPayload(payload),
-                            )
-                            showChatCompleteNotification(
-                                appContext?.let { notificationTitleFromPayload(it, payload, characterId) }
-                                    ?: characterId.ifBlank { "角色" },
-                                preview,
-                                characterId,
-                                mode,
-                                messageId.ifBlank { null },
-                                oid.ifBlank { null },
-                                conversationId = conversationIdFromPayload(payload),
-                                notificationCount = messageCount,
-                            )
-                        }
-                    }
-                    if (oid.isNotBlank()) toAck.add(oid)
+                    currentTrigger = "${trigger}_trailing"
                 }
-                if (toAck.isNotEmpty()) {
-                    api.ackOutbox(mapOf("outbox_ids" to toAck))
-                    NotificationTrace.log("pull_ack", "trigger=$trigger count=${toAck.size}")
-                } else {
-                    NotificationTrace.log("pull_done", "trigger=$trigger nothing_to_ack")
-                }
-            } catch (e: Exception) {
-                NotificationTrace.log("pull_err", "trigger=$trigger ${e.message}")
-                Log.w(TAG, "pullUndelivered: ${e.message}")
+            } finally {
+                pullInFlight.set(false)
+                releaseShortWakeLock(lock)
             }
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun runPullUndeliveredPass(prefs: AppPreferences, trigger: String) {
+        try {
+            val api = NetworkClient.createApiService(prefs)
+            val resp = api.getUndeliveredMessages()
+            if (!resp.isSuccessful) {
+                NotificationTrace.log("pull_http", "trigger=$trigger code=${resp.code()}")
+                return
+            }
+            val body = resp.body() ?: run {
+                NotificationTrace.log("pull_http", "trigger=$trigger empty_body")
+                return
+            }
+            val list = body["messages"] as? List<*> ?: run {
+                NotificationTrace.log("pull_http", "trigger=$trigger no_messages_key")
+                return
+            }
+            NotificationTrace.log("pull_batch", "trigger=$trigger msg_count=${list.size}")
+            val toAck = mutableListOf<String>()
+            for (item in list) {
+                val m = item as? Map<*, *> ?: continue
+                val oid = m["outbox_id"]?.toString()?.trim().orEmpty()
+                if (oid.isNotBlank() && !tryConsumeOutbox(oid)) {
+                    NotificationTrace.log("pull_dup", "trigger=$trigger outbox_id=$oid skip_duplicate")
+                    continue
+                }
+                val msgType = m["msg_type"]?.toString().orEmpty()
+                val payload = m["payload"] as? Map<*, *> ?: emptyMap<String, Any>()
+                if (msgType == "provider_notice") {
+                    ProviderServiceNotice.receive(appContext, payload["incident_id"]?.toString().orEmpty(),
+                        payload["state"]?.toString().orEmpty(), (payload["timestamp"] as? Number)?.toLong() ?: 0L,
+                        payload["message"]?.toString().orEmpty())
+                }
+                if (msgType == "chat_complete") {
+                    NotificationTrace.log("pull_item", "trigger=$trigger chat_complete oid=$oid char=${payload["character_id"]}")
+                    val previewRaw = payload["preview"]?.toString().orEmpty()
+                    val characterId = payload["character_id"]?.toString().orEmpty()
+                    val mode = payload["mode"]?.toString()?.ifBlank { "normal" } ?: "normal"
+                    val sceneMap = GalgameNotificationPreview.normalizeSceneMap(payload["scene"])
+                    val scoreReason = payload["score_delta_reason"]?.toString()?.trim()?.ifBlank { null }
+                    val preview = GalgameNotificationPreview.resolveForChatComplete(mode, previewRaw, sceneMap, scoreReason)
+                    val messageId = payload["message_id"]?.toString()?.trim().orEmpty()
+                    emitVoiceUpdateFromChatCompletePayload(payload)
+                    val ts = chatCompleteTsFromPayload(payload)
+                    val conversationId = conversationIdFromPayload(payload)
+                    val messageCount = if (mode.startsWith("galgame")) 1 else chatCompleteMessageCount(payload)
+                    val skipDup = characterId.isNotBlank() &&
+                        !MessageNotifyDeduper.markIfFirst(
+                            "pull",
+                            "chat_complete",
+                            oid.ifBlank { null },
+                            messageId.ifBlank { null },
+                        )
+                    if (skipDup) {
+                        NotificationTrace.log("pull_dup", "trigger=$trigger chat_complete deduped oid=$oid")
+                    } else {
+                        recordChatCompleteListPreview(prefs, characterId, mode, preview, ts, messageId, conversationId)
+                        // 与前台 [ChatViewModel.emitForegroundChatCompleted] 使用同一 message_id，避免与 outbox_id 不一致导致未读 +2
+                        ChatEventBus.notifyCompleted(
+                            characterId,
+                            mode,
+                            ts,
+                            ChatCompletionSource.HTTP_PULL,
+                            messageId.ifBlank { oid }.ifBlank { null },
+                            messageCount = messageCount,
+                            messageId = messageId.ifBlank { null },
+                            conversationId = conversationId,
+                        )
+                        showChatCompleteNotification(
+                            appContext?.let { notificationTitleFromPayload(it, payload, characterId) }
+                                ?: characterId.ifBlank { "角色" },
+                            preview,
+                            characterId,
+                            mode,
+                            messageId.ifBlank { null },
+                            oid.ifBlank { null },
+                            conversationId = conversationId,
+                            notificationCount = messageCount,
+                        )
+                    }
+                }
+                if (oid.isNotBlank()) toAck.add(oid)
+            }
+            if (toAck.isNotEmpty()) {
+                api.ackOutbox(mapOf("outbox_ids" to toAck))
+                NotificationTrace.log("pull_ack", "trigger=$trigger count=${toAck.size}")
+            } else {
+                NotificationTrace.log("pull_done", "trigger=$trigger nothing_to_ack")
+            }
+        } catch (e: Exception) {
+            NotificationTrace.log("pull_err", "trigger=$trigger ${e.message}")
+            Log.w(TAG, "pullUndelivered: ${e.message}")
         }
     }
 
@@ -522,21 +622,25 @@ object SyncWebSocketManager {
             if (wsUrl == null) {
                 Log.w(TAG, "no valid base url, retry later")
                 NotificationTrace.log("ws_connect_skip", "reason=no_url user=$username")
-                delay(10_000)
+                awaitBackoffOrWake(10_000L)
                 continue
             }
             connectAttempt++
             NotificationTrace.log("ws_connect_try", "attempt=$connectAttempt url=$wsUrl nudgeEp=${nudgeEpoch.get()}")
 
             val connected = CompletableDeferred<Boolean>()
-            val lastRxAt = AtomicLong(android.os.SystemClock.elapsedRealtime())
+            val lastRxAt = AtomicLong(SystemClock.elapsedRealtime())
             val socketClosed = AtomicBoolean(false)
+            isSocketOpen.set(false)
+            pendingPingSentAt.set(0L)
+            pendingPingTimeoutMs.set(0L)
+
             val client = NetworkClient.createTrustAllClient(
                 connectTimeoutSec = 15,
                 readTimeoutSec = 90,
                 writeTimeoutSec = 15,
-                // WebSocket 层 RFC ping，利于穿越 NAT/代理；与下文应用层 "ping"/"pong" 文本并存
-                pingIntervalSec = PING_EVERY_SEC.toLong()
+                // 由下文基于 elapsedRealtime 的应用层 ping/pong 统一负责保活与快检，避免双份心跳重复唤醒射频
+                pingIntervalSec = 0
             )
             val request = Request.Builder().url(wsUrl).build()
 
@@ -545,7 +649,10 @@ object SyncWebSocketManager {
                     val code = response.code
                     val proto = response.protocol
                     Log.i(TAG, "connected: $wsUrl")
-                    lastRxAt.set(android.os.SystemClock.elapsedRealtime())
+                    lastRxAt.set(SystemClock.elapsedRealtime())
+                    pendingPingSentAt.set(0L)
+                    pendingPingTimeoutMs.set(0L)
+                    isSocketOpen.set(true)
                     delayMs = 1_000L
                     connected.complete(true)
                     NotificationTrace.log("ws_open", "code=$code protocol=$proto url=$wsUrl")
@@ -556,22 +663,33 @@ object SyncWebSocketManager {
                 }
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
-                    lastRxAt.set(android.os.SystemClock.elapsedRealtime())
+                    lastRxAt.set(SystemClock.elapsedRealtime())
+                    pendingPingSentAt.set(0L)
+                    pendingPingTimeoutMs.set(0L)
                     if (text == "ping") {
                         webSocket.send("pong")
                         return
                     }
                     // 服务端对客户端 ping 的文本回应；勿当 JSON 解析（否则会 handleServerMessage failed）
                     if (text == "pong") return
-                    handleServerMessage(text, webSocket)
+                    val lock = acquireShortWakeLock(appContext, "msg", EVENT_WAKE_LOCK_MS)
+                    try {
+                        handleServerMessage(text, webSocket)
+                    } finally {
+                        releaseShortWakeLock(lock)
+                    }
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    isSocketOpen.set(false)
+                    pendingPingSentAt.set(0L)
                     socketClosed.set(true)
                     webSocket.close(code, reason)
                 }
 
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    isSocketOpen.set(false)
+                    pendingPingSentAt.set(0L)
                     socketClosed.set(true)
                     Log.i(TAG, "closed code=$code reason=$reason")
                     if (!connected.isCompleted) connected.complete(false)
@@ -579,6 +697,8 @@ object SyncWebSocketManager {
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    isSocketOpen.set(false)
+                    pendingPingSentAt.set(0L)
                     socketClosed.set(true)
                     val http = response?.code
                     Log.w(TAG, "failure: ${t.message} http=$http", t)
@@ -589,25 +709,25 @@ object SyncWebSocketManager {
 
             val ok = withTimeoutOrNull(20_000L) { connected.await() } ?: false
             if (!ok || !running.get()) {
+                isSocketOpen.set(false)
                 ws?.cancel()
                 ws = null
                 if (!running.get()) break
                 NotificationTrace.log("ws_handshake_fail", "ok=$ok open_timeout_or_failed backoff=${delayMs}ms")
                 Log.i(TAG, "reconnect in ${delayMs}ms")
-                delay(delayMs)
+                awaitBackoffOrWake(delayMs)
                 delayMs = nextBackoffMs(delayMs)
                 continue
             }
 
             // 与本次 TCP 建连绑定的 nudge 世代：nudge 自增后与此不等则立刻退出，不发 ping
             val sessionEpoch = nudgeEpoch.get()
-            // 连接成功：每秒检查读超时，每 25s 发 ping
             var loopExit: String? = null
             try {
-                var sec = 0
                 var tick = 0
                 while (running.get()) {
-                    delay(1_000L)
+                    val pollIntervalMs = if (pendingPingSentAt.get() > 0L) 500L else 1_000L
+                    delay(pollIntervalMs)
                     if (!running.get()) {
                         loopExit = "stop_running"
                         break
@@ -621,48 +741,72 @@ object SyncWebSocketManager {
                         loopExit = "socket_closed"
                         break
                     }
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    val idle = now - lastRxAt.get()
+                    val now = SystemClock.elapsedRealtime()
+                    val cfg = heartbeatConfig
+                    val idle = (now - lastRxAt.get()).coerceAtLeast(0L)
                     if (tick % 30 == 0 && tick > 0) {
                         NotificationTrace.log("ws_tick", "idle_ms=$idle url=$wsUrl ep=$sessionEpoch")
                     }
                     tick++
-                    if (idle > RX_IDLE_DISCONNECT_MS) {
-                        loopExit = "rx_idle"
-                        Log.w(TAG, "rx idle timeout, reconnecting idleMs=$idle")
-                        NotificationTrace.log("ws_loop_exit", "reason=$loopExit idleMs=$idle")
-                        break
-                    }
-                    sec++
-                    if (sec >= PING_EVERY_SEC) {
-                        sec = 0
-                        if (nudgeEpoch.get() != sessionEpoch) {
-                            loopExit = "nudge_epoch_before_ping"
-                            NotificationTrace.log("ws_loop_exit", "reason=$loopExit")
+                    when (
+                        WsHeartbeatPolicy.evaluate(
+                            nowElapsedMs = now,
+                            lastRxElapsedMs = lastRxAt.get(),
+                            pendingPingSentAtMs = pendingPingSentAt.get(),
+                            pendingPingTimeoutMs = pendingPingTimeoutMs.get(),
+                            config = cfg,
+                        )
+                    ) {
+                        WsHeartbeatAction.NONE -> Unit
+                        WsHeartbeatAction.DISCONNECT_RX_IDLE -> {
+                            loopExit = "rx_idle"
+                            Log.w(TAG, "rx idle timeout, reconnecting idleMs=$idle")
+                            NotificationTrace.log("ws_loop_exit", "reason=$loopExit idleMs=$idle")
                             break
                         }
-                        val sent = ws?.send("ping") ?: false
-                        if (!sent) {
-                            loopExit = "ping_send_failed"
-                            Log.w(TAG, "ping send returned false, reconnecting (socket likely closed)")
-                            NotificationTrace.log("ws_loop_exit", "reason=$loopExit ep=$sessionEpoch")
+                        WsHeartbeatAction.DISCONNECT_PING_TIMEOUT -> {
+                            val waitMs = (now - pendingPingSentAt.get()).coerceAtLeast(0L)
+                            loopExit = "ping_timeout"
+                            Log.w(TAG, "ping response timeout, reconnecting waitMs=$waitMs")
+                            NotificationTrace.log("ws_loop_exit", "reason=$loopExit waitMs=$waitMs")
                             break
                         }
-                        // Enqueueing a ping does not prove the downlink is alive.
-                        // Only onOpen/onMessage advance lastRxAt.
-                        NotificationTrace.log("ws_ping_out", "ok=true ep=$sessionEpoch")
+                        WsHeartbeatAction.SEND_PING -> {
+                            if (nudgeEpoch.get() != sessionEpoch) {
+                                loopExit = "nudge_epoch_before_ping"
+                                NotificationTrace.log("ws_loop_exit", "reason=$loopExit")
+                                break
+                            }
+                            pendingPingSentAt.set(now)
+                            pendingPingTimeoutMs.set(cfg.pingResponseTimeoutMs)
+                            val sent = ws?.send("ping") ?: false
+                            if (!sent) {
+                                pendingPingSentAt.set(0L)
+                                loopExit = "ping_send_failed"
+                                Log.w(TAG, "ping send returned false, reconnecting (socket likely closed)")
+                                NotificationTrace.log("ws_loop_exit", "reason=$loopExit ep=$sessionEpoch")
+                                break
+                            }
+                            // Enqueueing a ping does not prove the downlink is alive.
+                            // Only onOpen/onMessage advance lastRxAt and clear pendingPingSentAt.
+                            NotificationTrace.log("ws_ping_out", "ok=true ep=$sessionEpoch timeoutMs=${cfg.pingResponseTimeoutMs}")
+                        }
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             }
 
+            isSocketOpen.set(false)
+            pendingPingSentAt.set(0L)
+            pendingPingTimeoutMs.set(0L)
+
             if (loopExit == "nudge_epoch" || loopExit == "nudge_epoch_before_ping") {
                 // nudge 已或即将关闭，不再二次 close，避免与正常重连竟态
                 ws = null
                 if (!running.get()) break
-                NotificationTrace.log("ws_reconnect", "after=$loopExit delay=400ms")
-                delay(400L)
+                NotificationTrace.log("ws_reconnect", "after=$loopExit delay=300ms")
+                awaitBackoffOrWake(300L)
                 delayMs = 1_000L
                 continue
             }
@@ -673,26 +817,99 @@ object SyncWebSocketManager {
             }
 
             try {
-                ws?.close(1001, "reconnect")
+                ws?.cancel()
             } catch (_: Exception) { }
             ws = null
             if (!running.get()) break
-            if (loopExit == "ping_send_failed" || loopExit == "rx_idle" || loopExit == "socket_closed") {
-                delayMs = 1_000L
+            if (
+                loopExit == "ping_timeout" ||
+                loopExit == "ping_send_failed" ||
+                loopExit == "rx_idle" ||
+                loopExit == "socket_closed"
+            ) {
+                delayMs = 500L
             }
             NotificationTrace.log("ws_reconnect", "after=${loopExit ?: "unknown"} backoff=${delayMs}ms")
             Log.i(TAG, "reconnect backoff ${delayMs}ms exit=$loopExit")
-            delay(delayMs)
+            awaitBackoffOrWake(delayMs)
             delayMs = nextBackoffMs(delayMs)
         }
+        isSocketOpen.set(false)
         Log.i(TAG, "connectLoop exited")
         NotificationTrace.log("ws_connect_loop_end", "running=${running.get()}")
     }
 
-    /** 网络恢复或进程回到前台时可调用，尽快重连并补拉 outbox。带防抖，减少短时间重复 nudge 导致的无意义断连。 */
+    /**
+     * 智能探活或重连：
+     * - 若当前未建立连接（或在退避等待中），立即唤醒重连循环；
+     * - 若已建立连接且 [forceReconnect] 为 false，优先发送即时 `"ping"` 并在短超时内校验回包，避免误杀健康连接；
+     * - 若 [forceReconnect] 为 true（例如网络切换/网卡变化），直接断开旧 socket 立即重连。
+     */
+    fun probeOrReconnect(reason: String = "probe", forceReconnect: Boolean = false) {
+        if (!running.get()) return
+        if (forceReconnect) {
+            nudgeReconnect()
+            return
+        }
+        val socket = ws
+        if (!isSocketOpen.get() || socket == null) {
+            NotificationTrace.log("ws_probe", "reason=$reason not_open -> wake_backoff")
+            signalReconnectWake()
+            return
+        }
+        val cfg = heartbeatConfig
+        if (pendingPingSentAt.get() > 0L) {
+            // 已有在途 ping，收紧其超时到 probeResponseTimeoutMs 以加快断线感知
+            val curTimeout = pendingPingTimeoutMs.get()
+            if (curTimeout == 0L || curTimeout > cfg.probeResponseTimeoutMs) {
+                pendingPingTimeoutMs.set(cfg.probeResponseTimeoutMs)
+            }
+            NotificationTrace.log("ws_probe", "reason=$reason ping_already_inflight tighten=${cfg.probeResponseTimeoutMs}ms")
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        pendingPingSentAt.set(now)
+        pendingPingTimeoutMs.set(cfg.probeResponseTimeoutMs)
+        val sent = runCatching { socket.send("ping") }.getOrDefault(false)
+        if (!sent) {
+            pendingPingSentAt.set(0L)
+            NotificationTrace.log("ws_probe", "reason=$reason send_failed -> nudge")
+            nudgeReconnect()
+        } else {
+            NotificationTrace.log("ws_probe", "reason=$reason fast_ping_sent timeoutMs=${cfg.probeResponseTimeoutMs}")
+        }
+    }
+
+    /** 确保 WebSocket 已启动，并在已运行时立即做一次探活或唤醒退避重连。 */
+    fun ensureConnectedAndProbe(
+        prefs: AppPreferences,
+        context: Context? = null,
+        reason: String = "ensure",
+        forceReconnect: Boolean = false,
+    ) {
+        if (!prefs.isLoggedIn()) return
+        if (context != null) appContext = context.applicationContext
+        val alreadyRunning = running.get() &&
+            scope?.isActive == true &&
+            currentPrefs?.username == prefs.username &&
+            currentPrefs?.effectiveApiBase() == prefs.effectiveApiBase()
+        if (!alreadyRunning) {
+            start(prefs, context)
+            return
+        }
+        probeOrReconnect(reason = reason, forceReconnect = forceReconnect)
+    }
+
+    /** 网络切换或明确需要重建连接时调用：唤醒退避等待并断开旧套接字尽快重连。 */
     fun nudgeReconnect() {
         val s = scope ?: return
         if (!running.get()) return
+        // 如果当前正处于退避睡眠（ws == null），直接唤醒即可，不走防抖
+        if (!isSocketOpen.get() || ws == null) {
+            NotificationTrace.log("ws_nudge", "wake_backoff_only")
+            signalReconnectWake()
+            return
+        }
         val now = System.currentTimeMillis()
         val ep = synchronized(nudgeLock) {
             if (now - lastNudgeWallMs < NUDGE_MIN_INTERVAL_MS) {
@@ -702,6 +919,7 @@ object SyncWebSocketManager {
             lastNudgeWallMs = now
             nudgeEpoch.incrementAndGet()
         }
+        signalReconnectWake()
         NotificationTrace.log("ws_nudge", "epoch=$ep close_pending")
         s.launch(Dispatchers.IO) {
             try {
@@ -778,6 +996,8 @@ object SyncWebSocketManager {
                         scoreReason,
                     )
                     val messageId = json.optString("message_id", "").trim()
+                    val ts = chatCompleteTsFromJson(json)
+                    val conversationId = conversationIdFromJson(json)
                     emitVoiceUpdateFromChatCompleteJson(json)
                     val messageCount = if (mode.startsWith("galgame")) 1 else chatCompleteMessageCount(json)
                     if (characterId.isNotBlank()) {
@@ -793,22 +1013,16 @@ object SyncWebSocketManager {
                             return
                         }
                     }
-                    if (characterId.isNotBlank()) {
-                        prefs.setModeLastChatSnippet(
-                            characterId,
-                            mode,
-                            GalgameNotificationPreview.stripMarkdownForListPreview(preview),
-                        )
-                    }
+                    recordChatCompleteListPreview(prefs, characterId, mode, preview, ts, messageId, conversationId)
                     ChatEventBus.notifyCompleted(
                         characterId,
                         mode,
-                        chatCompleteTsFromJson(json),
+                        ts,
                         ChatCompletionSource.WS,
                         messageId.ifBlank { outboxId }.ifBlank { null },
                         messageCount = messageCount,
                         messageId = messageId.ifBlank { null },
-                        conversationId = conversationIdFromJson(json),
+                        conversationId = conversationId,
                     )
                     showChatCompleteNotification(
                         appContext?.let { notificationTitleFromJson(it, json, characterId) }
@@ -818,7 +1032,7 @@ object SyncWebSocketManager {
                         mode,
                         messageId.ifBlank { null },
                         outboxId.ifBlank { null },
-                        conversationId = conversationIdFromJson(json),
+                        conversationId = conversationId,
                         notificationCount = messageCount,
                     )
                     if (outboxId.isNotBlank()) sendWsAck(outboxId)
@@ -937,44 +1151,76 @@ object SyncWebSocketManager {
         conversationId: String? = null,
         notificationCount: Int = 1,
     ) {
+        val prefs = currentPrefs ?: AppPreferences(ctx.applicationContext)
         if (
             ChatEventBus.shouldSuppressRoleNotification(characterId, mode) ||
             isCurrentActiveChat(characterId, mode, conversationId)
         ) {
-            MessageVibrationHelper.vibrateForMessage(ctx)
+            MessageVibrationHelper.vibrateForMessage(ctx, prefs)
             NotificationTrace.log("notify_skip", "foreground_same_chat_vibrate char=$characterId mode=$mode nid=$notificationId")
             return
         }
-        if (!RoleNotificationHelper.canPostRoleNotifications(ctx)) {
-            val why = RoleNotificationHelper.roleNotificationBlockHint(ctx) ?: "canPost=false"
-            NotificationTrace.log("notify_blocked", "nid=$notificationId title=$title reason=$why")
+        RoleNotificationHelper.ensureRoleNotificationChannels(ctx)
+        val channelId = RoleNotificationHelper.activeRoleChannelId(prefs)
+        if (!RoleNotificationHelper.canPostRoleNotifications(ctx, channelId)) {
+            val why = RoleNotificationHelper.roleNotificationBlockHint(ctx, prefs) ?: "canPost=false"
+            NotificationTrace.log("notify_blocked", "nid=$notificationId title=$title channel=$channelId reason=$why")
             Log.w(TAG, "role notification skipped: $why")
             return
         }
-        val intent = Intent(ctx, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("open_character_id", characterId)
-            putExtra("open_mode", mode.ifBlank { "normal" })
+        val wakeLock = acquireShortWakeLock(ctx, "notify", NOTIFY_WAKE_LOCK_MS)
+        try {
+            val intent = Intent(ctx, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("open_character_id", characterId)
+                putExtra("open_mode", mode.ifBlank { "normal" })
+            }
+            val pi = PendingIntent.getActivity(
+                ctx, pendingIntentRequestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val text = stripNotificationPreview(rawBody).ifBlank { "点击查看" }
+            val builder = NotificationCompat.Builder(ctx, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(true)
+                .setNumber(notificationCount.coerceAtLeast(1))
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                builder.setVibrate(
+                    if (prefs.messageVibrationEnabled) MessageVibrationHelper.DOUBLE_SHORT_PATTERN
+                    else longArrayOf(0L)
+                )
+            }
+            NotificationManagerCompat.from(ctx).notify(notificationId, builder.build())
+            val channelVibrates = RoleNotificationHelper.channelShouldVibrate(ctx, channelId)
+            if (
+                MessageVibrationHelper.shouldTriggerManualFallbackVibration(
+                    messageVibrationEnabled = prefs.messageVibrationEnabled,
+                    sdkInt = Build.VERSION.SDK_INT,
+                    channelShouldVibrate = channelVibrates,
+                )
+            ) {
+                MessageVibrationHelper.vibrateForMessage(ctx, prefs)
+            }
+            NotificationTrace.log(
+                "notify_posted",
+                "nid=$notificationId title=$title char=$characterId mode=$mode ch=$channelId chVib=$channelVibrates",
+            )
+        } finally {
+            if (wakeLock != null) {
+                ioScope.launch {
+                    delay(400L)
+                    releaseShortWakeLock(wakeLock)
+                }
+            }
         }
-        val pi = PendingIntent.getActivity(
-            ctx, pendingIntentRequestCode, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val text = stripNotificationPreview(rawBody).ifBlank { "点击查看" }
-        val n = NotificationCompat.Builder(ctx, ROLE_MESSAGE_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setNumber(notificationCount.coerceAtLeast(1))
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        NotificationManagerCompat.from(ctx).notify(notificationId, n)
-        MessageVibrationHelper.vibrateForMessage(ctx)
-        NotificationTrace.log("notify_posted", "nid=$notificationId title=$title char=$characterId mode=$mode")
     }
 
     /**

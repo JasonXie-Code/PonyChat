@@ -621,10 +621,19 @@ class ChatRepository(private val prefs: AppPreferences) {
         }
     }
 
+    suspend fun generateRandomEvent(request: RandomEventRequest): String {
+        val response = api().generateRandomEvent(request)
+        if (!response.isSuccessful) {
+            error(if (response.code() == 429) "今日对话配额已用尽" else "随机事件生成失败，请重试")
+        }
+        return response.body()?.content?.trim()?.takeIf { it.isNotEmpty() }
+            ?: error("随机事件内容为空，请重试")
+    }
+
     suspend fun loadQuickMessages(username: String): Result<List<QuickMessage>> = withContext(Dispatchers.IO) {
         runCatching {
             val resp = api().getQuickMessages(username)
-            if (!resp.isSuccessful) error("加载快捷消息失败 (${resp.code()})")
+            if (!resp.isSuccessful) error("加载系统指令失败 (${resp.code()})")
             resp.body()?.messages ?: emptyList()
         }
     }
@@ -633,7 +642,7 @@ class ChatRepository(private val prefs: AppPreferences) {
         withContext(Dispatchers.IO) {
             runCatching {
                 val resp = api().addQuickMessage(QuickMessageCreateRequest(username, title, content))
-                if (!resp.isSuccessful) error("添加快捷消息失败 (${resp.code()})")
+                if (!resp.isSuccessful) error("添加系统指令失败 (${resp.code()})")
                 resp.body() ?: error("空响应")
             }
         }
@@ -645,7 +654,7 @@ class ChatRepository(private val prefs: AppPreferences) {
                     message.id,
                     QuickMessageUpdateRequest(username, message.title, message.content, message.sortOrder)
                 )
-                if (!resp.isSuccessful) error("更新快捷消息失败 (${resp.code()})")
+                if (!resp.isSuccessful) error("更新系统指令失败 (${resp.code()})")
                 Unit
             }
         }
@@ -654,7 +663,7 @@ class ChatRepository(private val prefs: AppPreferences) {
         withContext(Dispatchers.IO) {
             runCatching {
                 val resp = api().deleteQuickMessage(messageId, QuickMessageDeleteRequest(username))
-                if (!resp.isSuccessful) error("删除快捷消息失败 (${resp.code()})")
+                if (!resp.isSuccessful) error("删除系统指令失败 (${resp.code()})")
                 Unit
             }
         }

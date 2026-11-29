@@ -1309,13 +1309,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(quotedMessage = null)
     }
 
-    fun sendQuickMessage(text: String) {
+    fun sendQuickMessage(text: String, systemInstruction: String) {
         val content = text.trim()
-        if (content.isBlank()) return
-        if (_state.value.mode.startsWith("galgame")) return
-        if (_state.value.mode != "normal" && (_state.value.isStreaming || _state.value.quotaExceeded)) return
-        _state.value = _state.value.copy(inputText = content)
-        sendMessage()
+        if (content.isBlank() || _state.value.mode != "normal") return
+        clearFailedChatRoundIfNeeded()
+        startUsageTracking()
+        appendUserTextMessage(content, systemInstruction)
+        scheduleNormalReplyAfterUserInterrupt()
     }
 
     fun loadQuickMessages(force: Boolean = false) {

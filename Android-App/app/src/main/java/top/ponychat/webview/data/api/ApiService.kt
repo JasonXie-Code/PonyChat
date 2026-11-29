@@ -101,6 +101,9 @@ interface ApiService {
 
     // ==================== 对话 ====================
 
+    @POST("api/chat/random-event")
+    suspend fun generateRandomEvent(@Body request: RandomEventRequest): Response<RandomEventResponse>
+
     @GET("api/conversation/detail")
     suspend fun getConversationDetail(
         @Query("username") username: String,

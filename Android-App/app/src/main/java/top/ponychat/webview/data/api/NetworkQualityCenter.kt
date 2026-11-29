@@ -1,6 +1,11 @@
 package top.ponychat.webview.data.api
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import top.ponychat.webview.data.prefs.AppPreferences
 
@@ -29,17 +35,65 @@ object NetworkQualityCenter {
 
     @Volatile
     private var started = false
+    @Volatile
+    private var prefsRef: AppPreferences? = null
+    private val loopLock = Any()
     private var loopJob: Job? = null
 
+    internal val isPollingActive: Boolean
+        get() = synchronized(loopLock) { loopJob?.isActive == true }
+
+    private val processObserver = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_START -> prefsRef?.let { startForegroundLoop(it) }
+            Lifecycle.Event.ON_STOP -> stopForegroundLoop()
+            else -> Unit
+        }
+    }
+
     fun start(prefs: AppPreferences) {
+        prefsRef = prefs
         if (started) return
         started = true
         SmartRouteManager.init(prefs)
-        loopJob = scope.launch {
-            while (true) {
-                runCatching { testNow(prefs) }
-                delay(30_000)
+        val registerObserver = Runnable {
+            val lifecycle = ProcessLifecycleOwner.get().lifecycle
+            lifecycle.addObserver(processObserver)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                startForegroundLoop(prefs)
             }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            registerObserver.run()
+        } else {
+            Handler(Looper.getMainLooper()).post(registerObserver)
+        }
+    }
+
+    internal fun setForegroundActiveForTest(active: Boolean, prefs: AppPreferences? = prefsRef) {
+        if (active && prefs != null) {
+            startForegroundLoop(prefs)
+        } else {
+            stopForegroundLoop()
+        }
+    }
+
+    private fun startForegroundLoop(prefs: AppPreferences) {
+        synchronized(loopLock) {
+            if (loopJob?.isActive == true) return
+            loopJob = scope.launch {
+                while (isActive) {
+                    runCatching { testNow(prefs) }
+                    delay(30_000L)
+                }
+            }
+        }
+    }
+
+    private fun stopForegroundLoop() {
+        synchronized(loopLock) {
+            loopJob?.cancel()
+            loopJob = null
         }
     }
 

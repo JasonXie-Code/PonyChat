@@ -63,6 +63,7 @@ import top.ponychat.webview.device.LocalDeviceExperience
 import top.ponychat.webview.device.shouldUseDeviceExperience
 import top.ponychat.webview.device.statusText
 import top.ponychat.webview.util.NotificationTrace
+import top.ponychat.webview.util.RoleNotificationHelper
 import top.ponychat.webview.ui.common.PonyPromptBubble
 import top.ponychat.webview.ui.common.SystemNavigationBarColorEffect
 import top.ponychat.webview.ui.theme.PonyChatTheme
@@ -313,12 +314,13 @@ open class MainActivity : ComponentActivity() {
         if (prefs.notificationChannelGuideDone) return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        val channel = nm.getNotificationChannel("ai_message_v3")
+        val channelId = RoleNotificationHelper.activeRoleChannelId(prefs)
+        val channel = nm.getNotificationChannel(channelId)
         val needsGuide = channel == null ||
             channel.importance < NotificationManager.IMPORTANCE_HIGH ||
-            !channel.shouldVibrate() ||
+            (prefs.messageVibrationEnabled && !channel.shouldVibrate()) ||
             channel.sound == null
-        NotificationTrace.log("channel_guide", "importance=${channel?.importance} vibrate=${channel?.shouldVibrate()} needsGuide=$needsGuide")
+        NotificationTrace.log("channel_guide", "id=$channelId importance=${channel?.importance} vibrate=${channel?.shouldVibrate()} needsGuide=$needsGuide")
         prefs.notificationChannelGuideDone = true
         if (!needsGuide) return
         // 稍微延迟，避免与权限弹窗同帧冲突
@@ -340,22 +342,7 @@ open class MainActivity : ComponentActivity() {
 
     /** 跳转到「角色消息」渠道的系统通知设置页；若不支持则回退到应用级通知设置。 */
     private fun openNotificationChannelSettings() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startActivity(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                    putExtra(Settings.EXTRA_CHANNEL_ID, "ai_message_v3")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-                return
-            }
-        } catch (_: Exception) { }
-        try {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
-        } catch (_: Exception) { }
+        RoleNotificationHelper.openRoleChannelNotificationSettings(this, prefs)
     }
 
     /** 非首次启动：与旧版行为一致，对仍未授予的位置/通知单独补请求 */

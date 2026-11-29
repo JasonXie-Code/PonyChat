@@ -2,7 +2,16 @@ package top.ponychat.webview.util
 
 import org.json.JSONObject
 import top.ponychat.webview.data.model.ChatMessage
+import top.ponychat.webview.data.model.MessageAttachment
 import top.ponychat.webview.ui.chat.effectiveVoiceState
+import top.ponychat.webview.ui.chat.splitMessageMedia
+
+internal data class NormalChatPreview(
+    val text: String,
+    val timestamp: Long,
+    val messageId: String,
+    val conversationId: String?,
+)
 
 /**
  * 游戏 / 锁分模式系统通知正文：优先「角色回复」scene.response，再按已有字段逐级补全。
@@ -12,6 +21,7 @@ object GalgameNotificationPreview {
     private val htmlTagRe = Regex("<[^>]+>")
     private val galSceneSpeechRe =
         Regex("""<div\s+class="[^"]*gal-scene-speech[^"]*"[^>]*>([\s\S]*?)</div>""", RegexOption.IGNORE_CASE)
+    private val imagePlaceholder = Regex("""(?:\[图片]|【图片】|（图片）)""")
 
     /** 从任意嵌套对象规范化出 scene Map（Gson Map / JSONObject 等）。 */
     @Suppress("UNCHECKED_CAST")
@@ -81,6 +91,7 @@ object GalgameNotificationPreview {
         scoreDeltaReason: String?,
     ): String {
         val m = mode.lowercase()
+        if (m == "normal") return normalMessagePreview(serverPreview)
         if (m != "galgame" && m != "galgame_lock") return serverPreview
         val built = buildPlainPreview(scene, "", "", scoreDeltaReason)
         return built.ifBlank { serverPreview.trim() }
@@ -142,8 +153,8 @@ object GalgameNotificationPreview {
      * 角色列表第二行：该模式下最后一条可见助手消息的摘要（单行由 UI `maxLines=1` 截断）。
      * 普通模式用正文去 HTML/Markdown；游戏/锁分与通知策略一致（response → content → gal-scene-speech…）。
      */
-    fun listRowSnippetFromLastAssistant(messages: List<ChatMessage>, mode: String): String {
-        val last = messages
+    private fun lastAssistant(messages: List<ChatMessage>): ChatMessage? =
+        messages.asSequence()
             .filter { m -> m.role.equals("assistant", ignoreCase = true) && m.isHidden != true }
             .maxWithOrNull { a, b ->
                 val aSeq = a.sequenceNumber ?: Int.MIN_VALUE
@@ -155,7 +166,49 @@ object GalgameNotificationPreview {
                     aTs != bTs -> aTs.compareTo(bTs)
                     else -> (a.messageId ?: "").compareTo(b.messageId ?: "")
                 }
-            } ?: return ""
+            }
+
+    private fun attachmentPreview(attachment: MessageAttachment): String? = when (attachment.type) {
+        "sticker", "emoji_asset" -> "（表情）"
+        "image" -> if (attachment.metadata?.get("purpose") == "sticker") "（表情）" else "（图片）"
+        else -> null
+    }
+
+    private fun normalMessagePreview(content: String, attachments: List<MessageAttachment> = emptyList()): String {
+        val media = splitMessageMedia(content)
+        val text = stripToPlain(media.text).trim()
+        if (text in setOf("[表情]", "【表情】", "（表情）") || text.equals("[sticker]", ignoreCase = true)) {
+            return "（表情）"
+        }
+        // Older histories store the actual image inside Markdown or the chat image path.
+        val isImagePlaceholder = text.isNotEmpty() && imagePlaceholder.replace(text, "").isBlank()
+        if (text.isNotBlank() && !isImagePlaceholder) return text
+        return attachments.asReversed().firstNotNullOfOrNull(::attachmentPreview)
+            ?: if (media.imageUrls.isNotEmpty() || isImagePlaceholder) "（图片）" else ""
+    }
+
+    internal fun resolveNormalListPreview(
+        messages: List<ChatMessage>,
+        synced: NormalChatPreview?,
+        legacyCachedText: String,
+    ): String {
+        val last = lastAssistant(messages)
+        val local = last?.let { listRowSnippet(it, "normal") }.orEmpty()
+        if (synced != null) {
+            val preferSynced = when {
+                last == null -> true
+                synced.messageId == last.messageId -> local.isBlank()
+                else -> synced.timestamp > (last.timestamp ?: 0)
+            }
+            if (preferSynced) return synced.text
+        }
+        return if (last != null) local else stripMarkdownForListPreview(legacyCachedText)
+    }
+
+    fun listRowSnippetFromLastAssistant(messages: List<ChatMessage>, mode: String): String =
+        lastAssistant(messages)?.let { listRowSnippet(it, mode) }.orEmpty()
+
+    private fun listRowSnippet(last: ChatMessage, mode: String): String {
         val mNorm = mode.trim().lowercase().let { mo ->
             when (mo) {
                 "galgame", "galgame_lock" -> mo
@@ -172,7 +225,7 @@ object GalgameNotificationPreview {
                     ?.filter { it.isNotBlank() }
                     ?.joinToString(" ")
                     ?.takeIf { it.isNotBlank() }
-            stripToPlain(voiceText ?: last.content).trim()
+            normalMessagePreview(voiceText ?: last.content, last.attachments.orEmpty())
         } else {
             val baseScene = mutableMapOf<String, Any?>()
             mergeSceneFromGalgameRaw(baseScene, last.rawContent)

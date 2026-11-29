@@ -1,9 +1,80 @@
 package top.ponychat.webview.ui.chat
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.ponychat.webview.data.model.QuickMessage
+import top.ponychat.webview.data.model.RandomEventContextMessage
+import top.ponychat.webview.data.model.RandomEventRequest
 import top.ponychat.webview.util.DebugLog
+import top.ponychat.webview.util.toUserMessage
+import kotlin.random.Random
+
+internal const val RANDOM_EVENT_ANIMATION_MS = 700L
+
+internal fun ChatViewModel.rollRandomEvent() {
+    val snapshot = _state.value
+    val character = snapshot.character ?: return
+    val username = prefs.username.takeIf { it.isNotBlank() } ?: return
+    if (snapshot.mode != "normal" || snapshot.isLoadingHistory || snapshot.isStreaming || snapshot.quotaExceeded) return
+    if (snapshot.randomEventRoll?.isGenerating == true) return
+
+    val conversationId = ensureConversationId()
+    val score = Random.nextInt(1, 7)
+    val request = RandomEventRequest(
+        score = score,
+        characterName = character.displayName().take(120),
+        messages = snapshot.messages
+            .filter { (it.isUser() || it.isAssistant()) && !it.isStreaming && !it.isError && !it.isRetracted }
+            .takeLast(16)
+            .mapNotNull { message ->
+                val content = splitMessageMedia(message.content).text.trim().takeLast(1000)
+                content.takeIf { it.isNotBlank() }?.let { RandomEventContextMessage(message.role, it) }
+            },
+    )
+    val pending = RandomEventRoll(conversationId)
+    val rolled = pending.copy(score = score)
+    _state.value = _state.value.copy(randomEventRoll = pending)
+    viewModelScope.launch {
+        fun isCurrentConversation(): Boolean {
+            val current = _state.value
+            return prefs.username == username && current.mode == "normal" &&
+                current.character?.id == character.id && current.conversationId == conversationId
+        }
+
+        try {
+            val content = coroutineScope {
+                val event = async {
+                    try {
+                        Result.success(chatRepo.generateRandomEvent(request))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    }
+                }
+                delay(RANDOM_EVENT_ANIMATION_MS)
+                if (_state.value.randomEventRoll === pending) {
+                    _state.value = _state.value.copy(randomEventRoll = rolled)
+                }
+                event.await().getOrThrow()
+            }
+            if (isCurrentConversation()) sendQuickMessage(content, "random_event")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            if (isCurrentConversation()) _snackbarMessages.emit(error.toUserMessage("随机事件生成失败，请重试"))
+        } finally {
+            val active = _state.value.randomEventRoll
+            if (active === pending || active === rolled) {
+                _state.value = _state.value.copy(randomEventRoll = rolled.copy(isGenerating = false))
+            }
+        }
+    }
+}
 
 internal fun ChatViewModel.addQuickMessageImpl(title: String, content: String) {
     val username = prefs.username.takeIf { it.isNotBlank() } ?: return
@@ -20,7 +91,7 @@ internal fun ChatViewModel.addQuickMessageImpl(title: String, content: String) {
             }
             .onFailure { error ->
                 DebugLog.w(TAG, "addQuickMessage failed: ${error.message}", error)
-                _state.value = _state.value.copy(error = error.message ?: "添加快捷消息失败")
+                _state.value = _state.value.copy(error = error.message ?: "添加系统指令失败")
             }
     }
 }
@@ -39,7 +110,7 @@ internal fun ChatViewModel.updateQuickMessageImpl(message: QuickMessage) {
             }
             .onFailure { error ->
                 DebugLog.w(TAG, "updateQuickMessage failed: ${error.message}", error)
-                _state.value = _state.value.copy(error = error.message ?: "更新快捷消息失败")
+                _state.value = _state.value.copy(error = error.message ?: "更新系统指令失败")
             }
     }
 }
@@ -56,7 +127,7 @@ internal fun ChatViewModel.deleteQuickMessageImpl(messageId: Int) {
             }
             .onFailure { error ->
                 DebugLog.w(TAG, "deleteQuickMessage failed: ${error.message}", error)
-                _state.value = _state.value.copy(error = error.message ?: "删除快捷消息失败")
+                _state.value = _state.value.copy(error = error.message ?: "删除系统指令失败")
             }
     }
 }

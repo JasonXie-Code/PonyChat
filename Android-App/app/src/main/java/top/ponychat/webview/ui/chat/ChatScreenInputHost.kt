@@ -222,6 +222,10 @@ internal fun ChatScreenInputHost(
                 },
                 onLoadStickers = { viewModel.loadStickers() },
                 onQuickMessageSend = viewModel::sendQuickMessage,
+                randomEventRoll = state.randomEventRoll?.takeIf { it.conversationId == state.conversationId },
+                canRollRandomEvent = state.mode == "normal" && !state.isLoadingHistory &&
+                    !state.isStreaming && !state.quotaExceeded && state.randomEventRoll?.isGenerating != true,
+                onRandomEventClick = viewModel::rollRandomEvent,
                 onQuickMessageAdd = viewModel::addQuickMessage,
                 onQuickMessageUpdate = viewModel::updateQuickMessage,
                 onQuickMessageDelete = viewModel::deleteQuickMessage,

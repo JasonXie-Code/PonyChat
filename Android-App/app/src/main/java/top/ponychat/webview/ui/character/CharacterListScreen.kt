@@ -202,13 +202,18 @@ fun CharacterListScreen(
                 chars.associate { c ->
                     val id = c.stableId()
                     val conv = localCache.loadLatestConversation(u, id, listMode)
-                    val fromConv = GalgameNotificationPreview
-                        .listRowSnippetFromLastAssistant(conv?.messages.orEmpty(), listMode)
-                        .trim()
-                    val fromPrefs = GalgameNotificationPreview.stripMarkdownForListPreview(
-                        prefs.getModeLastChatSnippet(id, listMode).trim(),
-                    )
-                    id to fromPrefs.ifBlank { fromConv }
+                    val messages = conv?.messages.orEmpty()
+                    val cachedSnippet = prefs.getModeLastChatSnippet(id, listMode)
+                    val snippet = if (listMode == "normal") {
+                        val synced = prefs.getNormalSyncedChatPreview(id)?.takeUnless {
+                            it.messageId in localCache.loadLocallyHiddenMessageIds(u, id, listMode, it.conversationId)
+                        }
+                        GalgameNotificationPreview.resolveNormalListPreview(messages, synced, cachedSnippet)
+                    } else {
+                        GalgameNotificationPreview.stripMarkdownForListPreview(cachedSnippet)
+                            .ifBlank { GalgameNotificationPreview.listRowSnippetFromLastAssistant(messages, listMode) }
+                    }
+                    id to snippet
                 }
             }
         }

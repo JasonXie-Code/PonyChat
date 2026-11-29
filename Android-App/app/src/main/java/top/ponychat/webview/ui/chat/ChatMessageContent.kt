@@ -202,7 +202,7 @@ internal const val IMG_PERF_TAG = "ImgPerf"
 // _b64FileCache：base64 data URL → 磁盘文件路径映射；最大 500 条
 // Coil 从 File 加载比从 ByteArray 加载高效：File 走完整 memory+disk cache 链路，
 // ByteArray 每次 Coil memory cache miss 后都需重新 BitmapFactory.decode。
-private val _b64FileCache: android.util.LruCache<Long, java.io.File> = android.util.LruCache(500)
+private val _b64FileCache by lazy { android.util.LruCache<Long, File>(500) }
 private var _b64CacheDir: java.io.File? = null
 
 private fun getB64CacheDir(context: Context): java.io.File {
@@ -214,7 +214,7 @@ private fun getB64CacheDir(context: Context): java.io.File {
 }
 
 // _mediaCache：缓存 splitMessageMedia 解析结果；最大 300 条消息
-private val _mediaCache: android.util.LruCache<Long, MessageMedia> = android.util.LruCache(300)
+private val _mediaCache = androidx.collection.LruCache<Long, MessageMedia>(300)
 internal const val LOCAL_IMAGE_REMOTE_PREFS = "ponychat_local_image_remote"
 
 /** 把 (len, hash) 两个 Int 压缩成一个 Long 作为缓存 key */

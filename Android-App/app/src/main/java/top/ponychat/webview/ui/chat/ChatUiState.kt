@@ -73,6 +73,7 @@ data class ChatUiState(
     val quotedMessage: QuotedMessage? = null,
     val quickMessages: List<QuickMessage> = emptyList(),
     val isLoadingQuickMessages: Boolean = false,
+    val randomEventRoll: RandomEventRoll? = null,
     val stickers: List<StickerAsset> = emptyList(),
     val isLoadingStickers: Boolean = false,
     val relationshipSnapshot: RelationshipSnapshot? = null,
@@ -80,6 +81,12 @@ data class ChatUiState(
     val hasLoadedRelationshipSnapshot: Boolean = false,
     val isLoadingRelationshipSnapshot: Boolean = false,
     val relationshipSnapshotError: String? = null
+)
+
+data class RandomEventRoll(
+    val conversationId: String,
+    val score: Int? = null,
+    val isGenerating: Boolean = true,
 )
 
 data class RelationshipSnapshot(

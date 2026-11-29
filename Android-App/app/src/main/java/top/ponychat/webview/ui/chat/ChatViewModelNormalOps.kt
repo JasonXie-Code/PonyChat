@@ -125,8 +125,8 @@ internal fun ChatViewModel.ensureConversationId(): String {
     return cid
 }
 
-internal fun ChatViewModel.appendUserTextMessage(text: String): Message? {
-    val quotedMessage = _state.value.quotedMessage
+internal fun ChatViewModel.appendUserTextMessage(text: String, systemInstruction: String? = null): Message? {
+    val quotedMessage = _state.value.quotedMessage.takeIf { systemInstruction == null }
     val conversationId = ensureConversationId()
     val messageId = UUID.randomUUID().toString()
     val now = System.currentTimeMillis()
@@ -138,15 +138,16 @@ internal fun ChatViewModel.appendUserTextMessage(text: String): Message? {
         messageId = messageId,
         quotedMessage = quotedMessage,
         isPendingServerAccept = true,
-        pendingServerAcceptStartedAt = now
+        pendingServerAcceptStartedAt = now,
+        systemInstruction = systemInstruction
     )
     _state.value = _state.value.copy(
         conversationId = conversationId,
         messages = _state.value.messages + userMsg,
-        inputText = "",
+        inputText = if (systemInstruction == null) "" else _state.value.inputText,
         error = null,
         errorDebug = null,
-        quotedMessage = null
+        quotedMessage = if (systemInstruction == null) null else _state.value.quotedMessage
     )
     sentMessages.add(
         ChatMessage(
@@ -154,7 +155,8 @@ internal fun ChatViewModel.appendUserTextMessage(text: String): Message? {
             content = text,
             messageId = userMsg.id,
             timestamp = userMsg.timestamp,
-            quotedMessage = quotedMessage
+            quotedMessage = quotedMessage,
+            systemInstruction = systemInstruction
         )
     )
     rememberUnconfirmedNormalUser(messageId)
@@ -517,7 +519,8 @@ private fun ChatViewModel.normalUserRuntimeFromUi(message: Message): ChatMessage
         sequenceNumber = message.sequenceNumber,
         timestamp = message.timestamp,
         quotedMessage = message.quotedMessage,
-        attachments = message.attachments.takeIf { it.isNotEmpty() }
+        attachments = message.attachments.takeIf { it.isNotEmpty() },
+        systemInstruction = message.systemInstruction
     )
 }
 

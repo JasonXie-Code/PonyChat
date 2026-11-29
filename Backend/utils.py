@@ -97,6 +97,7 @@ class ChatMessage(BaseModel):
     )
 
     quoted_message: Optional["QuotedMessage"] = None
+    system_instruction: Optional[str] = None
 
 class MessageAttachment(BaseModel):
     id: Optional[str] = None
