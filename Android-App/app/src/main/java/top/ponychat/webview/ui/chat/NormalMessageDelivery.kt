@@ -206,9 +206,7 @@ internal fun ChatViewModel.refreshNewMessagesFromServer(
                 (notice.conversationId == null || notice.conversationId == conversationId) &&
                 nextUiMessages.any { it.messageId == notice.messageId || it.id == notice.messageId }
         }
-        if (serverUiMessages.any { it.isAssistant() && !it.isStreaming && !it.isError }) {
-            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
-        }
+        markNormalUsersAcceptedByServer(serverUiMessages.filter { it.isUser() }.map { uiMessageKey(it) })
         localCache.saveConversation(
             username = username,
             characterId = characterId,

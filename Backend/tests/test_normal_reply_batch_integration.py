@@ -16,6 +16,75 @@ from Backend.chat_modules import service, live_turn, harness_runtime
 from Backend.utils import ChatMessage, ChatRequest
 
 
+def test_delivered_timestamps_interleave_user_inputs_and_survive_later_saves(database, monkeypatch):
+    from Backend.chat_modules.live_reply_batch import ReplyBatch
+    from Backend.chat_modules.normal_delivery import NormalDeliverySession
+    from Backend.db.conversations_dao import ConversationsDAO
+    from Backend import delivery_outbox
+
+    async def noop(**kwargs):
+        pass
+
+    monkeypatch.setattr(delivery_outbox, 'enqueue_chat_complete', noop)
+    monkeypatch.setattr(service, 'get_database', lambda: database)
+    dao = ConversationsDAO(database)
+    req = ChatRequest(username='alice', character_id='twilight', conversation_id='c1', mode='normal', messages=[])
+
+    async def scenario():
+        initial = {'id': 'c1', 'messages': [
+            dict(role='user', message_id='start', content='聊聊吧', timestamp=1000),
+            dict(role='assistant', message_id='first', content='好呀', timestamp=2000),
+            dict(role='assistant', message_id='later', content='树下很安静', timestamp=2001),
+        ]}
+        assert await dao.save_conversation(req.username, req.character_id, initial)
+        session = NormalDeliverySession()
+        session.register(req, ['first', 'later'], database.db_path)
+        first, later = [dict(type='assistant_paragraph', id=mid) for mid in ['first', 'later']]
+        try:
+            await session.release(first, req, delay_seconds=0)
+            initial['messages'].extend([
+                dict(role='user', message_id='instruction', content='请描述心理活动',
+                     timestamp=first['timestamp'] + 1, system_instruction='thought'),
+                dict(role='user', message_id='note', content='在这里等一会', timestamp=first['timestamp'] + 2),
+            ])
+            assert await dao.save_conversation(req.username, req.character_id, initial)
+            await session.release(later, req, delay_seconds=.025)
+        finally:
+            await session.finish()
+
+        async def stored():
+            return (await dao.load_conversations(req.username, req.character_id))[0]['messages']
+
+        expected = ['start', 'first', 'instruction', 'note', 'later']
+        messages = {m['message_id']: m for m in await stored()}
+        assert list(messages)[-5:] == expected
+        assert messages['instruction']['system_instruction'] == 'thought'
+        for event in [first, later]:
+            assert messages[event['id']]['timestamp'] == event['timestamp']
+        original_sequences = {mid: messages[mid]['sequence_number'] for mid in expected}
+        assert original_sequences['later'] < original_sequences['instruction']
+
+        stale_snapshot = {
+            'id': 'c1',
+            'messages': [dict(messages[mid], timestamp=2000) if mid in {'first', 'later'} else messages[mid]
+                         for mid in expected],
+        }
+        assert await dao.save_conversation(req.username, req.character_id, stale_snapshot)
+        subsequent = {m['message_id']: m for m in await stored()}
+        assert list(subsequent)[-5:] == expected
+        assert {mid: subsequent[mid]['sequence_number'] for mid in expected} == original_sequences
+
+        queued = req.model_copy(update={'messages': [ChatMessage(**messages[mid]) for mid in ['instruction', 'note']]})
+        batch = ReplyBatch(queued, 'android')
+        batch.predecessor = ReplyBatch(req, 'android')
+        batch.input_ids.update(['instruction', 'note'])
+        queued._normal_reply_batch = batch
+        await service._rebuild_android_normal_request_from_server_history(queued, client_id='android')
+        assert [m.message_id for m in queued.messages][-3:] == ['later', 'instruction', 'note']
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize('phase', ['burst', 'generating', 'persisted'])
 @pytest.mark.parametrize('third_message', [False, True])
 def test_comment_then_at_only_delivers_addressed_character(database, monkeypatch, phase, third_message):

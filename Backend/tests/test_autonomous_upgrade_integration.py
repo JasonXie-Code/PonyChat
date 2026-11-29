@@ -109,15 +109,15 @@ def test_reply_and_memory_are_atomic(database,failure):
 
 
 @pytest.mark.parametrize('text,kind',[
-    ('（请详细写出当前你的心理活动）','thought'),
-    ('（请详细写出当前你的身体状态）','body_state'),
-    ('（请详细写出当前你看到的画面）','visual'),
-    ('（请推进剧情发展）','action'),
+    ('请详细写出当前你的心理活动','thought'),
+    ('请详细写出当前你的身体状态','body_state'),
+    ('请详细写出当前你看到的画面','visual'),
+    ('请推进剧情发展','action'),
 ])
 def test_all_shortcuts_forbid_emoji_and_preserve_delivery_contract(text,kind):
     history=[{'role':'user','content':'Please use voice.'},
              {'role':'assistant','content':'Come with me.','speaker_character_id':'twilight','voice_state':{'voice_status':'ready'}},
-             {'role':'user','content':text}]
+             {'role':'user','content':text,'system_instruction':'story' if kind == 'action' else kind}]
     shortcut=ShortcutContract(history,'角色种族：独角兽',speaker='twilight',main='twilight')
     assert shortcut.description or shortcut.story
     data=json.loads(model_result('I look toward the open door.\n\nI notice the light.\n\nI stay still.')['final_response'])
@@ -197,7 +197,7 @@ def test_actual_shortcut_entry_has_no_sticker_tools(database,monkeypatch):
     from Backend.chat_modules import harness_runtime
     attempts=[]
     with sqlite3.connect(database.db_path) as conn:
-        conn.execute("UPDATE messages SET content='（请详细写出当前你的心理活动）' WHERE message_id='m1'")
+        conn.execute("UPDATE messages SET content='请详细写出当前你的心理活动',system_instruction='thought' WHERE message_id='m1'")
 
     async def runner(prompt,config,tools,**kwargs):
         assert 'stage_sticker' not in tools and 'search_stickers' not in tools
@@ -221,7 +221,8 @@ def test_actual_shortcut_entry_has_no_sticker_tools(database,monkeypatch):
 
     monkeypatch.setattr(harness_runtime,'run_harness_turn',runner)
     req=request()
-    req.messages[0].content='（请详细写出当前你的心理活动）'
+    req.messages[0].content='请详细写出当前你的心理活动'
+    req.messages[0].system_instruction='thought'
     asyncio.run(prepare_autonomous_request(req,{},profile='角色种族：独角兽',environment='',image_urls=[]))
     assert len(attempts)==1
     assert req._assistant_asset_attachments==[]
@@ -232,14 +233,14 @@ def test_story_shortcut_reaches_agent_as_interaction_contract(database, monkeypa
     from Backend.chat_modules import harness_runtime
 
     with sqlite3.connect(database.db_path) as conn:
-        conn.execute("UPDATE messages SET content='（请推进剧情发展）' WHERE message_id='m1'")
+        conn.execute("UPDATE messages SET content='请推进剧情发展',system_instruction='story' WHERE message_id='m1'")
 
     async def runner(prompt, config, tools, **kwargs):
         data = json.loads(prompt)
         assert data['story_shortcut_contract'] == 'load_chat_skill:shortcut'
         assert not data.get('description_shortcut_contract')
         manual = await tools['load_chat_skill'].callback({'name': 'shortcut'})
-        assert '可观察结果' in manual['instructions']
+        assert '承接实际结果' in manual['instructions']
         await tools['load_chat_skill'].callback({'name': 'instant_messaging'})
         await tools['read_character_reference'].callback({'query': '独角兽 种族'})
         await read_expression_contract(tools, paths=('interaction_reply',))
@@ -247,7 +248,8 @@ def test_story_shortcut_reaches_agent_as_interaction_contract(database, monkeypa
 
     monkeypatch.setattr(harness_runtime, 'run_harness_turn', runner)
     req = request()
-    req.messages[0].content = '（请推进剧情发展）'
+    req.messages[0].content = '请推进剧情发展'
+    req.messages[0].system_instruction = 'story'
     asyncio.run(prepare_autonomous_request(req, {}, profile='角色种族：独角兽',
                                            environment='', image_urls=[]))
     assert req._normal_agent_trace['prompt_skills']['version'] == 'agent-scoped-skills-v4-role-led'

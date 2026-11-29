@@ -221,11 +221,12 @@ fun ChatViewModel.loadMoreHistory() {
                 _state.value.messages
             )
             val existingUiIds = _state.value.messages.map { it.id }.toSet()
-            val newMessages = olderUiMessages.filter { it.id !in existingUiIds } + _state.value.messages
-            // 同步更新 sentMessages（在头部插入历史消息，避免上下文丢失）
+            val newMessages = orderedUiMessages(olderUiMessages.filter { it.id !in existingUiIds } + _state.value.messages)
             val existingIds = sentMessages.map { it.messageId }.toSet()
             val newSent = runtimeMessagesForClientWithLocalImages(olderChatMessages, runtimeSpeakerFallback).filter { it.messageId !in existingIds }
-            sentMessages.addAll(0, newSent)
+            val mergedSent = orderedChatMessages(newSent + sentMessages)
+            sentMessages.clear()
+            sentMessages.addAll(mergedSent)
             _state.value = _state.value.copy(
                 messages = newMessages,
                 hasMoreHistory = result.hasMore,
@@ -274,10 +275,12 @@ suspend fun ChatViewModel.ensureMessageLoaded(messageId: String, maxPages: Int =
             _state.value.messages
         )
         val existingUiIds = _state.value.messages.map { it.id }.toSet()
-        val newMessages = olderUiMessages.filter { it.id !in existingUiIds } + _state.value.messages
+        val newMessages = orderedUiMessages(olderUiMessages.filter { it.id !in existingUiIds } + _state.value.messages)
         val existingSentIds = sentMessages.map { it.messageId }.toSet()
         val newSent = runtimeMessagesForClientWithLocalImages(olderChatMessages, runtimeSpeakerFallback).filter { it.messageId !in existingSentIds }
-        sentMessages.addAll(0, newSent)
+        val mergedSent = orderedChatMessages(newSent + sentMessages)
+        sentMessages.clear()
+        sentMessages.addAll(mergedSent)
         _state.value = _state.value.copy(
             messages = newMessages,
             hasMoreHistory = result.hasMore,

@@ -387,20 +387,32 @@ class ConversationsDAO:
                     existing_speakers = {}
                     existing_instructions = {}
                     existing_message_ids = {}
+                    existing_timestamps = {}
+                    existing_sequences = {}
+                    used_sequences = set()
                     occupied_message_row_ids = set()
                     async with conn.execute(
                         """SELECT id, message_id, image_url, image_thumbnail,
                                   speaker_character_id, speaker_name, speaker_avatar, system_instruction,
-                                  CASE WHEN system_instruction IS NOT NULL THEN content END
-                           FROM messages WHERE conversation_id = ?""",
+                                  CASE WHEN system_instruction IS NOT NULL THEN content END,
+                                  timestamp, sequence_number
+                           FROM messages WHERE conversation_id = ? ORDER BY rowid""",
                         (conv_id,)
                     ) as cur:
                         async for row in cur:
                             row_id, mid, iu, it = row[0], row[1], row[2], row[3]
                             if row_id:
                                 occupied_message_row_ids.add(row_id)
+                            sequence = row[10]
+                            has_unique_sequence = isinstance(sequence, int) and sequence >= 0 and sequence not in used_sequences
+                            if has_unique_sequence:
+                                used_sequences.add(sequence)
                             if mid:
-                                existing_message_ids[str(mid)] = row_id
+                                mid = str(mid)
+                                existing_message_ids[mid] = row_id
+                                existing_timestamps[mid] = row[9]
+                                if has_unique_sequence:
+                                    existing_sequences[mid] = sequence
                                 if (iu or it) and not _is_placeholder_image(iu):
                                     existing_images[str(mid)] = (iu, it)
                                 speaker_info = (row[4], row[5], row[6])
@@ -409,6 +421,7 @@ class ConversationsDAO:
                                 if row[7]:
                                     existing_instructions[str(mid)] = (row[7], row[8])
                     
+                    next_sequence = max(used_sequences, default=-1) + 1
                     messages = conversation.get('messages', [])
                     seen_message_ids = set()
                     incoming_message_ids = []
@@ -484,9 +497,14 @@ class ConversationsDAO:
                             existing = existing_images.get(message_id)
                             if existing:
                                 image_url, image_thumbnail = existing
-                        msg_timestamp = msg.get('timestamp', timestamp)
-                        # 统一重建连续序号，避免历史脏数据/并发覆盖造成序号乱序后影响读取顺序
-                        sequence_number = idx
+                        # The timeline can change while the reply is being delivered.
+                        # Preserve known timestamps and incremental-sync cursors on later saves.
+                        msg_timestamp = existing_timestamps.get(str(message_id)) or msg.get('timestamp', timestamp)
+                        sequence_number = existing_sequences.get(str(message_id))
+                        if sequence_number is None:
+                            sequence_number = next_sequence
+                            next_sequence += 1
+                        msg['sequence_number'] = sequence_number
                         previous_message_id = msg.get('previous_message_id')
                         suggestions = json.dumps(msg.get('suggestions', [])) if msg.get('suggestions') else None
                         suggestions_status = msg.get('suggestions_status')

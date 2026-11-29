@@ -372,7 +372,7 @@ internal fun loadChatImageBytesForUpload(context: Context, imageUrl: String): By
     return loadOriginalPreviewBytes(context, imageUrl)?.bytes
 }
 
-private fun remoteForLocalChatImage(context: Context, localUrl: String): String? {
+internal fun remoteForLocalChatImage(context: Context, localUrl: String): String? {
     return context.getSharedPreferences(LOCAL_IMAGE_REMOTE_PREFS, Context.MODE_PRIVATE)
         .getString(localUrl, null)
         ?.takeIf { it.isNotBlank() }

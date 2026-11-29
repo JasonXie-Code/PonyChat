@@ -203,6 +203,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     internal var normalAcceptedRecoveryJob: Job? = null
     internal var normalTransportRetryJob: Job? = null
     internal val normalGenerationUserIds = mutableListOf<String>()
+    internal var lastNormalUserSentAtMs = 0L
     internal val normalUploadingUserMessageIds = mutableSetOf<String>()
     internal val unconfirmedNormalUserKeys = mutableSetOf<String>()
     internal val deferredNormalReplyCharacterIds = mutableSetOf<String>()
@@ -677,7 +678,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             !uiMessage.isStreaming &&
             !uiMessage.isError
         ) {
-            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
             markNormalReplySucceeded("realtime_assistant")
         }
         if (

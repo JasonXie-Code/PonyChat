@@ -44,6 +44,7 @@ class NormalDeliverySession:
         self.pending: dict[str, PendingMessage] = {}
         self.sources: dict[str, object] = {}
         self.last_sent: float | None = None
+        self.last_message_timestamp = 0
         self.cancelled = False
         self.background_task = None
         _sessions.add(self)
@@ -67,7 +68,7 @@ class NormalDeliverySession:
             self.cancelled = True
             raise DeliveryCancelled('superseded_by_new_user_message')
 
-    async def check_persisted(self, mid: str, *, release: bool = False) -> None:
+    async def check_persisted(self, mid: str, *, display_at_ms: int | None = None) -> int | None:
         item = self.pending.get(mid)
         if item is None:
             return
@@ -94,22 +95,27 @@ class NormalDeliverySession:
                 self.cancelled = True
                 raise DeliveryCancelled('message_or_conversation_was_removed')
             self.check_current(request)
-            if release:
-                self.pending.pop(mid, None)
+            if display_at_ms is not None:
+                display_at_ms = max(display_at_ms or int(time.time() * 1000), self.last_message_timestamp + 1)
+                await conn.execute(
+                    'UPDATE messages SET timestamp=? WHERE conversation_id=? AND message_id=?',
+                    (display_at_ms, item.conversation_id, mid),
+                )
             await conn.commit()
+            return display_at_ms
 
-    async def release(self, event: dict, request, *, delay_seconds: float) -> None:
+    async def release(self, event: dict, request, *, delay_seconds: float, display_at_ms: int = 0) -> None:
         source = self.sources.get(self.message_id(event), request)
         batch = getattr(source, '_normal_reply_batch', None)
         if batch is not None and not batch.delivered:
             # Serialize the first visibility change with durable input admission.
             async with batch.delivery_gate:
-                await self._release(event, request, delay_seconds=delay_seconds)
+                await self._release(event, request, delay_seconds=delay_seconds, display_at_ms=display_at_ms)
                 batch.delivered = True
             return
-        await self._release(event, request, delay_seconds=delay_seconds)
+        await self._release(event, request, delay_seconds=delay_seconds, display_at_ms=display_at_ms)
 
-    async def _release(self, event: dict, request, *, delay_seconds: float) -> None:
+    async def _release(self, event: dict, request, *, delay_seconds: float, display_at_ms: int) -> None:
         """Wait from the last actual send; preparation time counts toward delay."""
         mid = self.message_id(event)
         source = self.sources.get(mid, request)
@@ -118,8 +124,11 @@ class NormalDeliverySession:
         while (remaining := deadline - time.monotonic()) > 0:
             await asyncio.sleep(min(remaining, 0.1))
             self.check_current(source)
-        await self.check_persisted(mid, release=True)
+        timestamp = await self.check_persisted(mid, display_at_ms=display_at_ms)
         self.check_current(source)
+        if timestamp is not None:
+            event['timestamp'] = timestamp
+            self.last_message_timestamp = timestamp
         self.pending.pop(mid, None)
         await self.notify(event, source)
         now_ms = int(time.time() * 1000)
@@ -224,16 +233,19 @@ class NormalDeliverySession:
             delay = max(0.0, float(event.get('display_delay_seconds') or 0))
             if not planned:
                 delay = 0.0
-            scheduled_ms += int(delay * 1000)
+            else:
+                scheduled_ms += max(1, int(delay * 1000))
             event.update(display_at_server_ms=scheduled_ms, server_now_ms=now_ms,
                          display_delay_seconds=delay, display_delay_ms=int(delay * 1000))
+            if self.message_id(event) in self.pending:
+                event['timestamp'] = scheduled_ms
             event.pop('delivery_paced', None)
             planned.append((dict(event), delay))
 
         async def dispatch():
             try:
                 for event, delay in planned:
-                    await self.release(event, request, delay_seconds=delay)
+                    await self.release(event, request, delay_seconds=delay, display_at_ms=event['display_at_server_ms'])
             except DeliveryCancelled:
                 pass
             except Exception:

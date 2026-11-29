@@ -848,7 +848,7 @@ internal fun ChatViewModel.finalizeAssistantMessage(content: String) {
  * 消息整体出现，无逐字打印效果。
  */
 internal fun ChatViewModel.insertFinalNormalModeMessages(content: String, serverIds: List<String> = emptyList()) {
-    markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+    markNormalUsersAcceptedByServer()
     val generatedAt = System.currentTimeMillis()
     val generationDurationMs = currentGenerationDurationMs()
     val paragraphs = content.split(Regex("\\n{2,}"))

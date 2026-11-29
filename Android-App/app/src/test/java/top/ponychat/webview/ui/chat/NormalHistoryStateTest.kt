@@ -3,6 +3,8 @@ package top.ponychat.webview.ui.chat
 import com.google.gson.Gson
 import org.junit.Assert.*
 import org.junit.Test
+import top.ponychat.webview.data.model.ChatMessage
+import top.ponychat.webview.data.model.Message
 import top.ponychat.webview.data.model.ResetCharacterChatResponse
 
 class NormalHistoryStateTest {
@@ -41,5 +43,25 @@ class NormalHistoryStateTest {
         assertEquals("pending-user", normalHistoryConversationId(null, "pending-user"))
         assertEquals("server", normalHistoryConversationId("server", "pending-user"))
         assertNull(normalHistoryConversationId(" ", ""))
+    }
+
+    @Test
+    fun instructionAndTextRetainTheirPositionsWhenAnOlderSequenceArrivesLater() {
+        val first = Message(id = "first", role = "assistant", content = "好呀", timestamp = 100, sequenceNumber = 5)
+        val instruction = Message(id = "instruction", role = "user", content = "请描述心理活动",
+            timestamp = 200, sequenceNumber = 7, systemInstruction = "thought")
+        val text = Message(id = "text", role = "user", content = "在这里等一会", timestamp = 201, sequenceNumber = 8)
+        val later = Message(id = "later", role = "assistant", content = "树下很安静", timestamp = 300, sequenceNumber = 6)
+        assertEquals(listOf(first, instruction, text, later), orderedUiMessages(listOf(first, later, instruction, text)))
+    }
+
+    @Test
+    fun pendingInputsAreSentInTapOrderAcrossAnInterleavedAssistantBubble() {
+        val instruction = ChatMessage("user", "请描述心理活动", messageId = "instruction", timestamp = 100,
+            systemInstruction = "thought")
+        val later = ChatMessage("assistant", "树下很安静", messageId = "later", timestamp = 300)
+        val text = ChatMessage("user", "在这里等一会", messageId = "text", timestamp = 301)
+        assertEquals(listOf(instruction, text), pendingNormalUserInputs(listOf(text, instruction, later),
+            setOf("text", "instruction")))
     }
 }

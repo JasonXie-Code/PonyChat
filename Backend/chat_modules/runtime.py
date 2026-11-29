@@ -499,7 +499,7 @@ async def run_conversation_persistence(
                 if should_add_user:
                     new_seq = len(char_convs)
                     new_user_msg = {
-                        "role": "user", "content": user_content, "timestamp": now_ts - 100,
+                        "role": "user", "content": user_content, "timestamp": user_timestamp or now_ts - 100,
                         "image_url": last_user_msg.image_url, "message_id": user_msg_id or generate_message_id(),
                         "sequence_number": new_seq, "previous_message_id": char_convs[-1].get("message_id") if char_convs else None
                     }
@@ -697,6 +697,9 @@ async def run_conversation_persistence(
             if ok:
                 conv_id = str(conv_data.get("id") or conv_id)
                 request.conversation_id = conv_id
+                saved_sequences = {m.get("message_id"): m.get("sequence_number") for m in char_convs}
+                for meta in ai_msg_meta + asset_msg_meta:
+                    meta["sequence_number"] = saved_sequences[meta["message_id"]]
                 logger.info(f"💾 [DB-AutoSave] 对话已持久化: {request.username}/{request.character_id}/{conv_id[:12]}...")
                 setattr(request, "_assistant_message_meta", ai_msg_meta)
                 setattr(request, "_assistant_asset_message_meta", asset_msg_meta)

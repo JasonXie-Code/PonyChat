@@ -244,7 +244,7 @@ internal fun minSequenceOf(messages: List<ChatMessage>, fallback: Int? = null): 
 
 internal fun latestCacheWindowForMode(messages: List<ChatMessage>, mode: String): List<ChatMessage> {
     if (mode.startsWith("galgame") || messages.size <= NORMAL_HISTORY_INITIAL_LIMIT) return messages
-    return messages.takeLast(NORMAL_HISTORY_INITIAL_LIMIT)
+    return messages.sortedBy { it.sequenceNumber ?: Int.MAX_VALUE }.takeLast(NORMAL_HISTORY_INITIAL_LIMIT)
 }
 
 internal fun isContextSummaryPlaceholder(msg: ChatMessage): Boolean {

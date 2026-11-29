@@ -211,7 +211,6 @@ fun ChatViewModel.sendMessage(
                             )
                             markNormalUsersAcceptedByServer(
                                 messageIds = listOfNotNull(delta.clientMessageId),
-                                acceptAllPendingOnServerSignal = true,
                             )
                         }
                         if (!delta.implicit) {
@@ -273,7 +272,7 @@ fun ChatViewModel.sendMessage(
                         // normal SSE 路径：逐段插入，每次仅 +1 条消息，触发自动滚动
                         stopNormalRecoveryAfterAssistantArrived()
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         val paraId = delta.id ?: UUID.randomUUID().toString()
                         val isFirstPara = receivedNormalParagraphCount == 0
@@ -284,7 +283,7 @@ fun ChatViewModel.sendMessage(
                     is ChatDelta.AssistantAsset -> {
                         stopNormalRecoveryAfterAssistantArrived()
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         val assetId = delta.messageId ?: UUID.randomUUID().toString()
                         val newMsg = Message(
@@ -321,7 +320,7 @@ fun ChatViewModel.sendMessage(
                     }
                     is ChatDelta.Token -> {
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         accumulatedContent += delta.text
                         if (!isNormalMode) {
@@ -495,7 +494,7 @@ fun ChatViewModel.resendLastUserMessage() {
         if (normalGenerationStarted || _state.value.isStreaming) {
             cancelNormalGenerationForReschedule()
         }
-        startNormalReplyGeneration()
+        startNormalReplyGeneration(requestMessagesOverride = listOf(normalUserRuntimeFromUi(lastMsg)))
         return
     }
 
@@ -606,7 +605,6 @@ fun ChatViewModel.resendLastUserMessage() {
                             )
                             markNormalUsersAcceptedByServer(
                                 messageIds = listOfNotNull(delta.clientMessageId),
-                                acceptAllPendingOnServerSignal = true,
                             )
                         }
                         if (!delta.implicit) {
@@ -674,7 +672,7 @@ fun ChatViewModel.resendLastUserMessage() {
                     is ChatDelta.AssistantParagraph -> {
                         stopNormalRecoveryAfterAssistantArrived()
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         val paraId = delta.id ?: UUID.randomUUID().toString()
                         val isFirstPara = receivedNormalParagraphCount == 0
@@ -685,7 +683,7 @@ fun ChatViewModel.resendLastUserMessage() {
                     is ChatDelta.AssistantAsset -> {
                         stopNormalRecoveryAfterAssistantArrived()
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         val assetId = delta.messageId ?: UUID.randomUUID().toString()
                         val newMsg = Message(
@@ -722,7 +720,7 @@ fun ChatViewModel.resendLastUserMessage() {
                     }
                     is ChatDelta.Token -> {
                         if (currentMode == "normal") {
-                            markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                            markNormalUsersAcceptedByServer()
                         }
                         accumulatedContent += delta.text
                         if (!isNormalMode) {

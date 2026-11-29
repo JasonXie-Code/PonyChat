@@ -125,11 +125,16 @@ internal fun ChatViewModel.ensureConversationId(): String {
     return cid
 }
 
+private fun ChatViewModel.nextNormalUserSendTimestamp(): Long {
+    lastNormalUserSentAtMs = maxOf(System.currentTimeMillis(), lastNormalUserSentAtMs + 1)
+    return lastNormalUserSentAtMs
+}
+
 internal fun ChatViewModel.appendUserTextMessage(text: String, systemInstruction: String? = null): Message? {
     val quotedMessage = _state.value.quotedMessage.takeIf { systemInstruction == null }
     val conversationId = ensureConversationId()
     val messageId = UUID.randomUUID().toString()
-    val now = System.currentTimeMillis()
+    val now = nextNormalUserSendTimestamp()
     val userMsg = Message(
         id = messageId,
         role = "user",
@@ -172,7 +177,7 @@ fun ChatViewModel.appendUploadingUserMessage(content: String): String? {
     val quotedMessage = _state.value.quotedMessage
     val conversationId = ensureConversationId()
     val messageId = UUID.randomUUID().toString()
-    val now = System.currentTimeMillis()
+    val now = nextNormalUserSendTimestamp()
     val userMsg = Message(
         id = messageId,
         role = "user",
@@ -227,7 +232,7 @@ fun ChatViewModel.completeUploadingUserMessage(
     }
     rememberDeferredNormalReplyCharacters(replyCharacterIds)
     normalUploadingUserMessageIds.remove(messageId)
-    if (normalUploadingUserMessageIds.isEmpty() && hasNormalUserMessagesAfterLastAssistant()) {
+    if (normalUploadingUserMessageIds.isEmpty() && pendingNormalUsersForServer().isNotEmpty()) {
         scheduleNormalReplyAfterUserInterrupt()
     }
 }
@@ -240,7 +245,7 @@ fun ChatViewModel.failUploadingUserMessage(messageId: String, reason: String) {
     normalGenerationUserIds.remove(messageId)
     normalUploadingUserMessageIds.remove(messageId)
     DebugLog.w(TAG, "Pending image message failed: $label")
-    if (normalUploadingUserMessageIds.isEmpty() && hasNormalUserMessagesAfterLastAssistant()) {
+    if (normalUploadingUserMessageIds.isEmpty() && pendingNormalLocalUserKeys().isNotEmpty()) {
         // 失败图片仍保留在消息中，等待用户点击左下角警示后重传，不能自动发出残缺内容。
         normalGenerationStarted = false
     }
@@ -251,7 +256,7 @@ internal fun ChatViewModel.appendUserStickerMessage(sticker: StickerAsset): Mess
     val conversationId = ensureConversationId()
     val mid = UUID.randomUUID().toString()
     val attachment = sticker.toAttachment()
-    val now = System.currentTimeMillis()
+    val now = nextNormalUserSendTimestamp()
     val uiMsg = Message(
         id = mid,
         role = "user",
@@ -284,29 +289,20 @@ internal fun ChatViewModel.appendUserStickerMessage(sticker: StickerAsset): Mess
     return uiMsg
 }
 
-internal fun ChatViewModel.latestNormalUserMessagesForServer(): List<ChatMessage> {
-    val app = androidApplication
-    val lastAssistantIndex = sentMessages.indexOfLast {
-        it.role == "assistant" && it.isHidden != true
-    }
-    val pendingUsers = sentMessages
-        .drop(lastAssistantIndex + 1)
-        .filter { it.role == "user" && it.isHidden != true }
-    return (pendingUsers.ifEmpty {
-        sentMessages.lastOrNull {
-            it.role == "user" && it.isHidden != true
-        }?.let { listOf(it) } ?: emptyList()
-    }).mapForServerImages(app)
-}
+private fun ChatViewModel.pendingNormalUsersForServer(): List<ChatMessage> =
+    pendingNormalUserInputs(sentMessages, pendingNormalLocalUserKeys())
+        .filter { message ->
+            chatImageUrlsInContent(message.content).none { url ->
+                url.startsWith("file://") && remoteForLocalChatImage(androidApplication, url).isNullOrBlank()
+            }
+        }
+        .mapForServerImages(androidApplication)
 
-private fun ChatViewModel.hasNormalUserMessagesAfterLastAssistant(): Boolean {
-    val lastAssistantIndex = sentMessages.indexOfLast {
-        it.role == "assistant" && it.isHidden != true
-    }
-    return sentMessages
-        .drop(lastAssistantIndex + 1)
-        .any { it.role == "user" && it.isHidden != true }
-}
+internal fun pendingNormalUserInputs(messages: List<ChatMessage>, pendingKeys: Set<String>): List<ChatMessage> =
+    messages.filter {
+        val key = chatMessageKey(it)
+        it.role == "user" && it.isHidden != true && key in pendingKeys && !key.startsWith(DEBUG_PENDING_USER_ACCEPT_PREFIX)
+    }.sortedBy { it.timestamp }
 
 internal fun ChatViewModel.latestUserMessageForServer(includeHidden: Boolean = false): List<ChatMessage> {
     val app = androidApplication
@@ -356,34 +352,17 @@ internal fun ChatViewModel.rememberUnconfirmedNormalUser(messageId: String?) {
 
 internal fun ChatViewModel.markNormalUsersAcceptedByServer(
     messageIds: Collection<String> = normalGenerationUserIds.toList(),
-    acceptAllPendingOnServerSignal: Boolean = false,
 ) {
     val currentState = _state.value
-    val explicitAcceptedKeys = messageIds
+    val acceptedKeys = messageIds
         .asSequence()
         .map { it.trim() }
         .filter { it.isNotBlank() }
         .toSet()
-    val pendingUiKeys = if (acceptAllPendingOnServerSignal) {
-        currentState.messages
-            .asSequence()
-            .filter { it.isUser() && it.isPendingServerAccept }
-            .map { uiMessageKey(it) }
-            .filter { it.isNotBlank() && !it.startsWith(DEBUG_PENDING_USER_ACCEPT_PREFIX) }
-            .toSet()
-    } else {
-        emptySet()
-    }
-    val acceptedKeys = explicitAcceptedKeys + pendingUiKeys
-    if (acceptedKeys.isEmpty() && !acceptAllPendingOnServerSignal) return
+    if (acceptedKeys.isEmpty()) return
 
     acceptedKeys.forEach { unconfirmedNormalUserKeys.remove(it) }
-    if (acceptAllPendingOnServerSignal) {
-        unconfirmedNormalUserKeys.removeAll { key -> !key.startsWith(DEBUG_PENDING_USER_ACCEPT_PREFIX) }
-        normalGenerationUserIds.clear()
-    } else {
-        normalGenerationUserIds.removeAll(acceptedKeys)
-    }
+    normalGenerationUserIds.removeAll(acceptedKeys)
 
     var changed = false
     val nextMessages = currentState.messages.map { msg ->
@@ -391,13 +370,7 @@ internal fun ChatViewModel.markNormalUsersAcceptedByServer(
         if (
             msg.isUser() &&
             msg.isPendingServerAccept &&
-            !(acceptAllPendingOnServerSignal && key.startsWith(DEBUG_PENDING_USER_ACCEPT_PREFIX)) &&
-            (
-                acceptAllPendingOnServerSignal ||
-                    key in acceptedKeys ||
-                    msg.id in acceptedKeys ||
-                    msg.messageId in acceptedKeys
-                )
+            (key in acceptedKeys || msg.id in acceptedKeys || msg.messageId in acceptedKeys)
         ) {
             changed = true
             msg.copy(
@@ -511,7 +484,7 @@ private fun ChatViewModel.forgetConfirmedNormalUserKeys(serverKeys: Set<String>)
     serverKeys.forEach { unconfirmedNormalUserKeys.remove(it) }
 }
 
-private fun ChatViewModel.normalUserRuntimeFromUi(message: Message): ChatMessage {
+internal fun ChatViewModel.normalUserRuntimeFromUi(message: Message): ChatMessage {
     return ChatMessage(
         role = "user",
         content = message.content,
@@ -617,11 +590,13 @@ internal fun ChatViewModel.scheduleNormalReply(replyCharacterIds: List<String> =
         rememberDeferredNormalReplyCharacters(replyCharacterIds)
         return
     }
+    val requestMessages = pendingNormalUsersForServer()
+    if (requestMessages.isEmpty()) return
     val effectiveReplyCharacterIds = consumeNormalReplyCharacters(replyCharacterIds)
     if (normalGenerationStarted || _state.value.isStreaming) {
         cancelNormalGenerationForReschedule()
     }
-    startNormalReplyGeneration(replyCharacterIds = effectiveReplyCharacterIds)
+    startNormalReplyGeneration(replyCharacterIds = effectiveReplyCharacterIds, requestMessagesOverride = requestMessages)
 }
 
 internal fun ChatViewModel.scheduleNormalReplyAfterUserInterrupt(replyCharacterIds: List<String> = emptyList()) {
@@ -775,7 +750,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
 
     val conversationId = ensureConversationId()
     val requestMessages = requestMessagesOverride?.mapForServerImages(androidApplication)
-        ?: latestNormalUserMessagesForServer()
+        ?: pendingNormalUsersForServer()
     if (requestMessages.isEmpty()) return
     normalTransportRetryJob?.cancel()
     normalTransportRetryJob = null
@@ -860,7 +835,6 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                         )
                         markNormalUsersAcceptedByServer(
                             messageIds = normalGenerationUserIds + listOfNotNull(delta.clientMessageId),
-                            acceptAllPendingOnServerSignal = true,
                         )
                         if (!delta.implicit) persistAcceptedUserRound(characterId, "normal")
                     }
@@ -873,7 +847,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                     }
                     is ChatDelta.AssistantParagraph -> {
                         stopNormalRecoveryAfterAssistantArrived()
-                        markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                        markNormalUsersAcceptedByServer()
                         normalAssistantVisible = true
                         val paraId = delta.id ?: UUID.randomUUID().toString()
                         val isFirstPara = receivedNormalParagraphCount == 0
@@ -883,7 +857,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                     }
                     is ChatDelta.AssistantAsset -> {
                         stopNormalRecoveryAfterAssistantArrived()
-                        markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                        markNormalUsersAcceptedByServer()
                         normalAssistantVisible = true
                         val assetId = delta.messageId ?: UUID.randomUUID().toString()
                         val newMsg = Message(
@@ -919,7 +893,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                         lastNormalParagraphId = assetId
                     }
                     is ChatDelta.Token -> {
-                        markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                        markNormalUsersAcceptedByServer()
                         accumulatedContent += delta.text
                     }
                     is ChatDelta.Cancelled -> {
@@ -1133,7 +1107,7 @@ internal fun ChatViewModel.startReplyRecoveryPolling(
             }
             if (recovered) {
                 if (mode == "normal") {
-                    markNormalUsersAcceptedByServer(acceptAllPendingOnServerSignal = true)
+                    markNormalUsersAcceptedByServer()
                     markNormalReplySucceeded("reply_recovery:$reason")
                 }
                 _state.value = _state.value.copy(

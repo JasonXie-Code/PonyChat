@@ -42,11 +42,15 @@ class ReplyBatch(LiveTurn):
         return revision == self.revision and not self.retrieval_cancelled
 
     @property
-    def follows_retrieval(self):
+    def follows_same_conversation(self):
         previous = self.predecessor
-        return (previous is not None and previous.retrieval_request is not None
+        return (previous is not None
                 and (not self.template.conversation_id
                      or self.template.conversation_id == previous.request.conversation_id))
+
+    @property
+    def follows_retrieval(self):
+        return self.follows_same_conversation and self.predecessor.retrieval_request is not None
 
     async def begin_retrieval(self, request, tool, acknowledgement):
         async with self.delivery_gate:
