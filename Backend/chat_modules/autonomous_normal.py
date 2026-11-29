@@ -65,6 +65,36 @@ class NormalAgentDeadlineError(NormalAgentError):
     retryable = False
 
 
+_RELATIONSHIP_CORE_KEYS = (
+    "relationship_stage",
+    "character_intimacy_style",
+    "requested_escalation",
+    "user_pressure_level",
+)
+_ESTABLISHED_ROMANTIC_STAGES = frozenset({"flirting", "committed_partner", "intimate_partner"})
+
+
+def _prompt_relationship_state(state) -> dict:
+    """Build the cognitive-layer 4-field relationship state (override flags live on relationship_execution_contract)."""
+    data = state if isinstance(state, dict) else {}
+    return {key: data.get(key) for key in _RELATIONSHIP_CORE_KEYS}
+
+
+def _extract_emotional_carryover_state(packet_state) -> dict | None:
+    """Extract short-term emotional carryover fields from semantic_packet.state."""
+    if not isinstance(packet_state, dict):
+        return None
+    emotion = str(packet_state.get("emotion") or "").strip()[:300]
+    inner_stance = str(packet_state.get("inner_stance") or "").strip()[:180]
+    if not emotion and not inner_stance:
+        return None
+    return {
+        "emotion": emotion,
+        "inner_stance": inner_stance,
+        "unresolved": True,
+    }
+
+
 def _relationship_execution_contract(decision) -> dict:
     """Turn the Agent's four relation fields into deterministic stage boundaries."""
     data = decision if isinstance(decision, dict) else {}
@@ -96,7 +126,7 @@ def _relationship_execution_contract(decision) -> dict:
     else:
         stage = "uncertain"
         fixed_rule = AUTONOMOUS_NORMAL_TEXT['fixed_rule_8']
-    return {
+    contract = {
         "relationship_stage": stage,
         "character_intimacy_style": style,
         "requested_escalation": escalation,
@@ -106,6 +136,10 @@ def _relationship_execution_contract(decision) -> dict:
             AUTONOMOUS_NORMAL_TEXT['relationship_execution_contract_1']
         ),
     }
+    if stage in _ESTABLISHED_ROMANTIC_STAGES:
+        contract["authoritative_current_relationship"] = True
+        contract["overrides_profile_single_status"] = True
+    return contract
 
 
 
@@ -209,6 +243,7 @@ _DEGRADED_KEEP_KEYS = (
     "interaction_context", "reply_constraints", "required_bubble_count",
     # Necessary facts and the operations already executed.
     "verified_observations", "previous_attempt", "character_reference_evidence",
+    "character_cognitive_meta", "recent_emotional_carryover",
     "current_scene", "relationship_state", "relationship_execution_contract",
     "relationship_context", "calendar_memory", "memory_fragments",
     "continuity_memory_matches", "continuity_history_matches",
@@ -263,6 +298,7 @@ def _degraded_prompt_data(prompt_data: dict, rounds: int = 6) -> dict:
 
 async def _run_autonomous_turn(*, messages, character_profile, environment, model_config,
                               scene_state=None,
+                              recent_emotional_carryover=None, character_cognitive_meta=None,
                               memory_store=None, history_reader=None, legacy_memory_reader=None,
                               current_image_blocks=None, sticker_tools=None, speaker_character_id=None, web_search_tools=None,
                               calendar_memory=None, memory_fragments=None, relationship_context=None, relationship_updater=None,
@@ -295,13 +331,12 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
     trace = []
     observations = []
     current_relationship_state = _relationship_execution_contract(relationship_context)
-    current_relationship_state = {key: current_relationship_state[key] for key in (
-        "relationship_stage", "character_intimacy_style", "requested_escalation", "user_pressure_level"
-    )}
+    current_relationship_state = {key: current_relationship_state[key] for key in _RELATIONSHIP_CORE_KEYS}
     relationship_state_update = None
     relationship_proposal = None
     relationship_revision_sources = set()
     relationship_update_lock = asyncio.Lock()
+    captured_emotional_state = None
     expressions = ReplyExpressions()
     user_expression = expressions.observe_user(window, batch)
 
@@ -545,8 +580,10 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
             r'不要替代|不接受近似|找不到.{0,8}(?:别发|不要发)|no alternatives|do not send if',
             batch_text, re.I))
         web_image_tools.register(capability)
-    is_description = bool(getattr(getattr(business_tools, 'shortcut', None), 'description', False))
-    expected_count = 3 if is_description else requested_reply_count(batch_text)
+    request = getattr(business_tools, 'request', None)
+    is_spirit_reply = bool(getattr(request, '_normal_dead_spirit_reply', False))
+    is_description = not is_spirit_reply and bool(getattr(getattr(business_tools, 'shortcut', None), 'description', False))
+    expected_count = 1 if is_spirit_reply else (3 if is_description else requested_reply_count(batch_text))
     prompt_data = {"character_profile": character_profile, "recent_raw_messages": window,
         "latest_user_message": latest, "current_user_batch": batch, "environment": environment,
         "server_time": datetime.now(timezone.utc).isoformat(), "memory_enabled": memory_store is not None,
@@ -557,13 +594,17 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         "web_search_available": web_search_tools is not None, "calendar_memory": calendar_memory,
         "memory_fragments": memory_fragments, "defer_reply_state": defer_state,
         "relationship_context": relationship_context,
-        "relationship_state": current_relationship_state,
+        "relationship_state": _prompt_relationship_state(current_relationship_state),
         "relationship_execution_contract": _relationship_execution_contract(current_relationship_state),
         "source_message_times": source_times,
         "expression_context": {**build_expression_context(recent[:latest_index], speaker_character_id=speaker_character_id),
                                **user_expression},
         "reply_repetition_context": build_reply_repetition_context(recent[:latest_index], speaker_character_id=speaker_character_id),
         "reply_constraints": _reply_constraints(batch_text, expected_count, description=is_description, instruction=instruction)}
+    if isinstance(recent_emotional_carryover, dict) and recent_emotional_carryover:
+        prompt_data["recent_emotional_carryover"] = recent_emotional_carryover
+    if isinstance(character_cognitive_meta, dict) and character_cognitive_meta:
+        prompt_data["character_cognitive_meta"] = character_cognitive_meta
     if voice_available is not None:
         prompt_data['voice_available'] = voice_available
     if agent_language_style in AGENT_LANGUAGE_STYLE_GUIDANCE:
@@ -579,14 +620,14 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
             prompt_data['followup_contract'] = followup_contract
         prompt_data['followup_availability'] = {'enabled': not bool(eligibility(business_tools)),
                                                'reason': eligibility(business_tools)}
-        if business_tools.shortcut.description:
-            prompt_data['description_shortcut_contract'] = business_tools.shortcut.guidance
-        elif business_tools.shortcut.story:
-            prompt_data['story_shortcut_contract'] = business_tools.shortcut.guidance
-    request = getattr(business_tools, 'request', None)
+        if not is_spirit_reply:
+            if business_tools.shortcut.description:
+                prompt_data['description_shortcut_contract'] = business_tools.shortcut.guidance
+            elif business_tools.shortcut.story:
+                prompt_data['story_shortcut_contract'] = business_tools.shortcut.guidance
     uses_renderer = (model_config.get(RENDERER_CONFIG_KEY) == REPLY_RENDERER_MODEL
                      and not internal_task and not getattr(business_tools, 'death_expected', False)
-                     and not getattr(request, '_normal_dead_spirit_reply', False)
+                     and not is_spirit_reply
                      and not getattr(request, '_normal_internal_proactive_trigger', False))
     if uses_renderer:
         prompt_data['reply_composition'] = 'semantic_packet'
@@ -631,7 +672,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         prepare_input = input_channel.prepare_input
         async def supplemental_input(rows):
             nonlocal batch, batch_text, latest, expected_count, require_search, repairing_output
-            nonlocal fallback_delivery, is_description, instruction, source_copy, exploration_deadline
+            nonlocal fallback_delivery, is_description, instruction, source_copy, exploration_deadline, uses_renderer
             update, blocks = await prepare_input(rows)
             fallback_delivery = None
             previous_batch_ids = {m.get('message_id') for m in batch}
@@ -649,17 +690,21 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                     '已收到补发消息，先前 Emoji 候选已清空，如需继续发送请按最新原文重新审批。'
                 )
             if new_message_ids and relationship_state_update is not None:
-                update['relationship_state'] = relationship_state_update
+                update['relationship_state'] = _prompt_relationship_state(relationship_state_update)
                 update['relationship_execution_contract'] = _relationship_execution_contract(relationship_state_update)
                 update['relationship_revision_instruction'] = AUTONOMOUS_NORMAL_TEXT['relationship_revision_instruction']
             instruction = current_system_instruction(batch)
             batch_text = instruction['content'] if instruction else '\n'.join(m.get('content', '') for m in batch)
-            is_description = bool(instruction and instruction['kind'] in DESCRIPTION_TARGETS)
-            expected_count = 3 if is_description else requested_reply_count(batch_text)
+            is_description = not is_spirit_reply and bool(instruction and instruction['kind'] in DESCRIPTION_TARGETS)
+            expected_count = 1 if is_spirit_reply else (3 if is_description else requested_reply_count(batch_text))
             source_times.update(update['source_message_times'])
             required_memory_ids.update(m['message_id'] for m in rows if memory_store is not None
                 and memory_store.has_allowed_source(m['message_id']) and _explicit_memory_request(m.get('content', '')))
             require_search = web_search_tools is not None and explicit_search(batch_text)
+            if uses_renderer and getattr(business_tools, 'death_expected', False):
+                uses_renderer = False
+                prompt_data.pop('reply_composition', None)
+                update['reply_composition'] = 'direct'
             source_copy = copy_for_batch()
             if source_copy and source_copy.requested:
                 exploration_deadline = started + 95
@@ -699,7 +744,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         require_search = False
         delivery_reasons.append(reason)
         if relationship_state_update is not None:
-            prompt_data['relationship_state'] = relationship_state_update
+            prompt_data['relationship_state'] = _prompt_relationship_state(relationship_state_update)
             prompt_data['relationship_execution_contract'] = _relationship_execution_contract(relationship_state_update)
         prompt_data["verified_observations"] = list(observations)
         prompt_data["previous_attempt"] = {
@@ -730,6 +775,10 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                     if not tools_exhausted and getattr(business_tools, 'reminder_expected', False) and not any(
                             p['kind'] == 'agreed' for p in business_tools.schedules):
                         pending_tools.append('stage_schedule')
+                    if (not tools_exhausted and getattr(business_tools, 'death_expected', False)
+                            and getattr(business_tools, 'lifecycle', None) is None
+                            and not getattr(request, '_normal_internal_proactive_trigger', False)):
+                        pending_tools.append('stage_character_death')
                     if not tools_exhausted and source_copy and (
                             (source_copy.requested and not source_copy.attempted) or source_copy.selection_required):
                         pending_tools.append(COPY_TOOL)
@@ -837,7 +886,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 speaker=speaker_character_id,
                                 main=getattr(request, 'character_id', speaker_character_id),
                             )
-                        shortcut = getattr(business_tools, 'shortcut', None)
+                        shortcut = None if is_spirit_reply else getattr(business_tools, 'shortcut', None)
                         shortcut_validator = None
                         if shortcut and (shortcut.description or shortcut.story):
                             parsed_reply = shortcut.enforce_text_delivery(parsed_reply)
@@ -855,6 +904,11 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                                   'source_characters': len(source_verbatim)}
                         if uses_renderer and source_verbatim is None:
                             semantic_plan = json.loads(parsed_reply)
+                            packet_obj = semantic_plan.get('semantic_packet') if isinstance(semantic_plan, dict) else None
+                            packet_state = packet_obj.get('state') if isinstance(packet_obj, dict) else None
+                            extracted_emotion = _extract_emotional_carryover_state(packet_state)
+                            if extracted_emotion is not None:
+                                captured_emotional_state = extracted_emotion
                             planned_bubble_count = semantic_plan.get('bubble_count') if isinstance(semantic_plan, dict) else None
                             staged_attachments = (semantic_delivery_attachments(
                                 **attachment_tools, bubble_count=planned_bubble_count)
@@ -878,7 +932,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 from .normal_speaker import group_chat_writer_context
                                 group_chat = group_chat_writer_context(request)
                             render_context = {
-                                **prompt_data,
+                                **{key: value for key, value in prompt_data.items()
+                                   if key not in {'recent_emotional_carryover', 'character_cognitive_meta'}},
                                 **(result.get('reply_renderer_context') or {}),
                                 'group_chat': group_chat,
                                 'relationship_writing_boundary': writing_boundary,
@@ -886,7 +941,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                     'characters': source_copy.too_long, 'coverage': source_copy.summary_coverage,
                                 } if source_copy and source_copy.too_long else None),
                                 'approved_emoji_options': expressions.emoji_options,
-                                'description_kind': shortcut.description_kind if shortcut and shortcut.description else None,
+                                'description_kind': getattr(shortcut, 'description_kind', None) if shortcut and shortcut.description else None,
                                 'delivery_attachments': staged_attachments,
                             }
                             parsed_reply, renderer_trace = await render_semantic_reply(
@@ -906,7 +961,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             if violation:
                                 raise ValueError('未满足 reply_text_constraints 中的输出约束：' + violation)
                         if renderer_trace.get('status') != 'rendered':
-                            if shortcut and shortcut.description_kind == 'thought':
+                            if shortcut and getattr(shortcut, 'description_kind', None) == 'thought':
                                 perspective = fallback_constraints or {}
                                 if thought_perspective_issue(
                                         envelope, self_reference=perspective.get('description_self_reference', '我'),
@@ -951,7 +1006,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                         fallback_bubble_count = semantic_plan['bubble_count']
                         fallback_delivery = {key: semantic_plan[key] for key in ('voice_reply', 'reply_language')}
                         fallback_constraints = {key: packet[key] for key in ('verbatim', 'forbidden')}
-                        if shortcut and shortcut.description_kind == 'thought':
+                        if shortcut and getattr(shortcut, 'description_kind', None) == 'thought':
                             slots = [part for bubble in semantic_plan['bubbles'] for part in bubble['parts']]
                             fallback_thought_names = thought_antecedent_names(packet, slots, render_context)
                         fallback_constraints['description_user_reference'] = description_user_reference(
@@ -984,7 +1039,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             'required_sentence_count 为 1 时只说一句完整台词。正文默认角色用我，用户用你。括号及纯描写中若有 description_self_reference 或 description_user_reference，按指定人称写。真正第三者用自己的姓名或人称，引用保留原文。'
                             'forbidden.literal 是避词提示，结合语境使用；forbidden.semantic 说明要避免的意思。'
                             'optional 两档仍可省略。直接写角色能做的动作，用户没问身体结构或动作原理时省略相关解释。')
-                        if shortcut and shortcut.description_kind == 'thought' and fallback_self_reference == '我':
+                        if shortcut and getattr(shortcut, 'description_kind', None) == 'thought' and fallback_self_reference == '我':
                             prompt_data['completion_feedback'] += '\n' + THOUGHT_PERSPECTIVE_FEEDBACK
                         if staged_attachments:
                             from .WriterPrompts import OUTBOUND_MEDIA_FACTS
@@ -1008,6 +1063,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 "envelope": envelope, "bubble_count": count, "required_bubble_count": expected_count, "tool_trace": trace,
                                 "input_message_ids": [m.get("message_id") for m in window + batch],
                                 "memory_store": memory_store, "relationship_state_update": relationship_state_update,
+                                "emotional_state": captured_emotional_state,
                                 "image_observation": json.loads(envelope).get('image_observation'),
                                 "reply_dedup_report": {"status": "agent_owned"}, "reply_dedup_repairs": 0,
                                 "json_closers_recovered": json_closers_recovered,
@@ -1046,7 +1102,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                 from .agent_logging import announce_retry
                 await announce_retry(exc, automatic_retries)
                 if relationship_state_update is not None:
-                    prompt_data['relationship_state'] = relationship_state_update
+                    prompt_data['relationship_state'] = _prompt_relationship_state(relationship_state_update)
                     prompt_data['relationship_execution_contract'] = _relationship_execution_contract(relationship_state_update)
                 prompt_data['verified_observations'] = list(observations)
                 prompt_data['previous_attempt'] = {
@@ -1083,6 +1139,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
 
 async def run_autonomous_turn(*, messages, character_profile, environment, model_config,
                               scene_state=None,
+                              recent_emotional_carryover=None, character_cognitive_meta=None,
                               memory_store=None, history_reader=None, legacy_memory_reader=None,
                               current_image_blocks=None, sticker_tools=None, speaker_character_id=None, web_search_tools=None,
                               calendar_memory=None, memory_fragments=None, relationship_context=None, relationship_updater=None,
@@ -1094,6 +1151,8 @@ async def run_autonomous_turn(*, messages, character_profile, environment, model
     try:
         return await _run_autonomous_turn(
             scene_state=scene_state, internal_task=internal_task, defer_state=defer_state,
+            recent_emotional_carryover=recent_emotional_carryover,
+            character_cognitive_meta=character_cognitive_meta,
             messages=messages, character_profile=character_profile, environment=environment,
             personal_preferences=personal_preferences, agent_language_style=agent_language_style,
             model_config=model_config, memory_store=memory_store, history_reader=history_reader,

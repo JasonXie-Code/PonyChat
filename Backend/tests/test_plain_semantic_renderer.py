@@ -192,6 +192,8 @@ def test_instant_speech_uses_plain_text_and_backend_creates_its_own_bubbles(monk
 ], ids=("fullwidth", "ascii-suffix", "ascii-prefix", "corner-and-annotation", "nested", "unmatched"))
 def test_raw_brackets_are_visible_and_only_tts_removes_matched_groups(monkeypatch, mode, visible, spoken):
     plan = speech_plan("speech")
+    if "smiles" in visible:
+        plan["semantic_packet"]["verbatim"] = ["smiles"]
     requests = []
 
     async def complete(request, timeout_seconds):

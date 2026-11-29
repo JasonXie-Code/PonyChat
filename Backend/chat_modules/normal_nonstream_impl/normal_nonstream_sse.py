@@ -169,7 +169,9 @@ async def handle_normal_nonstream_sse(
                     return
                 if not save_ok:
                     yield f"data: {json.dumps({'type': 'error', 'error': '回复或记忆保存失败，请重试。'}, ensure_ascii=False)}\n\n"
-                yield f"data: {json.dumps({'type': 'no_reply', 'reason': speech_reason}, ensure_ascii=False)}\n\n"
+                from Backend.chat_modules.no_reply_notice import build_no_reply_fields
+                no_reply_fields = build_no_reply_fields(reason=speech_reason, request=request) if save_ok else {}
+                yield f"data: {json.dumps({'type': 'no_reply', 'reason': speech_reason, **no_reply_fields}, ensure_ascii=False)}\n\n"
                 yield f"data: {json.dumps({'type': 'save_status', 'success': save_ok, 'message': save_msg or ''}, ensure_ascii=False)}\n\n"
                 handoff = getattr(request, "_normal_handoff_router_result", None)
                 if (save_ok and getattr(request, "_normal_enable_stage3_handoff_events", False)
@@ -181,6 +183,8 @@ async def handle_normal_nonstream_sse(
                                             generation_is_current=_is_normal_generation_current)
                 except Exception as memory_error:
                     logger.warning("[AutonomousChat] memory draft not committed: %s", memory_error)
+                if save_ok:
+                    yield f"data: {json.dumps({'type': 'done', **no_reply_fields}, ensure_ascii=False)}\n\n"
                 yield "data: [DONE]\n\n"
                 return
             from .autonomous_service import autonomous_delivery_content
@@ -669,6 +673,16 @@ async def handle_normal_nonstream_sse(
                 yield _cancelled_packet(superseded.stage)
                 yield "data: [DONE]\n\n"
                 return
+            emitted_visible_count = text_idx + asset_idx
+            empty_no_reply_fields: dict = {}
+            if save_ok and emitted_visible_count == 0:
+                from Backend.chat_modules.no_reply_notice import build_no_reply_fields
+                empty_no_reply_fields = build_no_reply_fields(
+                    reason="empty_delivery",
+                    no_reply_kind="system_skip",
+                    request=request,
+                )
+                yield f"data: {json.dumps({'type': 'no_reply', 'reason': 'empty_delivery', **empty_no_reply_fields}, ensure_ascii=False)}\n\n"
             yield f"data: {json.dumps(save_evt, ensure_ascii=False)}\n\n"
             handoff = getattr(request, "_normal_handoff_router_result", None)
             if (
@@ -683,6 +697,8 @@ async def handle_normal_nonstream_sse(
                                         generation_is_current=_is_normal_generation_current)
             except Exception as memory_error:
                 logger.warning("[AutonomousChat] memory draft not committed: %s", memory_error)
+            if empty_no_reply_fields:
+                yield f"data: {json.dumps({'type': 'done', **empty_no_reply_fields}, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
             return
         except DeliveryCancelled as exc:
@@ -733,8 +749,12 @@ async def handle_normal_nonstream_sse(
                     out.append(json.loads(d))
         finally:
             await delivery_lines.aclose()
+        from Backend.chat_modules.no_reply_notice import extract_clean_no_reply_fields
+        clean_no_reply = extract_clean_no_reply_fields(out) or {}
         if not out or out[-1].get("type") != "done":
-            out.append({"type": "done"})
+            out.append({"type": "done", **clean_no_reply})
+        elif clean_no_reply and not out[-1].get("no_reply"):
+            out[-1] = {**out[-1], **clean_no_reply}
         if planned_json_delivery:
             delivery_session.dispatch_json(out, request)
         return JSONResponse(
@@ -742,6 +762,7 @@ async def handle_normal_nonstream_sse(
                 "protocol": "ponychat_chat_v1",
                 "mode": "normal",
                 "events": out,
+                **clean_no_reply,
             }
         )
     async def detached_stream_lines():

@@ -76,6 +76,24 @@ internal fun ChatMessageListItem(
     showPrompt: (String) -> Unit,
 ) {
     val msgKey = msg.stableChatItemKey()
+    if (msg.isNoReplyNotice()) {
+        val shouldAnimateNotice = pendingAnimationIds.contains(msgKey)
+        var noticeSettled by remember(msgKey) { mutableStateOf(!shouldAnimateNotice) }
+        val noticeAlpha by animateFloatAsState(
+            targetValue = if (noticeSettled) 1f else 0f,
+            animationSpec = tween(durationMillis = 180),
+            label = "no_reply_notice_alpha",
+            finishedListener = { pendingAnimationIds.remove(msgKey) }
+        )
+        LaunchedEffect(msgKey) {
+            if (!noticeSettled) noticeSettled = true
+        }
+        ChatNoReplyNoticePill(
+            text = msg.content,
+            modifier = Modifier.graphicsLayer { alpha = noticeAlpha }
+        )
+        return
+    }
     val isLastAssistant = msgKey == lastAssistantMessageId
     val isLastOverall = msgKey == lastOverallMessageId
     val speakerCharacter = if (msg.isAssistant()) {

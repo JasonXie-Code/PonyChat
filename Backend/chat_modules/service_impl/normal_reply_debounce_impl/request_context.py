@@ -121,17 +121,30 @@ def _normal_no_reply_response(
     save_ok: bool = True,
     save_msg: str = "",
     quota_message: str | None = None,
+    no_reply_kind: str | None = None,
+    character_name: str | None = None,
+    request: Any = None,
 ):
-    events = []
+    from Backend.chat_modules.no_reply_notice import build_no_reply_fields
+
+    events: list[dict[str, Any]] = []
+    structured_fields: dict[str, Any] = {}
     if reason == "quota_exceeded":
         events.append({
             "type": "quota_exceeded",
             "message": quota_message or "今日积分已用完",
         })
+    elif save_ok:
+        structured_fields = build_no_reply_fields(
+            reason=reason,
+            no_reply_kind=no_reply_kind,
+            character_name=character_name,
+            request=request,
+        )
     events.extend([
-        {"type": "no_reply", "reason": reason},
+        {"type": "no_reply", "reason": reason, **structured_fields},
         {"type": "save_status", "success": bool(save_ok), "message": save_msg or ""},
-        {"type": "done"},
+        {"type": "done", **structured_fields},
     ])
     if use_json_protocol:
         return JSONResponse(
@@ -139,11 +152,13 @@ def _normal_no_reply_response(
                 "protocol": "ponychat_chat_v1",
                 "mode": "normal",
                 "events": events,
+                **structured_fields,
             }
         )
 
     async def _lines():
-        for event in events[:-1]:
+        sse_events = events if structured_fields else events[:-1]
+        for event in sse_events:
             yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
         yield "data: [DONE]\n\n"
 

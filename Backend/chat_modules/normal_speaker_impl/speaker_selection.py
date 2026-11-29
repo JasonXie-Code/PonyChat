@@ -864,6 +864,8 @@ async def run_normal_user_speaker_intent_router(
     debug_mode: str = "normal",
 ) -> list[str]:
     """Infer initial speakers from the user's latest utterance when no explicit @ exists."""
+    setattr(request, "_normal_speaker_router_stop", False)
+    setattr(request, "_normal_speaker_router_stop_reason", "")
     if requested_reply_character_ids(request):
         return []
     if not _has_recent_non_main_speaker_candidate(request):
@@ -943,6 +945,9 @@ async def run_normal_user_speaker_intent_router(
             charge_membership_chat_quota=True,
         )
         parsed = json.loads((res.text or "").strip())
+        if isinstance(parsed, dict) and str(parsed.get("mode") or parsed.get("intent") or "").strip().lower() == "stop":
+            setattr(request, "_normal_speaker_router_stop", True)
+            setattr(request, "_normal_speaker_router_stop_reason", str(parsed.get("reason") or "user_stop").strip())
         return _coerce_user_speaker_intent_result(parsed, candidates)
     except Exception as exc:
         logger.debug("[NormalSpeakerIntent] failed, fallback to main speaker: %s", exc)

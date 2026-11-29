@@ -213,7 +213,14 @@ class LiveTurn:
                 for line in packet.splitlines():
                     if line.startswith('data: ') and line[6:] != '[DONE]':
                         events.append(json.loads(line[6:]))
-            return JSONResponse({'protocol': 'ponychat_chat_v1', 'mode': 'normal', 'events': events})
+            from Backend.chat_modules.no_reply_notice import extract_clean_no_reply_fields
+            clean_no_reply = extract_clean_no_reply_fields(events) or {}
+            return JSONResponse({
+                'protocol': 'ponychat_chat_v1',
+                'mode': 'normal',
+                'events': events,
+                **clean_no_reply,
+            })
         return StreamingResponse(lines(), media_type='text/event-stream',
                                  headers={'X-Accel-Buffering': 'no', 'Cache-Control': 'no-cache'})
 

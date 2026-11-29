@@ -24,6 +24,7 @@ from ..official_characters import (
 
 from ..db import get_database, CharactersDAO, get_users_dao
 from ..websocket import galgame_locker
+from ..character_limits import validate_character_prompt_length
 
 router = APIRouter(prefix="/api")
 
@@ -330,6 +331,13 @@ async def publish_character(
 
         import aiosqlite
         async with aiosqlite.connect(db.db_path) as conn:
+            is_official_source = await _is_official_source_character(conn, character_id)
+            validate_character_prompt_length(
+                char,
+                owner_username=username,
+                is_official_source=is_official_source,
+            )
+
             # 检查此用户是否已经发布过该角色（同一 source_character_id）
             async with conn.execute(
                 "SELECT id FROM hall_characters "
@@ -472,7 +480,7 @@ async def edit_hall_character(
         import aiosqlite
         async with aiosqlite.connect(db.db_path) as conn:
             async with conn.execute(
-                "SELECT publisher_username, data, name FROM hall_characters WHERE id = ?",
+                "SELECT publisher_username, data, name, source_character_id FROM hall_characters WHERE id = ?",
                 (hall_id,)
             ) as cur:
                 row = await cur.fetchone()
@@ -486,6 +494,13 @@ async def edit_hall_character(
                            'addedFrom', 'publishedAt', 'timesAdded', 'isPublic',
                            'lastChatTime', 'hallId', 'contentHash'}
             hall_data = {k: v for k, v in new_content.items() if k not in META_FIELDS}
+            is_official_source = await _is_official_source_character(conn, row[3])
+            validate_character_prompt_length(
+                hall_data,
+                name=hall_data.get('name') or row[2] or '未命名角色',
+                owner_username=row[0],
+                is_official_source=is_official_source,
+            )
             try:
                 previous_data = json.loads(row[1]) if row[1] else {}
             except (TypeError, ValueError):

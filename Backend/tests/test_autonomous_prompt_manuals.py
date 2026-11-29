@@ -7,7 +7,7 @@ import pytest
 
 from test_autonomous_prompt_skills import normal, payload, session, skills
 from Backend.chat_modules.autonomous_shortcuts import ShortcutContract
-from prompt_skills_under_test.autonomous_expression_paths import serial_session_class
+from prompt_skills_under_test.chat_modules.autonomous_expression_paths import serial_session_class
 
 
 def test_manual_transfer_preserves_constraints_and_scoped_tool_access():
@@ -47,7 +47,7 @@ def test_manual_transfer_preserves_constraints_and_scoped_tool_access():
 
 def test_story_shortcut_loads_progression_manual_without_description_format():
     shortcut = ShortcutContract(
-        [{'role': 'user', 'content': '（请推进剧情发展）'}],
+        [{'role': 'user', 'content': '（请推进剧情发展）', 'system_instruction': 'story'}],
         '角色种族：独角兽', speaker='twilight', main='twilight',
     )
     assert shortcut.story and not shortcut.description
@@ -63,7 +63,7 @@ def test_story_shortcut_loads_progression_manual_without_description_format():
     assert not data.get('description_shortcut_contract')
     assert 'shortcut' in data['required_skills_before_reply']
     manual = asyncio.run(current.load({'name': 'shortcut'}))['instructions']
-    assert '起因、角色行动和可观察结果' in manual
+    assert '关键决定、行动和结果' in manual
     assert '在接下来几个回合内' in manual
     assert '同意' in manual and '边界' in manual
     for _ in range(2):
@@ -262,3 +262,75 @@ def test_failed_run_allows_one_recovery_with_four_format_attempts():
     with pytest.raises(Exception, match='voice_reply'):
         asyncio.run(turn(harness_runner=current.runner(transport)))
     assert calls == [normal.NORMAL_TOOL_CALL_LIMIT, 0, 0, 0, 0, 0, 0, 0]
+
+def test_semantic_planning_shortens_authoring_manuals_and_restores_them_for_direct_reply():
+    current = session()
+    expression = current.skill_instructions("reply_expression")
+    full_speech = current.skill_instructions("speech")
+    current.server_core_manuals = [{"skill": "reply_expression", "instructions": expression}]
+    current.server_perspective = "直接作答时的人称说明"
+
+    plan_input = payload("继续叼住丝带，含糊应一声。", reply_composition="semantic_packet")
+    prompt, _ = current.transform(plan_input, normal.SYSTEM)
+    plan_data = json.loads(prompt)
+    speech = asyncio.run(current.load({"name": "speech"}))["instructions"]
+    assert "在 state.physical 说明" in speech
+    assert "【可选声音】" not in speech
+    assert "角色意愿与熟悉度" in plan_data["server_loaded_core_manuals"][0]["instructions"]
+    assert "陌生表达的尝试" not in plan_data["server_loaded_core_manuals"][0]["instructions"]
+    assert "谁提出停止、谁无视边界" in plan_data["non_speech_perspective_contract"]
+
+    prompt, _ = current.transform(payload("继续叼住丝带，含糊应一声。"), normal.SYSTEM)
+    direct_data = json.loads(prompt)
+    assert current.skill_instructions("speech") == full_speech
+    assert direct_data["server_loaded_core_manuals"][0]["instructions"] == expression
+    assert direct_data["non_speech_perspective_contract"] == current.server_perspective
+
+
+def test_relationship_replacement_requires_current_supplemental_evidence_and_is_idempotent():
+    from test_autonomous_normal import WHEN, model_result, turn
+
+    selected = {'relationship_stage': 'committed_partner', 'character_intimacy_style': 'playful',
+                'requested_escalation': 'none', 'user_pressure_level': 'low'}
+    harm = {**selected, 'relationship_stage': 'hurtful_dynamic', 'user_pressure_level': 'high'}
+    initial = {'role': 'user', 'content': '我们确定伴侣关系吧。', 'message_id': 'latest'}
+    supplemental = {'role': 'user', 'content': '你说停了，我还是故意推倒了你。', 'message_id': 'new'}
+    writes = []
+
+    async def prepare(rows):
+        return {'current_user_batch': [initial, *rows], 'latest_user_message': rows[-1],
+                'source_message_times': {}}, []
+
+    async def updater(args):
+        writes.append(args)
+        return {'relationship_state': args, 'changed': True, 'staged': True}
+
+    async def transport(prompt, config, tools, **options):
+        callback = tools['update_relationship_state'].callback
+
+        async def update(state, message_id):
+            return await callback({**state, 'source_message_ids': [message_id], 'occurred_at': WHEN})
+
+        await update(selected, 'latest')
+        with pytest.raises(ValueError, match='补发'):
+            await update(harm, 'latest')
+        blocks = await options['input_channel'].prepare_input([supplemental])
+        update_data = json.loads(blocks[0]['text'])
+        assert update_data['task_update']
+        assert '替换暂存决定' in update_data['relationship_revision_instruction']
+        assert update_data['relationship_state'] == selected
+
+        with pytest.raises(ValueError, match='补发'):
+            await update(harm, 'latest')
+        result = await update(harm, 'new')
+        assert result['relationship_execution_contract']['fixed_rule'].startswith('停止亲密推进')
+        assert (await update(harm, 'new'))['duplicate_ignored']
+        with pytest.raises(ValueError, match='补发'):
+            await update(selected, 'new')
+        return model_result('我已经说了停。请让开，我要离开。')
+
+    result = asyncio.run(turn(messages=[initial], input_channel=SimpleNamespace(prepare_input=prepare),
+                              relationship_context={'relationship_stage': 'trusted_companion'},
+                              relationship_updater=updater, harness_runner=transport))
+    assert result['relationship_state_update'] == harm
+    assert [call['source_message_ids'] for call in writes] == [['latest'], ['new']]

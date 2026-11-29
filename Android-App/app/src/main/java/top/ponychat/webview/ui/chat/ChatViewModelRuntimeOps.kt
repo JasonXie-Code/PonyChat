@@ -271,6 +271,28 @@ fun ChatViewModel.debugAcceptPendingUserMessages() {
     _snackbarMessages.tryEmit("已标记待确认用户消息为已接受")
 }
 
+/** 本机调试：在普通对话末尾注入 UI-only 居中浅灰「无回复」提示胶囊（不写入 sentMessages/缓存/服务端）。 */
+fun ChatViewModel.debugInjectNoReplyNotice(kind: String = NO_REPLY_KIND_CHARACTER_SILENCE) {
+    if (_state.value.mode != "normal") {
+        _snackbarMessages.tryEmit("无回复提示胶囊仅用于普通对话模式")
+        return
+    }
+    val currentState = _state.value
+    val notice = buildUiOnlyNoReplyNoticeMessage(
+        noReplyKind = kind,
+        noReplyHint = null,
+        characterName = currentState.character?.displayName(),
+        existingMessages = currentState.messages,
+        isDebug = true,
+    )
+    _state.value = currentState.copy(
+        messages = orderedUiMessages(currentState.messages + notice),
+        error = null,
+        errorDebug = null,
+    )
+    _snackbarMessages.tryEmit("已注入无回复提示胶囊")
+}
+
 /** 本机调试：延时注入一条普通回复，用于验证底部自动跟随。 */
 fun ChatViewModel.debugInjectDelayedNormalSingleMessage() {
     debugInjectDelayedAssistantScrollMessages(

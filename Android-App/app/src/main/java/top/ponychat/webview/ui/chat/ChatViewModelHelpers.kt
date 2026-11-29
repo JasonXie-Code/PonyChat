@@ -68,7 +68,8 @@ internal fun List<Message>.isSameVisibleMessageListAs(other: List<Message>): Boo
             a.allowRealtimeAnimation == b.allowRealtimeAnimation &&
             a.isPendingServerAccept == b.isPendingServerAccept &&
             a.pendingServerAcceptStartedAt == b.pendingServerAcceptStartedAt &&
-            a.isRetracted == b.isRetracted
+            a.isRetracted == b.isRetracted &&
+            a.noReplyKind == b.noReplyKind
     }
 }
 

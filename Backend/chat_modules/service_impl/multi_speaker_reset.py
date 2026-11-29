@@ -192,7 +192,10 @@ async def _iter_chat_response_events(response: Any):
                     yield None
                     continue
                 try:
-                    yield json.loads(data)
+                    parsed_event = json.loads(data)
+                    if isinstance(parsed_event, dict) and parsed_event.get("type") == "done":
+                        continue
+                    yield parsed_event
                 except Exception:
                     yield {"error": data}
 
@@ -203,7 +206,9 @@ async def _iter_chat_response_events(response: Any):
             yield None
         elif data:
             try:
-                yield json.loads(data)
+                parsed_event = json.loads(data)
+                if not (isinstance(parsed_event, dict) and parsed_event.get("type") == "done"):
+                    yield parsed_event
             except Exception:
                 yield {"error": data}
 
@@ -346,13 +351,35 @@ async def _handle_normal_multi_speaker_request(
         first_visible_event_pending = True
         display_schedule_base_ms = int(time.time() * 1000)
         next_display_at_server_ms = display_schedule_base_ms
+        visible_reply_count = 0
+        saw_error_or_cancel = False
+        saw_quota_exceeded = False
+        deferred_no_reply_event: dict[str, Any] | None = None
 
         async def emit_child_events(events: list[dict[str, Any]]):
             nonlocal first_visible_event_pending, next_display_at_server_ms
+            nonlocal visible_reply_count, saw_error_or_cancel, saw_quota_exceeded, deferred_no_reply_event
             for event in events:
                 if not isinstance(event, dict):
                     continue
-                if event.get("type") not in _NORMAL_DISPLAY_DELAY_EVENT_TYPES:
+                etype = event.get("type")
+                if etype == "no_reply":
+                    if visible_reply_count == 0:
+                        if (
+                            deferred_no_reply_event is None
+                            or deferred_no_reply_event.get("no_reply_kind") == "system_skip"
+                            or event.get("no_reply_kind") not in (None, "", "system_skip")
+                        ):
+                            deferred_no_reply_event = event
+                    continue
+                if etype in {"error", "cancelled"} or event.get("error"):
+                    saw_error_or_cancel = True
+                elif etype == "quota_exceeded":
+                    saw_quota_exceeded = True
+                elif etype in {"assistant_paragraph", "assistant_asset", "reply"}:
+                    visible_reply_count += 1
+                    deferred_no_reply_event = None
+                if etype not in _NORMAL_DISPLAY_DELAY_EVENT_TYPES:
                     yield event
                     continue
                 for key in (
@@ -559,6 +586,32 @@ async def _handle_normal_multi_speaker_request(
             index += 1
             await maybe_queue_handoff(reply_id, result.get("handoff") or {}, index)
 
+        if visible_reply_count == 0 and not saw_error_or_cancel and not saw_quota_exceeded:
+            from Backend.chat_modules.no_reply_notice import build_no_reply_fields
+            if deferred_no_reply_event is not None:
+                final_no_reply = dict(deferred_no_reply_event)
+                if not (final_no_reply.get("no_reply") is True and final_no_reply.get("no_reply_kind") and final_no_reply.get("no_reply_hint")):
+                    final_no_reply.update(
+                        build_no_reply_fields(
+                            reason=str(final_no_reply.get("reason") or ""),
+                            request=request,
+                        )
+                    )
+            else:
+                fields = build_no_reply_fields(
+                    reason="group_chat_skip",
+                    no_reply_kind="system_skip",
+                    request=request,
+                )
+                final_no_reply = {"type": "no_reply", "reason": "group_chat_skip", **fields}
+            yield final_no_reply
+            yield {
+                "type": "done",
+                "no_reply": True,
+                "no_reply_kind": final_no_reply["no_reply_kind"],
+                "no_reply_hint": final_no_reply["no_reply_hint"],
+            }
+
     logger.info(
         "[NormalSpeaker] 多角色 @ 顺序回复 user=%s main=%s speakers=%s",
         getattr(request, "username", ""),
@@ -579,8 +632,12 @@ async def _handle_normal_multi_speaker_request(
             raise
         finally:
             await release_once()
+        from Backend.chat_modules.no_reply_notice import extract_clean_no_reply_fields
+        clean_no_reply = extract_clean_no_reply_fields(events) or {}
         if not events or events[-1].get("type") != "done":
-            events.append({"type": "done"})
+            events.append({"type": "done", **clean_no_reply})
+        elif clean_no_reply and not events[-1].get("no_reply"):
+            events[-1] = {**events[-1], **clean_no_reply}
         if planned_json_delivery:
             delivery_session.dispatch_json(events, request)
         return JSONResponse(
@@ -588,6 +645,7 @@ async def _handle_normal_multi_speaker_request(
                 "protocol": "ponychat_chat_v1",
                 "mode": "normal",
                 "events": events,
+                **clean_no_reply,
             }
         )
 

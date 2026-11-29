@@ -144,7 +144,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-    private fun clearPendingSendFailurePrompt(reason: String) {
+    internal fun clearPendingSendFailurePrompt(reason: String) {
         if (pendingSendFailurePromptCount > 0) {
             DebugLog.d(TAG, "Clear pending send failure prompt: $reason")
         }
@@ -887,7 +887,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             stableCid,
             _state.value.messages
         )
-        val uiMessages = mergePendingNormalLocalUsers(serverUiMessages)
+        val uiMessagesWithPending = mergePendingNormalLocalUsers(serverUiMessages)
+        val uiMessages = if (cidNow == null || cidNow == stableCid) {
+            preserveUiOnlyNoReplyNotices(uiMessagesWithPending, _state.value.messages)
+        } else {
+            uiMessagesWithPending
+        }
         val serverRuntimeMessages = runtimeMessagesForClientWithLocalImages(serverMessages, runtimeSpeakerFallback)
         val runtimeMessages = mergePendingNormalRuntimeUsers(serverRuntimeMessages)
         sentMessages.clear()

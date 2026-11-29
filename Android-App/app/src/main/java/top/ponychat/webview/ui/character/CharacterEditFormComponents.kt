@@ -63,7 +63,13 @@ internal fun CardSectionTitle(text: String) {
 }
 
 @Composable
-internal fun CardSectionTitleWithCount(text: String, charCount: Int) {
+internal fun CardSectionTitleWithCount(
+    text: String,
+    charCount: Int,
+    maxCount: Int? = null
+) {
+    val isOverLimit = maxCount != null && charCount > maxCount
+    val countText = if (maxCount != null) "$charCount / $maxCount 字" else "$charCount 字"
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -75,12 +81,13 @@ internal fun CardSectionTitleWithCount(text: String, charCount: Int) {
             text = text,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.7f)
+            color = if (isOverLimit) ErrorColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(0.7f)
         )
         Text(
-            text = "$charCount 字",
+            text = countText,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f)
+            fontWeight = if (isOverLimit) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (isOverLimit) ErrorColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f)
         )
     }
 }

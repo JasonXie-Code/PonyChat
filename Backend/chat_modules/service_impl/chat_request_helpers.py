@@ -215,6 +215,42 @@ async def handle_requested_normal_reply_speakers_if_needed(
             character_id=character_id,
             debug_mode=request.mode or "normal",
         )
+        if getattr(request, "_normal_speaker_router_stop", False):
+            import time as _time
+            from Backend.chat_modules.runtime import run_conversation_persistence
+            from Backend.chat_modules.service import _normal_no_reply_response
+
+            save_ok = True
+            save_msg = ""
+            try:
+                save_ok, save_msg, _ = await run_conversation_persistence(
+                    request,
+                    "normal_speaker_stop",
+                    "",
+                    int(_time.time() * 1000),
+                    persist_user_only=True,
+                )
+            except Exception as stop_save_err:
+                save_ok = False
+                save_msg = str(stop_save_err)
+                logger.warning("[NormalSpeaker] stop 保存用户消息失败: %s", stop_save_err)
+            stop_reason = str(getattr(request, "_normal_speaker_router_stop_reason", "") or "user_stop").strip()
+            logger.info(
+                "[NormalSpeaker] user requested stop no_reply user=%s main=%s reason=%s save_ok=%s",
+                username,
+                character_id[:12] if character_id else "",
+                stop_reason,
+                save_ok,
+            )
+            await release_lock()
+            return _normal_no_reply_response(
+                use_json_protocol,
+                reason=stop_reason,
+                save_ok=save_ok,
+                save_msg=save_msg or "",
+                no_reply_kind="user_stop",
+                request=request,
+            )
     if requested_reply_ids:
         logger.info(
             "[NormalSpeaker] requested reply ids user=%s main=%s requested=%s",

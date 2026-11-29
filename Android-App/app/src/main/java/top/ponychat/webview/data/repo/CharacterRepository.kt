@@ -264,7 +264,19 @@ class CharacterRepository(private val prefs: AppPreferences) {
                 saveIntent = if (hasExplicitDelete) "user_edit" else "auto_sync"
             )
             val resp = api().saveCharacters(req)
-            if (!resp.isSuccessful) throw Exception("保存失败 (${resp.code()})")
+            if (!resp.isSuccessful) {
+                val errBody = resp.errorBody()?.string() ?: ""
+                val detail = try {
+                    gson.fromJson(errBody, JsonObject::class.java)
+                        ?.get("detail")
+                        ?.takeIf { it.isJsonPrimitive }
+                        ?.asString
+                        ?.takeIf { it.isNotBlank() }
+                } catch (_: Exception) {
+                    null
+                }
+                throw Exception(detail ?: "保存失败 (${resp.code()})")
+            }
             val body = resp.body()
             if (body != null && body.success == false) {
                 throw Exception(body.message ?: "保存失败")

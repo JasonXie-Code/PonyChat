@@ -13,6 +13,79 @@ from .memory_content import (MEMORY_EXPRESSION_RULE, contains_expression_directi
 from .post_reply_state import connect, mark
 
 
+_RESOLVED_EMOTION_RE = re.compile(
+    r'已释怀|已经释怀|彻底释怀|已经和好|完全消气|不再介意|不介意了|彻底原谅|\bresolved\b|\bforgiven\b',
+    re.IGNORECASE,
+)
+_UNRESOLVED_EMOTION_RE = re.compile(
+    r'未化解|未释怀|没释怀|还没消气|还在生气|还在介意|有点介意|心结|疙瘩|委屈|难过|失落|受伤|'
+    r'不开心|闷闷不乐|还没缓过来|余怒|赌气|冷淡|疏远|生闷气|耿耿于怀|压抑|憋屈|'
+    r'\bunresolved\b|\blingering\b|\bresent|\bhurt\b|\bupset\b',
+    re.IGNORECASE,
+)
+
+
+def _is_unresolved_emotion_self_thread(category, content) -> bool:
+    """Keep mid/short-term unresolved emotional threads from being dropped by the 6-point cutoff."""
+    if category != 'self_thread' or not isinstance(content, str):
+        return False
+    if _RESOLVED_EMOTION_RE.search(content):
+        return False
+    return bool(_UNRESOLVED_EMOTION_RE.search(content))
+
+
+def _persist_emotional_state_on_connection(conn, job, payload) -> None:
+    """Idempotently persist turn emotional carryover without overwriting newer turns."""
+    emotional_state = payload.get('emotional_state') if isinstance(payload, dict) else None
+    if not isinstance(emotional_state, dict):
+        return
+    emotion = str(emotional_state.get('emotion') or '').strip()[:300]
+    inner_stance = str(emotional_state.get('inner_stance') or '').strip()[:180]
+    if not emotion and not inner_stance:
+        return
+    raw_updated = emotional_state.get('updated_at_ms')
+    try:
+        updated_ms = int(raw_updated) if raw_updated else int(time.time() * 1000)
+    except (TypeError, ValueError):
+        updated_ms = int(time.time() * 1000)
+    reactive_payload = {
+        'label': emotion or 'lingering',
+        'recent_emotion': emotion,
+        'inner_stance': inner_stance,
+        'updated_at_ms': updated_ms,
+        'unresolved': bool(emotional_state.get('unresolved', True)),
+        'source': 'post_reply_state_worker',
+    }
+    blend = emotion[:900] if emotion else inner_stance[:900]
+    period = time.strftime('%Y-%m-%d', time.localtime(updated_ms / 1000))
+    try:
+        conn.execute(
+            """INSERT INTO normal_emotion_state
+                   (username, character_id, conversation_id, period_key,
+                    baseline_json, reactive_json, emotion_blend, updated_ms)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(username, character_id, conversation_id) DO UPDATE SET
+                   period_key=excluded.period_key,
+                   reactive_json=excluded.reactive_json,
+                   emotion_blend=excluded.emotion_blend,
+                   updated_ms=excluded.updated_ms
+               WHERE excluded.updated_ms >= normal_emotion_state.updated_ms""",
+            (
+                job['username'],
+                job['character_id'],
+                job['conversation_id'],
+                period,
+                '{}',
+                json.dumps(reactive_payload, ensure_ascii=False),
+                blend,
+                updated_ms,
+            ),
+        )
+    except Exception:
+        # Minimal test databases may omit normal_emotion_state; never block memory/scene commit.
+        return
+
+
 def parse_state_response(text):
     """Accept a single JSON code fence without weakening state validation."""
     raw = text.strip()
@@ -114,7 +187,10 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
         learned_term = (category == 'episode' and refs_set & current_user_ids and refs_set & reply_ids
                         and re.search(r'学到|学会|听懂|懂了|明白|\blearned\b|\bunderstood\b', content, re.IGNORECASE))
         if not refs_set & required and not learned_term:
-            minimum = 7 if category in {'episode', 'activity'} else 6
+            if _is_unresolved_emotion_self_thread(category, content):
+                minimum = 4
+            else:
+                minimum = 7 if category in {'episode', 'activity'} else 6
             if importance < minimum or not refs_set & (current_user_ids | reply_ids):
                 continue
         # Understanding is an inference by definition. Conservatively lower its
@@ -150,6 +226,7 @@ def commit_result(path, job, payload, store, business, snapshot, patch):
             return
         store.commit_on_connection(conn, generation_is_current=lambda: True)
         commit_scene(conn, store, snapshot, patch, payload['reply_ids'])
+        _persist_emotional_state_on_connection(conn, job, payload)
         # A new user message supersedes optional follow-up for the older reply.
         anchor = conn.execute('SELECT MAX(sequence_number) FROM messages WHERE conversation_id=? '
             'AND message_id IN (' + ','.join('?' for _ in payload['reply_ids']) + ')',
@@ -226,6 +303,9 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
                                                ('user_position', 'character_position', '用户')]
                 if subject in str(snapshot['fields'].get(other, {}).get('value') or '')],
             'followup_contract': followup_contract, 'followup_blocked_reason': eligibility(business)}
+        if isinstance(payload.get('emotional_state'), dict) and (
+                payload['emotional_state'].get('emotion') or payload['emotional_state'].get('inner_stance')):
+            prompt['turn_emotional_state'] = payload['emotional_state']
         if model_config.get('harness_provider') == 'local-openai':
             from .local_state_contract import add_local_state_contract
             add_local_state_contract(prompt, payload['messages'], replies, snapshot)

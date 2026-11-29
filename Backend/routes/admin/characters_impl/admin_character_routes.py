@@ -34,6 +34,7 @@ from ...character_voice_registration import (
 from ...audio_normalization import normalize_voice_reference_audio, validate_voice_reference_duration
 from ...voice_lab_client import VOICE_DISABLED_MESSAGE, VoiceLabError, is_voice_feature_enabled, synthesize_recipe_tts, synthesize_tts
 from ...web_visibility import load_web_character_ids, save_web_character_ids
+from ...character_limits import validate_character_prompt_length
 
 router = APIRouter(prefix="/characters")
 
@@ -994,6 +995,12 @@ async def create_character(body: dict):
     profile_intro = (body.get("profileIntro") or body.get("profile_intro") or body.get("bio") or "").strip()
     preview = (body.get("preview") or "").strip()
     persona = (body.get("persona") or body.get("prompt") or "").strip()
+    validate_character_prompt_length(
+        prompt=persona,
+        name=name,
+        owner_username=_SYSTEM_OWNER,
+        is_official_source=True,
+    )
     raw_avatar = body.get("avatar")
     avatar = (raw_avatar or "").strip() if isinstance(raw_avatar, str) else ""
     is_public = bool(body.get("isPublic", body.get("is_public", False)))

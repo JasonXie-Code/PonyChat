@@ -9,7 +9,7 @@ import time
 import httpx
 
 from .agent_logging import write
-from .AgentPlanPrompts import PLAN_CONTRACT, attribution_prompt
+from .AgentPlanPrompts import PLAN_CONTRACT, PLAN_CONTRACT_CORE, attribution_prompt
 from .AgentPrompts import character_body
 from .autonomous_contracts import delivery_metadata
 from .autonomous_delivery import _spoken_text
@@ -25,7 +25,7 @@ from .normal_reply_count import has_multiple_sentences, requested_ascii_action_s
 from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
 from .reply_json import close_complete_json
 from .semantic_delivery import (
-    ATTACHMENT_RECEIPT_FEEDBACK, attachment_protocol_echo,
+    ATTACHMENT_RECEIPT_FEEDBACK, _is_attachment_protocol_object, attachment_protocol_echo,
     conflicting_image_delivery_claim, conflicting_sticker_delivery_claim, has_unprovided_image_link,
     is_sticker_delivery,
 )
@@ -43,6 +43,8 @@ from .WriterPrompts import (
 MODEL = 'gemma4-12b-hauhau-balanced'
 RENDERER_CONFIG_KEY = 'normal_reply_renderer'
 ENDPOINT = 'http://127.0.0.1:18797/v1/chat/completions'
+DEFAULT_MIN_P = 0.05
+DEFAULT_REPEAT_PENALTY = None
 EMOJI_POLICIES = {'forbidden', 'allowed', 'preferred'}
 BUBBLE_SUGGESTIONS = ('1-2', '2-3', '3-5', '4-6')
 MAX_CHAT_BUBBLES = 6
@@ -70,16 +72,103 @@ _NAMED_THIRD_PARTY = re.compile(
     r'[「“]?([\u3400-\u9fff·]{2,12})(?![\u3400-\u9fff·])'
 )
 _CHINESE_LANG_NAMES = frozenset({'chinese', 'zh', 'zh-cn', 'zh-tw', 'zh-hans', 'zh-hant', '中文', '简体中文', '繁体中文'})
-_ENGLISH_WORD = re.compile(r'[A-Za-z]{3,}')
+# 匹配英文缩略词（如 haven't / I'm）、含非 ASCII 拉丁重音/越南语字母的任意长度串语词（如 đón / để / là / todavía），
+# 以及 3 字母及以上拉丁串语词与全大写乱码（如 PLATES / datang）
+_ENGLISH_WORD = re.compile(
+    r"(?:[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]*[\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF'’]*|"
+    r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+['’][A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+|"
+    r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]{3,}(?:['’][A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+)*)"
+)
+# 匹配中文回复中意外混入的非拉丁外语字符（俄文/韩文/日文假名/泰文/阿拉伯文/天城文及 2 字母以上希腊词）
+_NON_LATIN_FOREIGN_SCRIPT = re.compile(
+    r"[\u0400-\u04FF\uAC00-\uD7AF\u3040-\u30FF\u0E00-\u0E7F\u0600-\u06FF\u0900-\u097F]+|[\u0370-\u03FF]{2,}"
+)
 _URL_SPAN = re.compile(r'https?://\S+', re.IGNORECASE)
 _FENCED_CODE = re.compile(r'```[\s\S]*?```')
 _CODE_SPAN = re.compile(r'`[^`\n]+`')
 _COMMON_ZH_LOANWORDS = frozenset({
-    'okay', 'app', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'mp3', 'mp4', 'url', 'http', 'https',
-    'vip', 'diy', 'bgm', 'cos', 'mlp', 'api', 'cpu', 'gpu', 'ios', 'mac', 'usb', 'wifi', 'bluetooth',
-    'email', 'gps', 'atm', 'ktv', 'ppt', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'rar', 'json', 'html',
-    'css', 'sql', 'ssh', 'vpn', 'dns', 'cdn', 'tts', 'asr', 'llm', 'ocr', 'sdk', 'ide', 'git',
+    'ok', 'okay', 'app', 'ai', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'mp3', 'mp4', 'wav',
+    'url', 'http', 'https', 'vip', 'diy', 'bgm', 'ost', 'cos', 'mlp', 'api', 'cpu', 'gpu',
+    'ios', 'mac', 'usb', 'wifi', 'bluetooth', 'email', 'gps', 'atm', 'ktv', 'ppt', 'doc', 'docx',
+    'xls', 'xlsx', 'zip', 'rar', 'json', 'html', 'css', 'sql', 'ssh', 'vpn', 'dns', 'cdn',
+    'tts', 'asr', 'llm', 'ocr', 'sdk', 'ide', 'git', 'tv', 'pc', 'ui', 'ux', 'id', 'qq', 'vs',
+    'mini', 'mbti', 'bun', 'cre', 'egfr', 'emoji', 'logo',
 })
+_THINK_BLOCK_RE = re.compile(r'<(?:think|thinking)>[\s\S]*?(?:</(?:think|thinking)>|$)', re.IGNORECASE)
+_THINK_FENCE_RE = re.compile(r'```[ \t]*(?:think|thinking)[^\n\r]*[\r\n]+[\s\S]*?(?:```|$)', re.IGNORECASE)
+_FENCED_JSON_RE = re.compile(r'```(?:json)?[ \t]*\n([\s\S]*?)```', re.IGNORECASE)
+_ELLIPSIS_SPAN_RE = re.compile(r'…+|\.{3,}')
+_NESTED_QUOTE_CHARS = frozenset('“”"「」『』')
+_ACTION_PARENS_SPAN_RE = re.compile(r'（([^（）\n]+)）|\(([^()\n]+)\)')
+_PONY_SPECIES_RE = re.compile(
+    r'小马|独角兽|飞马|陆马|天角兽|小马镇|小马利亚|坎特洛特|\b(?:pony|ponies|unicorn|pegasus|alicorn|earth\s+pony|equestria)\b',
+    re.IGNORECASE,
+)
+_HUMANOID_FORM_RE = re.compile(
+    r'人类形态|人形态|人形|化身为人|变成人|拟人|\b(?:human\s+form|humanoid)\b',
+    re.IGNORECASE,
+)
+_PONY_HAND_WORDS_RE = re.compile(
+    r'手指|指尖|指腹|五指|十指|大拇指|拇指|食指|中指|无名指|小拇指|小指|指甲|'
+    r'手掌|掌心|手心|手背|手腕|拳头|双掌|双手|手中|手里|捧在手|伸出手|抬起手|举起手|拍手|牵着手|握紧手'
+)
+_OTHER_PERSON_HAND_PREFIX_RE = re.compile(r'(?:你的|你那|用户的|对方的|人类的|他的|她的|他那|她那|你)[^，。！？；\n]{0,4}$')
+_PROFILE_CODE_FENCE_RE = re.compile(r'^[ \t]*```(?:md|markdown)?[ \t]*$', re.IGNORECASE)
+_PROFILE_HEADING_RE = re.compile(r'^[ \t]*(#{1,6})[ \t]+(.+?)[ \t]*$')
+_PROFILE_STRIP_HEADING_RE = re.compile(
+    r'内在矛盾|深层性格|深度问答|成长弧光|情绪安抚|金融货币体系|隐藏特质|剧集|'
+    r'心理剖析|心理学分析|角色剖析|角色弧光|第四面墙|百科附录|设定附录|常见问答|Q\s*&\s*A',
+    re.IGNORECASE,
+)
+_PROFILE_NAME_LINE_RE = re.compile(r'^(?:名称|英文名|别名|昵称|Name)[：:][ \t]*(.+)$', re.MULTILINE | re.IGNORECASE)
+
+
+def _sanitize_profile_for_expression(profile_text: str) -> str:
+    """剥离第三方心理剖析与打破第四面墙的百科/元章节，仅保留表达所需角色档案。"""
+    if not isinstance(profile_text, str) or not profile_text.strip():
+        return profile_text
+    lines = profile_text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
+    has_fence = any(_PROFILE_CODE_FENCE_RE.match(line) for line in lines)
+    has_strip_heading = any(
+        (m := _PROFILE_HEADING_RE.match(line)) and _PROFILE_STRIP_HEADING_RE.search(m.group(2))
+        for line in lines
+    )
+    if not has_fence and not has_strip_heading:
+        return profile_text
+    kept: list[str] = []
+    skip_level: int | None = None
+    for line in lines:
+        if _PROFILE_CODE_FENCE_RE.match(line):
+            continue
+        heading = _PROFILE_HEADING_RE.match(line)
+        if heading:
+            level = len(heading.group(1))
+            title = heading.group(2)
+            if skip_level is not None and level <= skip_level:
+                skip_level = None
+            if skip_level is None and _PROFILE_STRIP_HEADING_RE.search(title):
+                skip_level = level
+                continue
+        if skip_level is not None:
+            continue
+        kept.append(line)
+    cleaned = re.sub(r'\n{3,}', '\n\n', '\n'.join(kept)).strip()
+    if cleaned:
+        return cleaned
+    fallback = '\n'.join(line for line in lines if not _PROFILE_CODE_FENCE_RE.match(line)).strip()
+    return fallback or profile_text
+
+
+def _profile_name_sources(profile) -> tuple[str, ...]:
+    """仅提取角色档案中的名称/英文名/别名行，避免把整份档案词表塞入串语白名单。"""
+    if not isinstance(profile, str) or not profile.strip():
+        return ()
+    names = [match.group(1).strip() for match in _PROFILE_NAME_LINE_RE.finditer(profile) if match.group(1).strip()]
+    if not names:
+        first_line = profile.strip().splitlines()[0].strip()
+        if len(first_line) <= 40 and not any(ch in first_line for ch in '，。！？；：:'):
+            names.append(first_line)
+    return tuple(names)
 
 
 def _semantic_note_texts(packet, required_items, optional):
@@ -98,31 +187,45 @@ def _semantic_note_texts(packet, required_items, optional):
     return texts
 
 
-def stray_semantic_english_words(envelope, *, reply_language, verbatim, semantic_sources=(), allowed_sources=()):
-    """Catch stray English words leaked from cross-lingual semantic notes into Chinese replies."""
-    lang = str((reply_language or {}).get('language') if isinstance(reply_language, dict)
-               else (reply_language or '')).strip().lower()
-    if lang not in _CHINESE_LANG_NAMES:
-        return []
-    if not any(_ENGLISH_WORD.search(text) for text in semantic_sources if isinstance(text, str)):
-        return []
-    visible = render_envelope(json.loads(envelope))
+def _stray_english_in_text(text: str, *, verbatim=(), allowed=frozenset()) -> list[str]:
+    visible = text
     if visible.lstrip().startswith('{') and visible.rstrip().endswith('}'):
         return []
     for literal in verbatim:
-        visible = visible.replace(literal, ' ')
+        if literal:
+            visible = visible.replace(literal, ' ')
     visible = _FENCED_CODE.sub(' ', visible)
     visible = _URL_SPAN.sub(' ', visible)
     visible = _CODE_SPAN.sub(' ', visible)
-    allowed = set(_COMMON_ZH_LOANWORDS)
-    for source in allowed_sources:
-        if isinstance(source, str) and source:
-            allowed.update(word.lower() for word in _ENGLISH_WORD.findall(source))
     leaked = []
     for word in _ENGLISH_WORD.findall(visible):
         if word.lower() not in allowed and word not in leaked:
             leaked.append(word)
+    for token in _NON_LATIN_FOREIGN_SCRIPT.findall(visible):
+        if token.lower() not in allowed and token not in leaked:
+            leaked.append(token)
     return leaked
+
+
+def _allowed_english_words(allowed_sources=()) -> set[str]:
+    allowed = set(_COMMON_ZH_LOANWORDS)
+    for source in allowed_sources:
+        if isinstance(source, str) and source:
+            allowed.update(word.lower() for word in _ENGLISH_WORD.findall(source))
+            allowed.update(token.lower() for token in _NON_LATIN_FOREIGN_SCRIPT.findall(source))
+    return allowed
+
+
+def stray_semantic_english_words(envelope, *, reply_language, verbatim, semantic_sources=(), allowed_sources=()):
+    """Catch stray foreign/garbled Latin words in Chinese replies (even when semantic notes are pure Chinese)."""
+    _ = semantic_sources  # 保留参数签名以兼容既有调用方
+    lang = str((reply_language or {}).get('language') if isinstance(reply_language, dict)
+               else (reply_language or '')).strip().lower()
+    if lang not in _CHINESE_LANG_NAMES:
+        return []
+    visible = render_envelope(json.loads(envelope))
+    allowed = _allowed_english_words(allowed_sources)
+    return _stray_english_in_text(visible, verbatim=verbatim, allowed=allowed)
 
 
 
@@ -403,9 +506,306 @@ def _message_array_grammar(count):
 ws ::= [ \t\r\n]*'''
 
 
+def _verbatim_preserved(original: str, updated: str, verbatim) -> bool:
+    return all(literal not in original or literal in updated for literal in verbatim if literal)
+
+
+def _protected_spans(text: str, verbatim) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    for literal in verbatim:
+        if not isinstance(literal, str) or not literal:
+            continue
+        start = 0
+        while (pos := text.find(literal, start)) >= 0:
+            spans.append((pos, pos + len(literal)))
+            start = pos + len(literal)
+    return spans
+
+
+def _overlaps_spans(start: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    return any(not (end <= s or start >= e) for s, e in spans)
+
+
+def _strip_thinking_blocks(text: str, verbatim) -> str:
+    if not text:
+        return text
+    lower = text.lower()
+    if '<think' not in lower and '```think' not in lower and '``` think' not in lower:
+        return text
+    if any(isinstance(v, str) and ('<think' in v.lower() or '```think' in v.lower()) for v in verbatim):
+        return text
+    cleaned = _THINK_BLOCK_RE.sub('', text)
+    cleaned = _THINK_FENCE_RE.sub('', cleaned).strip()
+    return cleaned if _verbatim_preserved(text, cleaned, verbatim) else text
+
+
+def _is_leaked_protocol_json_obj(value) -> bool:
+    if not isinstance(value, dict):
+        return False
+    if _is_attachment_protocol_object(value):
+        return True
+    attachments = value.get('attachments')
+    if isinstance(attachments, list) and attachments:
+        return any(
+            isinstance(item, dict) and (
+                _is_attachment_protocol_object(item)
+                or item.get('status') == 'staged'
+                or 'staged' in item
+                or item.get('type') in ('sticker', 'emoji_asset', 'history_image', 'web_image')
+            )
+            for item in attachments
+        )
+    return False
+
+
+def _strip_leaked_protocol_json(text: str, verbatim) -> str:
+    if not text or '{' not in text:
+        return text
+    protected = _protected_spans(text, verbatim)
+    removals: list[tuple[int, int]] = []
+    for match in _FENCED_JSON_RE.finditer(text):
+        start, end = match.start(), match.end()
+        if _overlaps_spans(start, end, protected):
+            continue
+        try:
+            parsed = json.loads(match.group(1).strip())
+        except (ValueError, RecursionError):
+            continue
+        if _is_leaked_protocol_json_obj(parsed):
+            removals.append((start, end))
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r'\{(?=\s*")', text):
+        start = match.start()
+        if _overlaps_spans(start, start + 1, removals):
+            continue
+        try:
+            value, end = decoder.raw_decode(text, start)
+        except (ValueError, RecursionError):
+            continue
+        if _is_leaked_protocol_json_obj(value) and not _overlaps_spans(start, end, protected):
+            removals.append((start, end))
+    if not removals:
+        return text
+    removals.sort()
+    merged: list[tuple[int, int]] = []
+    for start, end in removals:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    pieces = []
+    cursor = 0
+    for start, end in merged:
+        pieces.append(text[cursor:start])
+        cursor = end
+    pieces.append(text[cursor:])
+    cleaned = ''.join(pieces)
+    cleaned = re.sub(r'[ \t]+\n', '\n', cleaned)
+    cleaned = re.sub(r'\n{3,}', '\n\n', cleaned)
+    cleaned = re.sub(r'[ \t]{2,}', ' ', cleaned).strip()
+    return cleaned if _verbatim_preserved(text, cleaned, verbatim) else text
+
+
+def _repair_unclosed_parens_single(text: str, verbatim) -> str:
+    if not text or not any(ch in text for ch in '（）()'):
+        return text
+    unbalanced_pairs = tuple(
+        (op, cl) for op, cl in (('（', '）'), ('(', ')'))
+        if text.count(op) != text.count(cl)
+    )
+    if not unbalanced_pairs:
+        return text
+    parts = re.split(r'(\n+)', text)
+    fixed: list[str] = []
+    for part in parts:
+        if not part or part.startswith('\n'):
+            fixed.append(part)
+            continue
+        for op, cl in unbalanced_pairs:
+            stripped = part.strip()
+            opens = stripped.count(op)
+            closes = stripped.count(cl)
+            if stripped.startswith(op) and opens > closes:
+                right_ws = len(part) - len(part.rstrip())
+                suffix = part[len(part) - right_ws:] if right_ws else ''
+                body = part[:len(part) - right_ws] if right_ws else part
+                part = body + cl + suffix
+            elif stripped.endswith(cl) and closes > opens:
+                left_ws = len(part) - len(part.lstrip())
+                prefix = part[:left_ws] if left_ws else ''
+                body = part[left_ws:] if left_ws else part
+                part = prefix + op + body
+        fixed.append(part)
+    updated = ''.join(fixed).strip()
+    return updated if _verbatim_preserved(text, updated, verbatim) else text
+
+
+def _repair_unclosed_parens_across_bubbles(items: list[tuple[str, str]], verbatim, *, can_drop: bool) -> list[tuple[str, str]]:
+    result = list(items)
+    i = 0
+    while i < len(result) - 1:
+        purpose_cur, cur = result[i]
+        purpose_nxt, nxt = result[i + 1]
+        if purpose_cur == 'answer_user' and purpose_nxt == 'answer_user':
+            for op, cl in (('（', '）'), ('(', ')')):
+                if cur.count(op) > cur.count(cl) and nxt.count(cl) > nxt.count(op):
+                    nxt_stripped = nxt.strip()
+                    new_cur = cur.rstrip() + cl
+                    if not _verbatim_preserved(cur, new_cur, verbatim):
+                        continue
+                    if nxt_stripped == cl:
+                        if can_drop and not any(v and v in nxt for v in verbatim):
+                            result[i] = (purpose_cur, new_cur)
+                            result.pop(i + 1)
+                            cur = new_cur
+                            break
+                    elif nxt_stripped.startswith(cl):
+                        new_nxt = nxt_stripped[1:].lstrip()
+                        if new_nxt and _verbatim_preserved(nxt, new_nxt, verbatim):
+                            result[i] = (purpose_cur, new_cur)
+                            result[i + 1] = (purpose_nxt, new_nxt)
+                            cur, nxt = new_cur, new_nxt
+                            break
+                        if not new_nxt and can_drop and not any(v and v in nxt for v in verbatim):
+                            result[i] = (purpose_cur, new_cur)
+                            result.pop(i + 1)
+                            cur = new_cur
+                            break
+                    elif cl in nxt_stripped and (op not in nxt_stripped or nxt_stripped.index(cl) < nxt_stripped.index(op)):
+                        new_nxt = op + nxt_stripped
+                        if _verbatim_preserved(nxt, new_nxt, verbatim):
+                            result[i] = (purpose_cur, new_cur)
+                            result[i + 1] = (purpose_nxt, new_nxt)
+                            cur, nxt = new_cur, new_nxt
+                            break
+        i += 1
+    return [
+        (purpose, _repair_unclosed_parens_single(text, verbatim) if purpose == 'answer_user' else text)
+        for purpose, text in result
+    ]
+
+
+_LEADING_ACTION_PARENS_RE = re.compile(r'^(?:(?:（[^（）\n]+）|\([^()\n]+\))\s*)+')
+_TRAILING_ACTION_PARENS_RE = re.compile(r'(?:\s*(?:（[^（）\n]+）|\([^()\n]+\)))+$')
+
+
+def _unwrap_outer_quote_pair(segment: str) -> str | None:
+    s = segment.strip()
+    if len(s) >= 2 and ((s[0] == '“' and s[-1] == '”') or (s[0] == '"' and s[-1] == '"')):
+        inner = s[1:-1]
+        if inner.strip() and not any(ch in _NESTED_QUOTE_CHARS for ch in inner):
+            return inner
+    return None
+
+
+def _strip_redundant_outer_quotes(text: str, verbatim) -> str:
+    if not text or not any(ch in text for ch in '“”"'):
+        return text
+    if (unwrapped := _unwrap_outer_quote_pair(text)) is not None:
+        return unwrapped if _verbatim_preserved(text, unwrapped, verbatim) else text
+    lead_match = _LEADING_ACTION_PARENS_RE.match(text)
+    prefix = lead_match.group(0) if lead_match else ''
+    rest = text[len(prefix):]
+    trail_match = _TRAILING_ACTION_PARENS_RE.search(rest) if rest else None
+    suffix = trail_match.group(0) if trail_match else ''
+    middle = rest[:len(rest) - len(suffix)] if suffix else rest
+    if (prefix or suffix) and middle.strip():
+        if (unwrapped := _unwrap_outer_quote_pair(middle)) is not None:
+            lead_ws = middle[:len(middle) - len(middle.lstrip())]
+            trail_ws = middle[len(middle.rstrip()):]
+            candidate = f'{prefix}{lead_ws}{unwrapped}{trail_ws}{suffix}'
+            if _verbatim_preserved(text, candidate, verbatim):
+                return candidate
+    return text
+
+
+_PAUSE_PUNCT = frozenset('，。！？；：、（）()「」『』“”"\'.,!?;:\n')
+
+
+def _dedensify_ellipses(text: str, verbatim) -> str:
+    matches = list(_ELLIPSIS_SPAN_RE.finditer(text))
+    if len(matches) <= 4:
+        return text
+    protected = _protected_spans(text, verbatim)
+    keep_indices = {0, len(matches) - 1, len(matches) // 2}
+    for idx, match in enumerate(matches):
+        if _overlaps_spans(match.start(), match.end(), protected):
+            keep_indices.add(idx)
+    out: list[str] = []
+    cursor = 0
+    chars_since_pause = 0
+    for idx, match in enumerate(matches):
+        segment = text[cursor:match.start()]
+        out.append(segment)
+        for ch in segment:
+            if ch in _PAUSE_PUNCT:
+                chars_since_pause = 0
+            elif not ch.isspace():
+                chars_since_pause += 1
+        if idx in keep_indices:
+            out.append(match.group(0))
+            chars_since_pause = 0
+        else:
+            prev_text = ''.join(out).rstrip()
+            next_text = text[match.end():].lstrip()
+            prev_ch = prev_text[-1] if prev_text else ''
+            next_ch = next_text[0] if next_text else ''
+            if not prev_ch or not next_ch or prev_ch in _PAUSE_PUNCT or next_ch in _PAUSE_PUNCT:
+                pass
+            elif prev_ch.isascii() and prev_ch.isalnum() and next_ch.isascii() and next_ch.isalnum():
+                out.append(' ')
+            elif chars_since_pause >= 6:
+                out.append('，')
+                chars_since_pause = 0
+        cursor = match.end()
+    out.append(text[cursor:])
+    cleaned = re.sub(r'，{2,}', '，', ''.join(out)).strip()
+    return cleaned if _verbatim_preserved(text, cleaned, verbatim) else text
+
+
+def pony_hand_anatomy_violation(envelope: str, *, character_profile, physical_scene=None,
+                                physical_state=None, verbatim=(), user_rows=()) -> bool:
+    """检测非人类小马在动作括号内误写自身手指/掌心/手掌等人类手部器官的穿帮。"""
+    profile_str = str(character_profile or '')
+    if not _PONY_SPECIES_RE.search(profile_str):
+        return False
+    user_texts = [str(row.get('content') or '') for row in user_rows
+                  if isinstance(row, dict) and row.get('role') == 'user']
+    form_context = '\n'.join([
+        profile_str,
+        str(physical_state or ''),
+        json.dumps(physical_scene, ensure_ascii=False) if physical_scene else '',
+        *user_texts,
+    ])
+    if _HUMANOID_FORM_RE.search(form_context):
+        return False
+    if any(isinstance(v, str) and _PONY_HAND_WORDS_RE.search(v) for v in verbatim):
+        return False
+    for bubble in json.loads(envelope).get('bubbles', ()):
+        for part in bubble.get('parts', ()):
+            text = str(part.get('text') or '')
+            for literal in verbatim:
+                if literal:
+                    text = text.replace(literal, ' ')
+            spans = [m.group(1) or m.group(2) for m in _ACTION_PARENS_SPAN_RE.finditer(text)]
+            for action_text in spans:
+                for match in _PONY_HAND_WORDS_RE.finditer(action_text):
+                    prefix = action_text[:match.start()]
+                    if not _OTHER_PERSON_HAND_PREFIX_RE.search(prefix):
+                        return True
+    return False
+
+
+def _sanitize_answer_bubble_text(text: str, verbatim) -> str:
+    cleaned = _strip_redundant_outer_quotes(text, verbatim)
+    cleaned = _dedensify_ellipses(cleaned, verbatim)
+    return cleaned
+
+
 def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixes, verbatim, reply_layout=(),
-                     attachments=()):
+                     attachments=(), strip_protocol_json=True):
     normalized = output.replace('\r\n', '\n').replace('\r', '\n').strip()
+    normalized = _strip_thinking_blocks(normalized, verbatim)
     if normalized.startswith(('{', chr(96) * 3)):
         try:
             wrapped = json.loads(close_complete_json(normalized))
@@ -432,6 +832,12 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
                            if not _attachment_placeholder(line, attachments, verbatim))
                  for text in texts]
         texts = [text.strip() for text in texts if text.strip()]
+    if strip_protocol_json:
+        cleaned_texts = [_strip_leaked_protocol_json(text, verbatim) for text in texts]
+        if not reply_layout and expected_count is None:
+            texts = [text for text in cleaned_texts if text.strip()]
+        else:
+            texts = [new if new.strip() else old for old, new in zip(texts, cleaned_texts)]
     if not texts:
         raise SemanticRenderError('invalid_composition')
     if expected_count is not None and expected_count != len(texts):
@@ -449,7 +855,7 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
     if kind != 'speech':
         # The shortcut already identifies each paragraph as pure description.
         texts = [f'（{text}）' if _spoken_text(text) else text for text in texts]
-    bubbles = []
+    prepared: list[tuple[str, str]] = []
     for index, text in enumerate(texts, 1):
         purpose = 'long_text' if reply_layout and reply_layout[index - 1] == 'long_text' else 'answer_user'
         if purpose == 'answer_user':
@@ -458,6 +864,15 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
                 raise SemanticRenderError('invalid_composition', '普通气泡必须包含可读正文。')
             if all(literal not in text or literal in plain for literal in verbatim):
                 text = plain
+        prepared.append((purpose, text))
+    can_drop = not reply_layout and expected_count is None
+    prepared = _repair_unclosed_parens_across_bubbles(prepared, verbatim, can_drop=can_drop)
+    bubbles = []
+    for index, (purpose, text) in enumerate(prepared, 1):
+        if purpose == 'answer_user':
+            text = _sanitize_answer_bubble_text(text, verbatim)
+        if not text.strip():
+            raise SemanticRenderError('invalid_composition', '普通气泡必须包含可读正文。')
         bubbles.append({'index': index, 'type': 'text', 'purpose': purpose,
                         'parts': [{'kind': kind, 'text': text}]})
     return {**data, 'bubble_count': len(bubbles), 'bubbles': bubbles}, formatted
@@ -491,7 +906,7 @@ def _build_writer_messages(system, material, *, recent_messages, current_batch,
         return [{'role': 'system', 'content': system},
                 {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}]
     identity_blocks = []
-    if profile_text := material.get('character_profile'):
+    if profile_text := _sanitize_profile_for_expression(material.get('character_profile')):
         identity_blocks.append(f'【当前扮演角色档案】\n{profile_text}')
     participants = material.get('participants') or {}
     assistant_info = participants.get('assistant') or {}
@@ -518,7 +933,8 @@ def _build_writer_messages(system, material, *, recent_messages, current_batch,
 
     director_note = {}
     for key in ('reply_language', 'semantic_packet', 'required', 'required_speech', 'required_action',
-                'reply_constraints', 'confirmed_body_placements', 'group_chat', 'image_observation', 'delivery'):
+                'reply_constraints', 'confirmed_body_placements', 'group_chat', 'image_observation',
+                'avoid_recent_action_repetition', 'delivery'):
         if key in material:
             director_note[key] = material[key]
     if 'optional' in material:
@@ -569,6 +985,129 @@ def _fallback_physical_scene(context: dict) -> dict:
             if text:
                 result[key] = text[:600]
     return result
+
+
+async def _repair_stray_english_bubbles(
+    composed: dict,
+    *,
+    allowed_words: set[str],
+    verbatim,
+    character_name: str,
+    kind: str,
+    packet: dict,
+    emoji: dict,
+    reply_constraints: dict,
+    attachments,
+    current_batch,
+    shortcut_validator,
+    started: float,
+    timeout_seconds: float,
+) -> tuple[dict, str, str]:
+    """对含异常外语词/乱码的单个气泡执行轻量、低温 Gemma 局部改写，不触发回退。"""
+    current = composed
+    repaired_count = 0
+    for idx, bubble in enumerate(current.get('bubbles', ())):
+        if repaired_count >= 2:
+            break
+        parts = bubble.get('parts') or ()
+        if not parts:
+            continue
+        orig_text = str(parts[0].get('text') or '')
+        bubble_leaked = _stray_english_in_text(orig_text, verbatim=verbatim, allowed=allowed_words)
+        if not bubble_leaked:
+            continue
+        remaining = timeout_seconds - (time.monotonic() - started)
+        if remaining <= 0.2:
+            break
+        preserved = [v for v in verbatim if isinstance(v, str) and v and v in orig_text]
+        repair_system = (
+            f'你正在为角色「{character_name or "当前角色"}」做单条中文聊天气泡的局部纠错。'
+            '仅把句子里混入的异常外语词或乱码自然改写成符合角色口吻的地道中文；'
+            '其余句子、标点、语气和动作括号保持不变，不新增内容、不解释。'
+            'preserve_verbatim 中的字符串必须按原样一字不改地保留。'
+            '只输出改写后的这一条气泡纯文本。'
+        )
+        repair_payload = {
+            'original_bubble': orig_text,
+            'stray_words_to_replace': bubble_leaked[:8],
+            **({'preserve_verbatim': preserved} if preserved else {}),
+        }
+        repair_request = {
+            'model': MODEL,
+            'messages': [
+                {'role': 'system', 'content': repair_system},
+                {'role': 'user', 'content': json.dumps(repair_payload, ensure_ascii=False)},
+            ],
+            'chat_template_kwargs': {'enable_thinking': False},
+            'temperature': 0.2,
+            'top_p': 0.9,
+            'top_k': 20,
+            'repeat_penalty': 1.05,
+            'max_tokens': min(512, max(128, len(orig_text) * 2 + 64)),
+        }
+        try:
+            repair_resp = await asyncio.wait_for(_complete(repair_request, remaining), remaining)
+            choice = repair_resp['choices'][0]
+            if choice.get('finish_reason') == 'length':
+                continue
+            repaired_text = choice['message']['content']
+            if not isinstance(repaired_text, str) or not repaired_text.strip():
+                continue
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            continue
+        repaired_text = _strip_thinking_blocks(repaired_text.replace('\r\n', '\n').replace('\r', '\n').strip(), verbatim)
+        repaired_text = _strip_leaked_protocol_json(repaired_text, verbatim)
+        if kind != 'speech' and _spoken_text(repaired_text):
+            repaired_text = f'（{repaired_text}）'
+        if bubble.get('purpose') == 'answer_user':
+            plain = normal_plain_text(repaired_text)
+            if not plain:
+                continue
+            if _verbatim_preserved(repaired_text, plain, verbatim):
+                repaired_text = plain
+            repaired_text = _repair_unclosed_parens_single(repaired_text, verbatim)
+            repaired_text = _sanitize_answer_bubble_text(repaired_text, verbatim)
+        if not repaired_text.strip() or not _verbatim_preserved(orig_text, repaired_text, verbatim):
+            continue
+        new_leaked = _stray_english_in_text(repaired_text, verbatim=verbatim, allowed=allowed_words)
+        if len(new_leaked) >= len(bubble_leaked):
+            continue
+        candidate_bubbles = [
+            ({**b, 'parts': [{**b['parts'][0], 'text': repaired_text}]} if i == idx else b)
+            for i, b in enumerate(current['bubbles'])
+        ]
+        candidate = {**current, 'bubbles': candidate_bubbles}
+        try:
+            cand_raw = json.dumps(candidate, ensure_ascii=False)
+            cand_env, _ = reply_envelope(cand_raw, preserve_text=True)
+            if staged_media_reply_issue(cand_env, attachments, verbatim, user_rows=current_batch):
+                continue
+            if reply_constraint_violation(cand_env, {**packet, **emoji, **reply_constraints}):
+                continue
+            delivery_metadata(cand_raw)
+            if shortcut_validator is not None and shortcut_validator(json.loads(cand_env)):
+                continue
+        except (ValueError, TypeError, KeyError):
+            continue
+        current = candidate
+        repaired_count += 1
+    final_raw = json.dumps(current, ensure_ascii=False)
+    final_env, _ = reply_envelope(final_raw, preserve_text=True)
+    return current, final_raw, final_env
+
+
+def _extract_overused_action_cues(context: dict) -> list[str]:
+    rep_ctx = context.get('reply_repetition_context')
+    if not isinstance(rep_ctx, dict):
+        return []
+    cues: list[str] = []
+    for item in rep_ctx.get('overused_action_cues') or ():
+        text = item.get('text') if isinstance(item, dict) else item
+        if isinstance(text, str) and text.strip() and text.strip() not in cues:
+            cues.append(text.strip())
+    return cues[:8]
 
 
 async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: float,
@@ -707,8 +1246,13 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     if is_description and 'user_profile' in material:
         material['user_profile'].pop('display_name', None)
     if thought_only:
-        material['semantic_packet'] = {key: packet[key] for key in ('intent', 'state', 'verbatim', 'writing_preferences')
-                                       if key in packet}
+        material['semantic_packet'] = {
+            key: packet[key]
+            for key in ('intent', 'state', 'verbatim', 'forbidden', 'writing_preferences')
+            if key in packet
+        }
+    raw_character_profile = material.get('character_profile')
+    raw_user_profile = material.get('user_profile') or {}
     attachments = context.get('delivery_attachments', [])
     voice_available = context.get('voice_available')
     voice = data['voice_reply']['enabled'] and voice_available is not False
@@ -807,6 +1351,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                         [row.get('content', '') for row in request_rows]]
     if not source_summary and _MAMMARY_TOPIC.search(json.dumps(anatomy_material, ensure_ascii=False)):
         system += '\n\n' + MAMMARY_LOCATION_WRITING
+    if not source_summary and not use_agent_material_only:
+        if overused_cues := _extract_overused_action_cues(context):
+            material['avoid_recent_action_repetition'] = overused_cues
     writer_messages = _build_writer_messages(
         system, material,
         recent_messages=recent_messages,
@@ -821,10 +1368,20 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         'chat_template_kwargs': {'enable_thinking': False},
         'temperature': 0.35 if source_summary else 0.75,
         'top_p': 0.92, 'top_k': 40,
+        **({'min_p': DEFAULT_MIN_P} if DEFAULT_MIN_P is not None else {}),
+        **({'repeat_penalty': DEFAULT_REPEAT_PENALTY} if DEFAULT_REPEAT_PENALTY is not None else {}),
         'max_tokens': 3072 if reply_layout else 1024 if is_description or is_roleplay else 768,
     }
     if len(reply_layout) > 1:
         request['grammar'] = _message_array_grammar(len(reply_layout))
+    stray_allowed_sources = (
+        character_name, user_name,
+        *_profile_name_sources(raw_character_profile),
+        *(str(v) for v in raw_user_profile.values()),
+        *(str(row.get('content') or '') for row in current_batch
+          if isinstance(row, dict) and row.get('role') == 'user'),
+        *(str(asset.get('name') or '') for asset in attachments if isinstance(asset, dict)),
+    )
     started = time.monotonic()
     for attempt in (1, 2):
         await write('GEMMA_RENDER_REQUEST', {
@@ -855,9 +1412,12 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 raise SemanticRenderError('invalid_composition')
             if image_link_sources is not None and has_unprovided_image_link(output, image_link_sources):
                 raise SemanticRenderError('unprovided_image_link', '图片由后端发送，正文只保留角色台词，省略额外的图片链接。')
-            composed, formatted = _with_model_text(data, output, kind=kind, expected_count=expected_count,
-                                                   ascii_action_suffixes=ascii_action_suffixes, verbatim=packet['verbatim'],
-                                                   reply_layout=reply_layout, attachments=attachments)
+            composed, formatted = _with_model_text(
+                data, output, kind=kind, expected_count=expected_count,
+                ascii_action_suffixes=ascii_action_suffixes, verbatim=packet['verbatim'],
+                reply_layout=reply_layout, attachments=attachments,
+                strip_protocol_json=(attempt == 2),
+            )
             raw_reply = json.dumps(composed, ensure_ascii=False)
             phase = 'reply_envelope'
             envelope, _ = reply_envelope(raw_reply, preserve_text=True)
@@ -866,20 +1426,6 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim'],
                     **thought_names):
                 raise SemanticRenderError('thought_perspective', THOUGHT_PERSPECTIVE_FEEDBACK)
-            if leaked_en := stray_semantic_english_words(
-                    envelope, reply_language=data.get('reply_language'), verbatim=packet['verbatim'],
-                    semantic_sources=_semantic_note_texts(packet, all_required, material.get('optional')),
-                    allowed_sources=(
-                        character_name, user_name,
-                        material.get('character_profile'),
-                        *(str(v) for v in (material.get('user_profile') or {}).values()),
-                        *(str(row.get('content') or '') for row in history + current_batch if isinstance(row, dict)),
-                        *(str(asset.get('name') or '') for asset in attachments if isinstance(asset, dict)),
-                    )):
-                await write('GEMMA_RENDER_NOTICE', {
-                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
-                    'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
-                })
             if issue := staged_media_reply_issue(envelope, attachments, packet['verbatim'], user_rows=current_batch):
                 feedback = (ATTACHMENT_RECEIPT_FEEDBACK if issue == 'staged_media_receipt'
                             else '附件已备好，会随回复单独发出。正文省略发送失败、替代说明和附件占位符。')
@@ -887,6 +1433,15 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
             violation = reply_constraint_violation(envelope, {**packet, **emoji, **reply_constraints})
             if violation:
                 raise SemanticRenderError(violation)
+            if pony_hand_anatomy_violation(
+                    envelope, character_profile=raw_character_profile,
+                    physical_scene=packet.get('physical_scene'),
+                    physical_state=(packet.get('state') or {}).get('physical'),
+                    verbatim=packet['verbatim'], user_rows=current_batch):
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice', 'reason': 'pony_hand_anatomy',
+                    'model': MODEL, 'attempt': attempt,
+                })
             phase = 'delivery_metadata'
             delivery_metadata(raw_reply)
             if shortcut_validator is not None:
@@ -894,6 +1449,14 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 error = shortcut_validator(json.loads(envelope))
                 if error:
                     raise SemanticRenderError('shortcut_delivery_invalid', error)
+            if leaked_en := stray_semantic_english_words(
+                    envelope, reply_language=data.get('reply_language'), verbatim=packet['verbatim'],
+                    semantic_sources=_semantic_note_texts(packet, all_required, material.get('optional')),
+                    allowed_sources=stray_allowed_sources):
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
+                    'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
+                })
             if formatted:
                 await write('GEMMA_RENDER_RESULT', {
                     'kind': 'gemma_render_result', 'status': 'success', 'model': MODEL,
@@ -901,7 +1464,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'raw_output': output, 'display_format': 'requested_ascii_action_suffix',
                 })
             break
-        except (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError) as exc:
+        except (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError, StopIteration, RuntimeError) as exc:
+            if isinstance(exc, (StopIteration, RuntimeError)):
+                raise
             reason = str(exc.args[0]) if isinstance(exc, SemanticRenderError) else type(exc).__name__
             detail = str(exc.args[1]) if isinstance(exc, SemanticRenderError) and len(exc.args) > 1 else str(exc)
             await write('GEMMA_RENDER_RESULT', {

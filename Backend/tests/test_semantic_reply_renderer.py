@@ -990,7 +990,7 @@ def test_normal_harness_skills_use_semantic_contract_and_keep_staged_tool_result
         calls.append((task, tools, options))
         if len(calls) == 1:
             assert task["reply_composition"] == "semantic_packet"
-            assert renderer.PLAN_CONTRACT in options["system_prompt"]
+            assert renderer.PLAN_CONTRACT_CORE in options["system_prompt"]
             await tools["load_chat_skill"].callback({"names": ["instant_messaging", "calculation"]})
             calculation = await tools["calculate_math"].callback({"task": "evaluate", "expression": "6*7"})
             assert calculation["value"] == "42"
@@ -999,7 +999,7 @@ def test_normal_harness_skills_use_semantic_contract_and_keep_staged_tool_result
             assert not renderer_available
             assert not tools and options["delivery_only"]
             assert not task.get("reply_composition")
-            assert renderer.PLAN_CONTRACT not in options["system_prompt"]
+            assert renderer.PLAN_CONTRACT_CORE not in options["system_prompt"]
             assert task["reply_text_constraints"] == {
                 "description_user_reference": "你",
                 "required": ["已查到 42 份"],

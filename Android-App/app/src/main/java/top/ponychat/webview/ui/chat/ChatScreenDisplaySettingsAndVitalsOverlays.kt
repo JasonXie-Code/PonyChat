@@ -81,6 +81,7 @@ internal fun ChatScreenDisplaySettingsAndVitalsOverlays(
             onDebugInjectPendingUserAccept = { viewModel.debugInjectPendingUserAcceptMessage(timedOut = false) },
             onDebugInjectTimedOutUserAccept = { viewModel.debugInjectPendingUserAcceptMessage(timedOut = true) },
             onDebugAcceptPendingUsers = { viewModel.debugAcceptPendingUserMessages() },
+            onDebugInjectNoReplyNotice = { kind -> viewModel.debugInjectNoReplyNotice(kind) },
             onDebugInjectDelayedNormalSingle = { viewModel.debugInjectDelayedNormalSingleMessage() },
             onDebugInjectDelayedNormalInstantTriple = { viewModel.debugInjectDelayedNormalInstantTripleMessages() },
             onDebugInjectDelayedNormalIntervalTriple = { viewModel.debugInjectDelayedNormalIntervalTripleMessages() },

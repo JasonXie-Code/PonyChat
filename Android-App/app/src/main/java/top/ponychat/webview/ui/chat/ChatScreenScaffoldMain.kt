@@ -483,7 +483,7 @@ internal fun ChatScreenScaffoldMain(
             isExporting = true
             try {
                 val engine = ChatExportEngine(context)
-                val selectedMsgs = state.messages.filter { it.id in state.exportSelectedIds }
+                val selectedMsgs = state.messages.filter { it.id in state.exportSelectedIds && !it.isNoReplyNotice() }
                 if (selectedMsgs.isNotEmpty()) {
                     val bitmap = engine.generateBitmap(
                         messages = selectedMsgs,
@@ -513,7 +513,7 @@ internal fun ChatScreenScaffoldMain(
     // 格式化为纯文本并复制到剪贴板
     val doExportAsText: () -> Unit = {
         showExportOptions = false
-        val selectedMsgs = state.messages.filter { it.id in state.exportSelectedIds }
+        val selectedMsgs = state.messages.filter { it.id in state.exportSelectedIds && !it.isNoReplyNotice() }
         val userName = prefs.nickname.ifBlank { prefs.username }
         val charName = character.displayName()
         val charactersById = allCharacters
@@ -1251,7 +1251,13 @@ internal fun ChatScreenScaffoldMain(
             items(
                 items = state.messages,
                 key = { it.stableChatItemKey() },
-                contentType = { if (it.isAssistant()) "assistant" else "user" }
+                contentType = {
+                    when {
+                        it.isNoReplyNotice() -> "no_reply_notice"
+                        it.isAssistant() -> "assistant"
+                        else -> "user"
+                    }
+                }
             ) { msg ->
                 ChatMessageListItem(
                     msg = msg,

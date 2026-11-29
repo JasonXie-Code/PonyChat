@@ -8,6 +8,46 @@ from collections import Counter
 # 跨词碎片，给它们固定的小配额并预留名额，其余展示位留给更长的片段。
 DISPLAY_LIMIT = 24
 MAX_SHORT_SPANS = 6
+MAX_OVERUSED_ACTION_CUES = 8
+OVERUSED_ACTION_THRESHOLD = 3
+
+_ACTION_PARENS_RE = re.compile(r'（([^（）\n]{1,120})）|\(([^()\n]{1,120})\)')
+# 常见容易在角色扮演括号内高频堆砌的动作与修饰词（按长词优先匹配以避免重叠重复计数）
+_TRACKED_ACTION_CUES = (
+    '深吸一口气', '叹了口气', '抿了抿嘴', '抿了抿唇', '眨了眨眼', '摇了摇头', '点了点头',
+    '垂下耳朵', '竖起耳朵', '收拢翅膀', '放轻声音', '移开视线', '愣了一下', '轻声笑了',
+    '侧过头', '偏过头', '低下头', '抬起头', '顿了顿', '笑了笑', '抖了抖',
+    '轻轻地', '微微地', '轻轻', '微微', '低头', '抬头', '耳朵', '前蹄', '翅膀', '尾巴', '嘴角', '攥紧',
+)
+
+
+def _extract_overused_action_cues(turns: list[str]) -> list[dict]:
+    """统计最近回复括号内高频重复的动作与修饰词（累计 >= 3 次）。"""
+    cue_turns: dict[str, dict[int, int]] = {}
+    for ago, text in enumerate(reversed(turns), 1):
+        blocks = [m.group(1) or m.group(2) for m in _ACTION_PARENS_RE.finditer(text)]
+        if not blocks:
+            continue
+        joined = '\n'.join(blocks)
+        for cue in _TRACKED_ACTION_CUES:
+            hits = joined.count(cue)
+            if hits:
+                cue_turns.setdefault(cue, {})[ago] = hits
+    ranked = []
+    for cue, ages in cue_turns.items():
+        total = sum(ages.values())
+        if total >= OVERUSED_ACTION_THRESHOLD:
+            ranked.append((cue, ages, total))
+    ranked.sort(key=lambda item: (-item[2], -len(item[1]), min(item[1]), -len(item[0])))
+    selected: list[dict] = []
+    for cue, ages, total in ranked:
+        if any(cue in row['text'] and total == row['occurrences'] and sorted(ages) == row['turns_ago']
+               for row in selected):
+            continue
+        selected.append({'text': cue, 'turns_ago': sorted(ages), 'occurrences': total})
+        if len(selected) >= MAX_OVERUSED_ACTION_CUES:
+            break
+    return selected
 
 
 def _is_observable_span(text: str, edge_evidence: Counter) -> bool:
@@ -82,8 +122,11 @@ def build_reply_repetition_context(messages, *, speaker_character_id=None):
                and sum(ages.values()) == row['occurrences'] for row in phrases):
             continue
         phrases.append({'text': text, 'turns_ago': sorted(ages), 'occurrences': sum(ages.values())})
-    return {'history_may_be_incomplete': True, 'observed_turns': len(turns),
-            'window_turns': 10, 'scanned_characters': sum(map(len, turns)),
-            'candidate_span_count': len(candidates), 'displayed_span_count': len(phrases),
-            'speech_openings': [{'text': text, 'turns_ago': ages} for text, ages in list(openings.items())[:4]],
-            'repeated_spans': phrases}
+    result = {'history_may_be_incomplete': True, 'observed_turns': len(turns),
+              'window_turns': 10, 'scanned_characters': sum(map(len, turns)),
+              'candidate_span_count': len(candidates), 'displayed_span_count': len(phrases),
+              'speech_openings': [{'text': text, 'turns_ago': ages} for text, ages in list(openings.items())[:4]],
+              'repeated_spans': phrases}
+    if overused_action_cues := _extract_overused_action_cues(turns):
+        result['overused_action_cues'] = overused_action_cues
+    return result

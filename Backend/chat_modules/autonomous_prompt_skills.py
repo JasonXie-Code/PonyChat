@@ -8,7 +8,8 @@ from __future__ import annotations
 from .Prompts import (AUTONOMOUS_PROMPT_SKILLS_TEXT, CHAT_SKILL_TEXTS, INTERACTION_MODES_TEXT,
                       COGNITION_CORE, RELATIONSHIP_MODE_TEXT, calculation, evidence,
                       narrative, SKILL_WHEN, SKILL_TITLES, EXPRESSION_FULL_REFERENCE_POLICY,
-                      EXPRESSION_MATERIAL_SOURCE_NOTE, EXPRESSION_MATERIAL_ROUTING, SEMANTIC_PLANNING_SKILLS)
+                      EXPRESSION_MATERIAL_SOURCE_NOTE, EXPRESSION_MATERIAL_ROUTING,
+                      SEMANTIC_PLANNING_SKILLS, SEMANTIC_VOICE_UNAVAILABLE_NOTE)
 
 import hashlib
 import json
@@ -17,7 +18,6 @@ import re
 import time
 from copy import deepcopy
 
-from ..official_characters import is_official_reference_id
 from .harness_runtime import HarnessTool
 from .prompt_surface_rules import dash_allowed, dash_policy
 from .autonomous_direct import direct_system, expression_manual
@@ -107,6 +107,7 @@ class PromptSkills:
         self.server_core_manuals = []
         self.server_perspective = ''
         self.semantic_planning = False
+        self.voice_unavailable_compact = False
         self.full_reference_supplied = False
         self.current_text = ""
         self.preferences = preferences
@@ -155,7 +156,15 @@ class PromptSkills:
 
     def prepare_task_manuals(self, data):
         """Keep live contracts discoverable, without repeating their full manuals."""
-        self.semantic_planning = data.get("reply_composition") == "semantic_packet"
+        if not data.get("task_update") or "reply_composition" in data:
+            self.semantic_planning = data.get("reply_composition") == "semantic_packet"
+        delivery_state = data.get("delivery_state")
+        prior_voice = bool(isinstance(delivery_state, dict) and delivery_state.get("voice_reply"))
+        self.voice_unavailable_compact = (
+            self.semantic_planning
+            and data.get("voice_available") is False
+            and not prior_voice
+        )
         if getattr(getattr(self.business, 'request', None), '_normal_dead_spirit_reply', False):
             data.pop('description_shortcut_contract', None)
             data.pop('story_shortcut_contract', None)
@@ -184,6 +193,48 @@ class PromptSkills:
             self.loaded.discard('shortcut')
         data['available_skills'] = [{'name': name, 'when': pair[0]} for name, pair in self.catalog.items()]
 
+    def _apply_lifecycle_context(self, data, *, live_update=False):
+        spirit = bool(getattr(getattr(self.business, 'request', None), '_normal_dead_spirit_reply', False))
+        terminal = bool(getattr(self.business, 'death_expected', False))
+        switched_to_direct = data.get('reply_composition') == 'direct'
+        if switched_to_direct:
+            self.semantic_planning = False
+            self.task_snapshot.pop('reply_composition', None)
+            data.pop('reply_composition', None)
+        if spirit:
+            data['character_lifecycle'] = {'state': 'dead', 'reply_kind': 'spirit',
+                                          'resurrection_allowed': False}
+            data.setdefault('reply_constraints', {})['required_bubble_count'] = 1
+        elif terminal:
+            instruction = (
+                '本轮原始用户消息包含当前角色的明确终局动作；在工具阶段先核对原文并调用stage_character_death暂存，'
+                '再提交本轮终局回应。暂存不等于已提交，死亡随成功交付生效。'
+            )
+            if switched_to_direct:
+                instruction += '本轮已切换为直接交付模式：请直接按原有parts[].text JSON协议交付终局回复，不再使用semantic_packet。'
+            data['character_lifecycle'] = {'state': 'alive', 'terminal_receipt_required': True,
+                                           'instruction': instruction}
+            if live_update and getattr(self.business, 'lifecycle', None) is None:
+                pending = list(data.get('required_tools_before_reply') or [])
+                if 'stage_character_death' not in pending:
+                    pending.append('stage_character_death')
+                data['required_tools_before_reply'] = pending
+        if spirit or terminal:
+            guidance = getattr(self.business, 'lifecycle_guidance', '')
+            if guidance:
+                self.catalog['lifecycle'] = (SKILL_WHEN['lifecycle'], guidance)
+            if 'lifecycle' not in self.loaded:
+                self.loaded.add('lifecycle')
+                self.reads.append({'type': 'skill', 'name': 'lifecycle', 'executor': 'server_material'})
+                manual = {'skill': 'lifecycle', 'instructions': self.skill_instructions('lifecycle')}
+                self.server_core_manuals.append(manual)
+                if live_update:
+                    data.setdefault('server_loaded_core_manuals', []).append(manual)
+        if live_update and switched_to_direct:
+            data.setdefault('server_loaded_core_manuals', []).append(
+                {'skill': 'delivery', 'instructions': self.skill_instructions('delivery')}
+            )
+
     def bind_live_input(self, channel):
         if channel is None or channel is self.input_channel:
             return
@@ -197,6 +248,7 @@ class PromptSkills:
                 if block.get('type') == 'text':
                     data = json.loads(block['text'])
                     self.prepare_task_manuals(data)
+                    self._apply_lifecycle_context(data, live_update=True)
                     self.set_interaction_context(data, {**self.task_snapshot, **data}, allow_tools=True)
                     self.task_snapshot.update(deepcopy(data))
                     block['text'] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
@@ -267,7 +319,10 @@ class PromptSkills:
         title = SKILL_TITLES[name]
         body = self.catalog[name][1]
         if self.semantic_planning:
-            body = SEMANTIC_PLANNING_SKILLS.get(name, body)
+            if name == 'voice_reply' and self.voice_unavailable_compact:
+                body = SEMANTIC_VOICE_UNAVAILABLE_NOTE
+            else:
+                body = SEMANTIC_PLANNING_SKILLS.get(name, body)
         return body if body.startswith(title + '\n') else title + '\n' + body
 
     async def reference(self, args):
@@ -351,20 +406,7 @@ class PromptSkills:
         else:
             data.pop("server_time", None)
         self.prepare_task_manuals(data)
-        spirit = bool(getattr(getattr(self.business, 'request', None), '_normal_dead_spirit_reply', False))
-        terminal = bool(getattr(self.business, 'death_expected', False))
-        if spirit:
-            data['character_lifecycle'] = {'state': 'dead', 'reply_kind': 'spirit',
-                                          'resurrection_allowed': False}
-            data.setdefault('reply_constraints', {})['required_bubble_count'] = 1
-        elif terminal:
-            data['character_lifecycle'] = {'state': 'alive', 'terminal_receipt_required': True,
-                'instruction': '本轮原始用户消息包含当前角色的明确终局动作；在工具阶段先核对原文并调用stage_character_death暂存，再提交本轮终局回应。暂存不等于已提交，死亡随成功交付生效。'}
-        if spirit or terminal:
-            if 'lifecycle' not in self.loaded:
-                self.loaded.add('lifecycle')
-                self.reads.append({'type': 'skill', 'name': 'lifecycle', 'executor': 'server_material'})
-                self.server_core_manuals.append({'skill': 'lifecycle', 'instructions': self.skill_instructions('lifecycle')})
+        self._apply_lifecycle_context(data)
         for name in ('continuity', 'followup'):
             needed = data.get('current_scene') is not None if name == 'continuity' else bool(data.get('followup_contract'))
             if needed and name not in self.loaded:
@@ -463,7 +505,9 @@ class PromptSkills:
         if self.server_core_manuals:
             data['server_loaded_core_manuals'] = [
                 {**item, 'instructions': self.skill_instructions(item['skill'])}
-                if item['skill'] in SEMANTIC_PLANNING_SKILLS else item
+                if (item['skill'] in SEMANTIC_PLANNING_SKILLS
+                    or (item['skill'] == 'voice_reply' and self.voice_unavailable_compact))
+                else item
                 for item in self.server_core_manuals
             ]
             data['non_speech_perspective_contract'] = (
@@ -556,27 +600,35 @@ class PromptSkills:
 
                 tools['stage_memory'] = HarnessTool(scoped_memory, original.description, original.parameters)
             if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
-                from .AgentPlanPrompts import PLAN_CONTRACT, attribution_prompt, semantic_language_cue
-                options['system_prompt'] += '\n' + PLAN_CONTRACT
+                from .AgentPlanPrompts import (
+                    attribution_prompt, build_plan_contract, has_mammary_topic, semantic_language_cue,
+                )
                 task = self.task_snapshot
                 instruction = (task.get('reply_constraints') or {}).get('system_instruction') or {}
+                is_thought = instruction.get('kind') == 'thought'
+                scene = task.get('current_scene')
+                has_scene = scene is not None
+                is_scene_event = instruction.get('kind') == 'random_event' and bool(isinstance(scene, dict) and scene.get('fields'))
+                is_roleplay = (self.interaction_mode == 'virtual_roleplay') or has_scene or is_scene_event
+                mammary_parts = [
+                    self.current_text,
+                    *(str(r.get('content') or '') for r in (task.get('recent_raw_messages') or [])[-8:] if isinstance(r, dict)),
+                    json.dumps(scene, ensure_ascii=False) if has_scene else '',
+                ]
+                include_mammary = has_mammary_topic('\n'.join(mammary_parts))
+                options['system_prompt'] += '\n' + build_plan_contract(
+                    roleplay=is_roleplay,
+                    thought=is_thought,
+                    include_mammary=include_mammary,
+                )
                 cue = attribution_prompt(task.get('recent_raw_messages', []), task.get('current_user_batch', []),
-                                         thought=instruction.get('kind') == 'thought',
+                                         thought=is_thought,
                                          roleplay=self.interaction_mode == 'virtual_roleplay' and not instruction)
                 if cue:
                     options['system_prompt'] += '\n' + cue
                 lang_cue = semantic_language_cue(task.get('current_user_batch', []), task.get('recent_raw_messages', []))
                 if lang_cue:
                     options['system_prompt'] += '\n' + lang_cue
-                speaker_id = getattr(self, 'speaker_character_id', None)
-                if (self.interaction_mode == 'instant_messaging' and not instruction and
-                        (speaker_id == 'muffins' or is_official_reference_id(speaker_id, {'muffins'}))):
-                    options['system_prompt'] += (
-                        '\n【小呆的日常闲聊】随口聊天、示好或接玩笑时，intent 只留小呆此刻要回应的一点。'
-                        'required 只保留这轮确实需要说出的已知事实，没有就留空。对方的意思已经清楚时，直接说自己的感受或意愿。'
-                        '把短句、脱口半句和随口改口放在 writing_preferences，按语境让成稿自由选用。'
-                        '省去复述来意、解释比喻、编出误会过程和无关的职业细节。需要准确完成的任务仍按交付协议处理。'
-                    )
             result = await base_runner(prompt, config, {**tools, **extra}, **options)
             if result.get('finish_reason') == 'completed' and (
                     self.interaction_mode is None or ('load_chat_skill' in extra and self.mode_review_pending)):

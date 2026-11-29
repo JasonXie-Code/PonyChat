@@ -23,8 +23,13 @@ class BusinessTools:
             and not re.search(r'如果|假如|假设|不要|不用|取消|不需要', self.text))
         from .normal_lifecycle import is_explicit_character_death_action
         name = getattr(request, '_normal_speaker_character_name', '') or ''
+        targets_current_character = (
+            '你' in self.text
+            or bool(re.search(r'\b(?:you|your|yourself)\b', self.text, re.I))
+            or bool(name and name in self.text)
+        )
         self.death_expected = (is_explicit_character_death_action(self.text,character_name=name)
-            and ('你' in self.text or name and name in self.text)
+            and targets_current_character
             and not getattr(request, '_normal_dead_spirit_reply',False))
         self.schedule_guidance = schedule + str(settings.enabled)
         self.lifecycle_guidance = lifecycle
@@ -111,8 +116,12 @@ class BusinessTools:
         # alone is not evidence; semantic instructions prohibit jokes/hypotheticals.
         if re.search(r'如果|假如|假设|梦到|开玩笑|假死|装死|what if', row.get('content',''), re.I):
             raise HarnessToolValidationError(AUTONOMOUS_BUSINESS_TEXT['death_3'])
-        from .normal_lifecycle import death_action_evidence
-        if not re.search(r'死|斩首|爆头|心脏|喉咙|death|died|dead|kill|murder', death_action_evidence(row.get('content','')), re.I):
+        from .normal_lifecycle import death_action_evidence, is_explicit_character_death_action
+        content = row.get('content', '')
+        name = getattr(self.request, '_normal_speaker_character_name', '') or ''
+        if not (re.search(r'死|斩首|爆头|心脏|喉咙|脖子|death|died|dead|kill|murder|slay|slain|headshot|decapitat',
+                          death_action_evidence(content), re.I)
+                or is_explicit_character_death_action(content, character_name=name)):
             raise HarnessToolValidationError(AUTONOMOUS_BUSINESS_TEXT['death_4'])
         self.lifecycle = dict(arguments)
         cancelled = [item['id'] for item in self.schedules]

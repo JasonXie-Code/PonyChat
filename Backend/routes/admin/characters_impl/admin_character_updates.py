@@ -191,13 +191,17 @@ async def edit_character(body: dict):
             conn.row_factory = aiosqlite.Row
             await conn.execute("PRAGMA foreign_keys = OFF")
             await conn.execute("BEGIN IMMEDIATE")
-            # 先读出当前 data JSON
+            # 先读出当前 data JSON 与所属用户/认证状态
             async with conn.execute(
                 """
-                SELECT data, prompt, bio, name, avatar,
-                       COALESCE(is_official_source, 0) AS is_official_source
-                FROM characters
-                WHERE id = ?
+                SELECT c.data, c.prompt, c.bio, c.name, c.avatar,
+                       COALESCE(c.is_official_source, 0) AS is_official_source,
+                       COALESCE(c.is_official_reference, 0) AS is_official_reference,
+                       c.official_source_id,
+                       u.username AS owner_username
+                FROM characters c
+                LEFT JOIN users u ON u.id = c.user_id
+                WHERE c.id = ?
                 """,
                 (char_id,)
             ) as cur:
@@ -206,7 +210,17 @@ async def edit_character(body: dict):
             if not row:
                 raise HTTPException(status_code=404, detail="角色不存在")
 
-            data_json, old_prompt, old_bio, old_name, old_avatar, was_official_source = row
+            (
+                data_json,
+                old_prompt,
+                old_bio,
+                old_name,
+                old_avatar,
+                was_official_source,
+                was_official_reference,
+                old_official_source_id,
+                owner_username,
+            ) = row
             extra: dict = {}
             if data_json:
                 try:
@@ -241,9 +255,25 @@ async def edit_character(body: dict):
             _copy_profile_fields_from_body(body, extra)
             if "tags" in body:
                 extra["tags"] = _split_tags_from_body(body)
+            prompt_updated = False
             if "persona" in body:
                 direct_updates["prompt"] = body["persona"]
                 extra["prompt"] = body["persona"]
+                prompt_updated = True
+            elif "prompt" in body:
+                direct_updates["prompt"] = body["prompt"]
+                extra["prompt"] = body["prompt"]
+                prompt_updated = True
+            if prompt_updated:
+                validate_character_prompt_length(
+                    extra,
+                    prompt=direct_updates["prompt"],
+                    name=direct_updates.get("name") or extra.get("name") or old_name or "",
+                    owner_username=owner_username or "",
+                    is_official_source=int(was_official_source or 0) == 1,
+                    is_official_reference=int(was_official_reference or 0) == 1,
+                    official_source_id=str(old_official_source_id or "").strip(),
+                )
             if "avatar" in body and body["avatar"]:
                 direct_updates["avatar"] = body["avatar"]
                 extra["avatar"] = body["avatar"]
@@ -251,7 +281,7 @@ async def edit_character(body: dict):
                 extra.setdefault("name", old_name)
             if old_bio is not None and "bio" not in body:
                 extra.setdefault("bio", old_bio)
-            if old_prompt is not None and "persona" not in body:
+            if old_prompt is not None and not prompt_updated:
                 extra.setdefault("prompt", old_prompt)
             if old_avatar and "avatar" not in body:
                 extra.setdefault("avatar", old_avatar)

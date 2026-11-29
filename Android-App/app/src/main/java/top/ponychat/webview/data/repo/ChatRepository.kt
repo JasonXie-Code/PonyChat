@@ -147,7 +147,13 @@ class ChatRepository(private val prefs: AppPreferences) {
                         return false
                     }
                     "no_reply" -> {
-                        emit(ChatDelta.NoReply(jo.optString("reason").ifBlank { null }))
+                        emit(
+                            ChatDelta.NoReply(
+                                reason = jo.optString("reason").ifBlank { null },
+                                noReplyKind = jo.optString("no_reply_kind").ifBlank { null },
+                                noReplyHint = jo.optString("no_reply_hint").ifBlank { null },
+                            )
+                        )
                         return false
                     }
                     "error" -> {
@@ -225,7 +231,14 @@ class ChatRepository(private val prefs: AppPreferences) {
                         return false
                     }
                     "done" -> {
-                        emit(ChatDelta.Done(jobIdHolder[0]))
+                        emit(
+                            ChatDelta.Done(
+                                jobId = jobIdHolder[0],
+                                noReply = jo.optBoolean("no_reply", false),
+                                noReplyKind = jo.optString("no_reply_kind").ifBlank { null },
+                                noReplyHint = jo.optString("no_reply_hint").ifBlank { null },
+                            )
+                        )
                         return false
                     }
                 }
@@ -344,6 +357,8 @@ class ChatRepository(private val prefs: AppPreferences) {
                 }
                 val jobIdHolder: Array<String?> = arrayOfNulls(1)
                 var implicitNormalAcceptedEmitted = false
+                var structuredDoneEmitted = false
+                var structuredNoReplyEmitted = false
                 suspend fun emitImplicitNormalAcceptedIfNeeded(jo: JSONObject) {
                     if (!isNormalMode || implicitNormalAcceptedEmitted) return
                     when (jo.optString("type", "")) {
@@ -379,13 +394,19 @@ class ChatRepository(private val prefs: AppPreferences) {
                             if (line.startsWith("data:")) {
                                 val data = line.removePrefix("data:").trim()
                                 if (data == "[DONE]") {
-                                    emit(ChatDelta.Done(jobIdHolder[0]))
+                                    if (!structuredDoneEmitted) {
+                                        emit(ChatDelta.Done(jobIdHolder[0]))
+                                    }
                                     break
                                 }
                                 var payload = data
                                 try {
                                     if (data.startsWith("{")) {
                                         val jo = JSONObject(data)
+                                        when (jo.optString("type", "")) {
+                                            "done" -> structuredDoneEmitted = true
+                                            "no_reply" -> structuredNoReplyEmitted = true
+                                        }
                                         emitImplicitNormalAcceptedIfNeeded(jo)
                                         bubbleDisplayPacer.pace(jo, compensateElapsed = true)
                                         payload = jo.toString()
@@ -414,6 +435,10 @@ class ChatRepository(private val prefs: AppPreferences) {
                             if (!coroutineContext.isActive) return@flow
                             val e = events.get(i)
                             if (e is JSONObject) {
+                                when (e.optString("type", "")) {
+                                    "done" -> structuredDoneEmitted = true
+                                    "no_reply" -> structuredNoReplyEmitted = true
+                                }
                                 emitImplicitNormalAcceptedIfNeeded(e)
                                 bubbleDisplayPacer.pace(e, compensateElapsed = false)
                                 if (emitFromChatPayload(e.toString(), jobIdHolder)) {
@@ -421,19 +446,34 @@ class ChatRepository(private val prefs: AppPreferences) {
                                 }
                             }
                         }
+                        if (!structuredNoReplyEmitted && o.optBoolean("no_reply", false)) {
+                            emit(
+                                ChatDelta.NoReply(
+                                    reason = o.optString("reason").ifBlank { null },
+                                    noReplyKind = o.optString("no_reply_kind").ifBlank { null },
+                                    noReplyHint = o.optString("no_reply_hint").ifBlank { null },
+                                )
+                            )
+                        }
                     } else {
                         for (line in raw.lineSequence()) {
                             if (!coroutineContext.isActive) return@flow
                             if (line.startsWith("data:")) {
                                 val data = line.removePrefix("data:").trim()
                                 if (data == "[DONE]") {
-                                    emit(ChatDelta.Done(jobIdHolder[0]))
+                                    if (!structuredDoneEmitted) {
+                                        emit(ChatDelta.Done(jobIdHolder[0]))
+                                    }
                                     break
                                 }
                                 var payload = data
                                 try {
                                     if (data.startsWith("{")) {
                                         val jo = JSONObject(data)
+                                        when (jo.optString("type", "")) {
+                                            "done" -> structuredDoneEmitted = true
+                                            "no_reply" -> structuredNoReplyEmitted = true
+                                        }
                                         emitImplicitNormalAcceptedIfNeeded(jo)
                                         bubbleDisplayPacer.pace(jo, compensateElapsed = false)
                                         payload = jo.toString()
@@ -816,12 +856,21 @@ sealed class ChatDelta {
         val implicit: Boolean = false,
     ) : ChatDelta()
     data class Token(val text: String) : ChatDelta()
-    data class Done(val jobId: String?) : ChatDelta()
+    data class Done(
+        val jobId: String?,
+        val noReply: Boolean = false,
+        val noReplyKind: String? = null,
+        val noReplyHint: String? = null,
+    ) : ChatDelta()
     data class Error(val message: String) : ChatDelta()
     /** 今日配额已耗尽（HTTP 429 quota_exceeded） */
     data class QuotaExceeded(val message: String) : ChatDelta()
     /** 后端已保存用户消息，但本轮不会生成角色回复。 */
-    data class NoReply(val reason: String?) : ChatDelta()
+    data class NoReply(
+        val reason: String?,
+        val noReplyKind: String? = null,
+        val noReplyHint: String? = null,
+    ) : ChatDelta()
     /** 主对话元数据里携带的 token 用量，用于更新 UI 进度条 */
     data class Usage(val totalTokens: Int, val limitTokens: Int) : ChatDelta()
 

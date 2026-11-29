@@ -43,6 +43,7 @@ import top.ponychat.webview.CustomToast
 import top.ponychat.webview.audio.MobileVoiceEffect
 import top.ponychat.webview.data.local.ChatVoiceCache
 import top.ponychat.webview.data.model.Character
+import top.ponychat.webview.data.model.CharacterPromptLimits
 import top.ponychat.webview.data.model.VoiceAudioTransfer
 import top.ponychat.webview.data.prefs.AppPreferences
 import top.ponychat.webview.ui.common.AvatarCropDialog
@@ -135,9 +136,22 @@ fun CharacterEditScreen(
     var rawAvatarBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var nameError by remember { mutableStateOf(false) }
     var showExitConfirmDialog by remember { mutableStateOf(false) }
+    var showOverLimitExitDialog by remember { mutableStateOf(false) }
     val editBlocked = !isCreating && character?.isEditBlockedFor(prefs.username) == true
+    val promptLimit = remember(isCreating, character, prefs.username) {
+        if (isCreating) {
+            CharacterPromptLimits.limitForUsername(prefs.username)
+        } else {
+            character?.promptCharLimit(prefs.username)
+                ?: CharacterPromptLimits.limitForUsername(prefs.username)
+        }
+    }
+    val isPromptOverLimit = prompt.length > promptLimit
     fun showEditBlockedToast() {
         scope.launch { customToast.showSnackbar("此角色不可编辑") }
+    }
+    fun showPromptOverLimitToast() {
+        scope.launch { customToast.showSnackbar(CharacterPromptLimits.overLimitMessage(promptLimit)) }
     }
 
     DisposableEffect(Unit) {
@@ -400,11 +414,15 @@ fun CharacterEditScreen(
         )
     }
 
-    fun doSave() {
-        if (name.isBlank()) return
+    fun doSave(): Boolean {
+        if (name.isBlank()) return false
         if (editBlocked) {
             showEditBlockedToast()
-            return
+            return false
+        }
+        if (isPromptOverLimit) {
+            showPromptOverLimitToast()
+            return false
         }
         val tagList = tags.split(",", "，").map { it.trim() }.filter { it.isNotEmpty() }
         val voiceSettings = currentVoiceSettings()
@@ -437,38 +455,39 @@ fun CharacterEditScreen(
                 tags = tagList,
                 jailbreak = false
             )
+            return true
         } else {
-            character?.let {
-                viewModel.saveEditedCharacterFull(
-                    original = it,
-                    name = name.trim(),
-                    bio = profileIntro.trim(),
-                    prompt = prompt.trim(),
-                    preview = signature.trim(),
-                    avatar = avatarDataUrl ?: it.avatar ?: "",
-                    profileCover = profileCover,
-                    profilePhotos = profilePhotos,
-                    profileGender = profileGender.trim(),
-                    profileSpecies = profileSpecies.trim(),
-                    profileAge = profileAge.trim(),
-                    profilePersonality = profilePersonality.trim(),
-                    profileInterests = profileInterests.trim(),
-                    profileIntro = profileIntro.trim(),
-                    profileMbti = profileMbti.trim(),
-                    voiceEnabled = voiceSettings.enabled,
-                    voiceId = voiceSettings.voiceId,
-                    voiceInstruct = voiceSettings.voiceInstruct,
-                    voiceDecisionPolicy = voiceSettings.voiceDecisionPolicy,
-                    voiceSourceMode = voiceSettings.voiceSourceMode,
-                    voiceBaseVoiceId = voiceSettings.voiceBaseVoiceId,
-                    voiceReferenceAudioUrl = voiceSettings.voiceReferenceAudioUrl,
-                    voiceReferenceText = voiceSettings.voiceReferenceText,
-                    voiceProfileId = voiceSettings.voiceProfileId,
-                    voiceCloneStatus = voiceSettings.voiceCloneStatus,
-                    tags = tagList,
-                    jailbreak = existingJailbreak
-                )
-            }
+            val target = character ?: return false
+            viewModel.saveEditedCharacterFull(
+                original = target,
+                name = name.trim(),
+                bio = profileIntro.trim(),
+                prompt = prompt.trim(),
+                preview = signature.trim(),
+                avatar = avatarDataUrl ?: target.avatar ?: "",
+                profileCover = profileCover,
+                profilePhotos = profilePhotos,
+                profileGender = profileGender.trim(),
+                profileSpecies = profileSpecies.trim(),
+                profileAge = profileAge.trim(),
+                profilePersonality = profilePersonality.trim(),
+                profileInterests = profileInterests.trim(),
+                profileIntro = profileIntro.trim(),
+                profileMbti = profileMbti.trim(),
+                voiceEnabled = voiceSettings.enabled,
+                voiceId = voiceSettings.voiceId,
+                voiceInstruct = voiceSettings.voiceInstruct,
+                voiceDecisionPolicy = voiceSettings.voiceDecisionPolicy,
+                voiceSourceMode = voiceSettings.voiceSourceMode,
+                voiceBaseVoiceId = voiceSettings.voiceBaseVoiceId,
+                voiceReferenceAudioUrl = voiceSettings.voiceReferenceAudioUrl,
+                voiceReferenceText = voiceSettings.voiceReferenceText,
+                voiceProfileId = voiceSettings.voiceProfileId,
+                voiceCloneStatus = voiceSettings.voiceCloneStatus,
+                tags = tagList,
+                jailbreak = existingJailbreak
+            )
+            return true
         }
     }
 
@@ -512,17 +531,48 @@ fun CharacterEditScreen(
     }
 
     var hasSavedOnExit by remember { mutableStateOf(false) }
-    fun saveOnExit() {
-        if (hasSavedOnExit) return
-        hasSavedOnExit = true
-        if (!hasCharacterChanges()) return
-        doSave()
+    fun saveOnExit(): Boolean {
+        if (hasSavedOnExit) return true
+        if (!hasCharacterChanges()) {
+            hasSavedOnExit = true
+            return true
+        }
+        val saved = doSave()
+        if (saved) {
+            hasSavedOnExit = true
+        }
+        return saved
+    }
+
+    fun tryExplicitSave() {
+        if (editBlocked) {
+            showEditBlockedToast()
+            return
+        }
+        if (name.isBlank()) {
+            nameError = true
+            scope.launch { customToast.showSnackbar("请输入角色名称") }
+            return
+        }
+        if (isPromptOverLimit) {
+            showPromptOverLimitToast()
+            return
+        }
+        if (saveOnExit()) {
+            onNavigateBack()
+        }
     }
 
     fun tryNavigateBack() {
         if (isCreating && name.isBlank()) { showExitConfirmDialog = true; return }
-        saveOnExit()
-        onNavigateBack()
+        if (!editBlocked && isPromptOverLimit && (isCreating || hasCharacterChanges())) {
+            showPromptOverLimitToast()
+            showOverLimitExitDialog = true
+            return
+        }
+        if (saveOnExit()) {
+            onNavigateBack()
+        }
     }
 
     BackHandler { tryNavigateBack() }
@@ -533,7 +583,22 @@ fun CharacterEditScreen(
         topBar = {
             PonyTopBar(
                 title = if (isCreating) "创建角色" else "编辑角色",
-                onNavigateBack = { tryNavigateBack() }
+                onNavigateBack = { tryNavigateBack() },
+                actions = {
+                    if (!editBlocked) {
+                        TextButton(onClick = { tryExplicitSave() }) {
+                            Text(
+                                text = "保存",
+                                color = if (isPromptOverLimit) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                } else {
+                                    Primary
+                                },
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             )
         }
     ) { padding ->
@@ -777,7 +842,7 @@ fun CharacterEditScreen(
 
             // 角色设定卡片
             SettingsCard {
-                CardSectionTitleWithCount("角色详细设定", prompt.length)
+                CardSectionTitleWithCount("角色详细设定", prompt.length, promptLimit)
                 MultilineEditItem(
                     value = prompt,
                     onValueChange = { prompt = it },
@@ -786,6 +851,16 @@ fun CharacterEditScreen(
                     maxLines = 8,
                     enabled = !editBlocked,
                     onDisabledClick = ::showEditBlockedToast
+                )
+            }
+
+            if (isPromptOverLimit) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = CharacterPromptLimits.overLimitMessage(promptLimit),
+                    color = ErrorColor,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
             }
 
@@ -823,6 +898,20 @@ fun CharacterEditScreen(
                         onNavigateBack()
                     },
                     onDismiss = { showExitConfirmDialog = false }
+                )
+            }
+
+            if (showOverLimitExitDialog) {
+                PonyConfirmDialog(
+                    title = "无法保存修改",
+                    message = "${CharacterPromptLimits.overLimitMessage(promptLimit)}。现在退出将放弃本次修改，确认退出吗？",
+                    confirmText = "放弃退出",
+                    actionStyle = PonyDialogActionStyle.Danger,
+                    onConfirm = {
+                        showOverLimitExitDialog = false
+                        onNavigateBack()
+                    },
+                    onDismiss = { showOverLimitExitDialog = false }
                 )
             }
         }

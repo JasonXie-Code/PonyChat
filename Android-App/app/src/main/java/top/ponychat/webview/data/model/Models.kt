@@ -102,6 +102,20 @@ data class QuickMessageDeleteRequest(
     val username: String
 )
 
+object CharacterPromptLimits {
+    const val CERTIFIED_MAX_CHARS = 3000
+    const val USER_MAX_CHARS = 2000
+
+    fun isSystemUsername(username: String?): Boolean =
+        username?.trim()?.equals("System", ignoreCase = true) == true
+
+    fun limitForUsername(username: String?): Int =
+        if (isSystemUsername(username)) CERTIFIED_MAX_CHARS else USER_MAX_CHARS
+
+    fun overLimitMessage(limit: Int): String =
+        "角色设定超过上限（最多 $limit 字），请精简后再保存"
+}
+
 @Immutable
 data class Character(
     val id: String?,
@@ -163,6 +177,8 @@ data class Character(
     @SerializedName("officialSourceId") val officialSourceId: String? = null,
     /** true 表示该条目不能直接编辑，内容来自官方源 */
     @SerializedName("isOfficialReference") val isOfficialReference: Boolean = false,
+    @SerializedName("isOfficialSource") val isOfficialSource: Boolean = false,
+    @SerializedName("isCertified") val isCertified: Boolean = false,
     @SerializedName("voiceAvailable") val voiceAvailable: Boolean? = null,
     @SerializedName("canEdit") val canEdit: Boolean = true,
     /** 是否支持识图（主对话由服务端路由，默认视为支持；仅显式 false 时关闭） */
@@ -179,6 +195,19 @@ data class Character(
             owner?.trim()?.equals("System", ignoreCase = true) == true ||
             publicOwner?.trim()?.equals("System", ignoreCase = true) == true ||
             addedFrom?.trim()?.equals("System", ignoreCase = true) == true
+    fun isCertifiedCharacter(currentUsername: String? = null): Boolean =
+        CharacterPromptLimits.isSystemUsername(currentUsername) ||
+            isCertified ||
+            isOfficialSource ||
+            isOfficialReference ||
+            officialSourceId?.isNotBlank() == true ||
+            isSystemPublished()
+    fun promptCharLimit(currentUsername: String? = null): Int =
+        if (isCertifiedCharacter(currentUsername)) {
+            CharacterPromptLimits.CERTIFIED_MAX_CHARS
+        } else {
+            CharacterPromptLimits.USER_MAX_CHARS
+        }
     fun supportsCharacterVoice(): Boolean =
         voiceAvailable ?: (isSystemPublished() || isOfficialReference || officialSourceId?.isNotBlank() == true)
     fun isEditBlockedFor(username: String): Boolean =
@@ -276,10 +305,17 @@ data class Message(
     val isRetracted: Boolean = false,
     @SerializedName("content_format") val contentFormat: String? = null,
     @SerializedName("source_quote_has_intro") val sourceQuoteHasIntro: Boolean = false,
-    @SerializedName("system_instruction") val systemInstruction: String? = null
+    @SerializedName("system_instruction") val systemInstruction: String? = null,
+    /** UI-only：普通模式本轮无角色回复时的提示类型（character_silence/user_stop/character_dead/system_skip），绝不发往后端/LLM。 */
+    val noReplyKind: String? = null
 ) {
     fun isUser() = role == "user"
     fun isAssistant() = role == "assistant"
+    fun isNoReplyNotice() = role == ROLE_NO_REPLY_NOTICE
+
+    companion object {
+        const val ROLE_NO_REPLY_NOTICE = "no_reply_notice"
+    }
 }
 
 @Immutable

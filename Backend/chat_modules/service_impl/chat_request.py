@@ -209,6 +209,8 @@ async def handle_chat_request(
                         reason=reason,
                         save_ok=save_ok,
                         save_msg=save_msg or "",
+                        no_reply_kind="character_dead",
+                        request=request,
                     )
         except Exception as lifecycle_err:
             logger.error("[NormalLifecycle] 检查死亡状态失败，停止生成: %s", lifecycle_err)

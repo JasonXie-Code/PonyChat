@@ -155,6 +155,43 @@ def character_profile_reference_guidance(char: dict) -> str:
     )))
 
 
+def build_character_cognitive_meta(char: dict) -> dict:
+    """Build structured profile cognitive anchors for the cognition layer only."""
+    if not isinstance(char, dict):
+        return {}
+    name = _clean_profile_text(char.get("name"))
+    species = _clean_profile_text(char.get("profileSpecies"))
+    gender = _clean_profile_text(char.get("profileGender"))
+    age = _clean_profile_text(char.get("profileAge"))
+    mbti_code = _clean_profile_text(char.get("profileMbti")).upper()
+    personality = _clean_profile_text(char.get("profilePersonality"))
+    intro = (
+        _clean_profile_text(char.get("profileIntro"))
+        or _clean_profile_text(char.get("bio"))
+        or _clean_profile_text(char.get("description"))
+    )
+    prompt = _clean_profile_text(char.get("prompt"))
+    if not any((name, species, gender, age, mbti_code, personality, intro, prompt)):
+        return {}
+    meta: dict = {
+        "profile_is_system_reference_only": True,
+        "mbti_is_behavioral_tendency_only": True,
+        "character_does_not_recite_profile_labels": True,
+    }
+    if species:
+        meta["species"] = species
+    if gender:
+        meta["gender"] = gender
+    if age:
+        meta["age"] = age
+    if mbti_code:
+        meta["mbti"] = mbti_code
+        mbti_desc = _MBTI_STYLE_DESCRIPTIONS.get(mbti_code, "")
+        if mbti_desc:
+            meta["mbti_tendency_reference"] = mbti_desc
+    return meta
+
+
 
 
 

@@ -263,9 +263,13 @@ fun ChatViewModel.sendMessage(
                     }
                     is ChatDelta.NoReply -> {
                         if (currentMode == "normal") {
-                            _state.value = _state.value.copy(isStreaming = false, galgameStreamingStep = null)
-                            stopReplyTimer()
-                            onNormalReplyRoundFinished()
+                            handleNormalNoReplyNotice(
+                                character = character,
+                                noReplyKind = delta.noReplyKind,
+                                noReplyHint = delta.noReplyHint,
+                                reason = delta.reason,
+                                quotaExceededInRound = false,
+                            )
                         }
                     }
                     is ChatDelta.AssistantParagraph -> {
@@ -563,6 +567,7 @@ fun ChatViewModel.resendLastUserMessage() {
         var doneReceived = false
         var streamFailed = false
         var noReplyReceived = false
+        var quotaExceededInRound = false
         val recoveryStartSeq = _state.value.messages.mapNotNull { it.sequenceNumber }.maxOrNull()
         val recoveryStartedAt = System.currentTimeMillis()
 
@@ -656,17 +661,16 @@ fun ChatViewModel.resendLastUserMessage() {
                         currentJobId = null
                     }
                     is ChatDelta.NoReply -> {
-                        if (currentMode == "normal") {
+                        if (currentMode == "normal" && !noReplyReceived) {
                             noReplyReceived = true
                             doneReceived = true
-                            normalAcceptedRecoveryJob?.cancel()
-                            normalAcceptedRecoveryJob = null
-                            replyRecoveryPollJob?.cancel()
-                            replyRecoveryPollJob = null
-                            _state.value = _state.value.copy(isStreaming = false, galgameStreamingStep = null)
-                            stopReplyTimer()
-                            onNormalReplyRoundFinished()
-                            triggerAutoSave(character, saveIntent = "user_edit")
+                            handleNormalNoReplyNotice(
+                                character = character,
+                                noReplyKind = delta.noReplyKind,
+                                noReplyHint = delta.noReplyHint,
+                                reason = delta.reason,
+                                quotaExceededInRound = quotaExceededInRound,
+                            )
                         }
                     }
                     is ChatDelta.AssistantParagraph -> {
@@ -737,6 +741,17 @@ fun ChatViewModel.resendLastUserMessage() {
                         if (isNormalMode && noReplyReceived) {
                             return@collect
                         }
+                        if (isNormalMode && delta.noReply && receivedNormalParagraphCount == 0 && !normalAssistantVisible) {
+                            noReplyReceived = true
+                            handleNormalNoReplyNotice(
+                                character = character,
+                                noReplyKind = delta.noReplyKind,
+                                noReplyHint = delta.noReplyHint,
+                                reason = null,
+                                quotaExceededInRound = quotaExceededInRound,
+                            )
+                            return@collect
+                        }
                         // 用发送时捕获的 currentMode 而非当前状态，防止模式切换后旧流式响应串入新模式列表
                         val isGalgameMode = currentMode == "galgame" || currentMode == "galgame_lock"
                         if (isGalgameMode) {
@@ -804,6 +819,7 @@ fun ChatViewModel.resendLastUserMessage() {
                         incrementRetryCount()
                     }
                     is ChatDelta.QuotaExceeded -> {
+                        quotaExceededInRound = true
                         if (isNormalMode) {
                             noReplyReceived = true
                             doneReceived = true

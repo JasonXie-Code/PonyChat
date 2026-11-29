@@ -240,7 +240,8 @@ def test_story_shortcut_reaches_agent_as_interaction_contract(database, monkeypa
         assert data['story_shortcut_contract'] == 'load_chat_skill:shortcut'
         assert not data.get('description_shortcut_contract')
         manual = await tools['load_chat_skill'].callback({'name': 'shortcut'})
-        assert '承接实际结果' in manual['instructions']
+        assert '本轮系统指令类型：story' in manual['instructions']
+        assert '真正变化' in manual['instructions']
         await tools['load_chat_skill'].callback({'name': 'instant_messaging'})
         await tools['read_character_reference'].callback({'query': '独角兽 种族'})
         await read_expression_contract(tools, paths=('interaction_reply',))

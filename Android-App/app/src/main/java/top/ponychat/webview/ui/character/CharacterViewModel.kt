@@ -21,6 +21,7 @@ import top.ponychat.webview.data.api.NetworkClient
 import top.ponychat.webview.data.local.LocalCacheStore
 import top.ponychat.webview.data.model.Character
 import top.ponychat.webview.data.model.CharacterLikeResponse
+import top.ponychat.webview.data.model.CharacterPromptLimits
 import top.ponychat.webview.data.model.CharacterVoiceDesignResponse
 import top.ponychat.webview.data.model.CharacterVoiceReferenceUploadResponse
 import top.ponychat.webview.data.prefs.AppPreferences
@@ -698,8 +699,20 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
 
     // ==================== 角色 CRUD ====================
 
+    private fun rejectPromptIfOverLimit(prompt: String, limit: Int): Boolean {
+        if (prompt.length > limit) {
+            _state.value = _state.value.copy(
+                actionMessage = CharacterPromptLimits.overLimitMessage(limit)
+            )
+            return true
+        }
+        return false
+    }
+
     /** 创建新角色 */
     fun createCharacter(name: String, bio: String, prompt: String, preview: String = "") {
+        val limit = CharacterPromptLimits.limitForUsername(prefs.username)
+        if (rejectPromptIfOverLimit(prompt, limit)) return
         val newChar = Character(
             id = UUID.randomUUID().toString(),
             name = name,
@@ -736,6 +749,8 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
             _state.value = _state.value.copy(actionMessage = "此角色不可编辑")
             return
         }
+        val limit = original.promptCharLimit(prefs.username)
+        if (rejectPromptIfOverLimit(prompt, limit)) return
         val updated = original.copy(
             name = name,
             bio = bio,
@@ -780,6 +795,8 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
         tags: List<String> = emptyList(),
         jailbreak: Boolean = false
     ) {
+        val limit = CharacterPromptLimits.limitForUsername(prefs.username)
+        if (rejectPromptIfOverLimit(prompt, limit)) return
         val newChar = Character(
             id = UUID.randomUUID().toString(),
             name = name,
@@ -853,6 +870,8 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
             _state.value = _state.value.copy(actionMessage = "此角色不可编辑")
             return
         }
+        val limit = original.promptCharLimit(prefs.username)
+        if (rejectPromptIfOverLimit(prompt, limit)) return
         val updated = original.copy(
             name = name,
             bio = bio,
@@ -892,6 +911,8 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
     /** 复制角色 */
     fun duplicateCharacter(character: Character) {
         val username = prefs.username.trim()
+        val limit = CharacterPromptLimits.limitForUsername(username)
+        if (rejectPromptIfOverLimit(character.effectivePrompt(), limit)) return
         val copy = character.copy(
             id = UUID.randomUUID().toString(),
             name = "${character.displayName()} 的副本",
@@ -905,6 +926,8 @@ class CharacterViewModel(application: Application) : AndroidViewModel(applicatio
             latestSourceContentHash = null,
             officialSourceId = null,
             isOfficialReference = false,
+            isOfficialSource = false,
+            isCertified = false,
             owner = username,
             ownerRaw = username,
             publicOwner = username,

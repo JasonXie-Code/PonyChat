@@ -197,6 +197,7 @@ fun ChatDisplaySettingsScreen(
     onDebugInjectPendingUserAccept: () -> Unit = {},
     onDebugInjectTimedOutUserAccept: () -> Unit = {},
     onDebugAcceptPendingUsers: () -> Unit = {},
+    onDebugInjectNoReplyNotice: (String) -> Unit = {},
     onDebugInjectDelayedNormalSingle: () -> Unit = {},
     onDebugInjectDelayedNormalInstantTriple: () -> Unit = {},
     onDebugInjectDelayedNormalIntervalTriple: () -> Unit = {},
@@ -1000,6 +1001,41 @@ fun ChatDisplaySettingsScreen(
                                     border = BorderStroke(1.dp, Color(0xFF22C55E).copy(alpha = 0.6f)),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                                 ) { Text("标记已接受", style = MaterialTheme.typography.labelSmall, color = Color(0xFF22C55E)) }
+                            }
+                            if (!isGalgame) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "无回复提示胶囊预览",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onDebugInjectNoReplyNotice(NO_REPLY_KIND_CHARACTER_SILENCE) },
+                                        border = BorderStroke(1.dp, debugOrange.copy(alpha = 0.5f)),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                    ) { Text("角色沉默", style = MaterialTheme.typography.labelSmall, color = debugOrange) }
+                                    OutlinedButton(
+                                        onClick = { onDebugInjectNoReplyNotice(NO_REPLY_KIND_USER_STOP) },
+                                        border = BorderStroke(1.dp, debugOrange.copy(alpha = 0.5f)),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                    ) { Text("要求停止", style = MaterialTheme.typography.labelSmall, color = debugOrange) }
+                                    OutlinedButton(
+                                        onClick = { onDebugInjectNoReplyNotice(NO_REPLY_KIND_CHARACTER_DEAD) },
+                                        border = BorderStroke(1.dp, debugOrange.copy(alpha = 0.5f)),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                    ) { Text("角色已死", style = MaterialTheme.typography.labelSmall, color = debugOrange) }
+                                    OutlinedButton(
+                                        onClick = { onDebugInjectNoReplyNotice(NO_REPLY_KIND_SYSTEM_SKIP) },
+                                        border = BorderStroke(1.dp, debugOrange.copy(alpha = 0.5f)),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                    ) { Text("系统跳过", style = MaterialTheme.typography.labelSmall, color = debugOrange) }
+                                }
                             }
                             Spacer(Modifier.height(8.dp))
                             Text(

@@ -2,11 +2,179 @@
 from __future__ import annotations
 from .Prompts import AUTONOMOUS_SERVICE_TEXT
 
+from contextlib import closing
 from dataclasses import asdict
+from datetime import datetime, timezone
 import asyncio
 import json
+import os
+import sqlite3
 import time
 from types import SimpleNamespace
+
+
+EMOTIONAL_CARRYOVER_MAX_AGE_HOURS = 12.0
+EMOTIONAL_CARRYOVER_FRESH_MINUTES = 360
+_ESTABLISHED_ROMANTIC_STAGES = frozenset({"flirting", "committed_partner", "intimate_partner"})
+_NEUTRAL_EMOTION_LABELS = frozenset({"", "neutral", "none"})
+_NORMAL_EMOTION_STATE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS normal_emotion_state (
+    username TEXT NOT NULL,
+    character_id TEXT NOT NULL,
+    conversation_id TEXT NOT NULL,
+    period_key TEXT NOT NULL,
+    baseline_json TEXT DEFAULT '{}',
+    reactive_json TEXT DEFAULT '{}',
+    emotion_blend TEXT DEFAULT '',
+    updated_ms INTEGER DEFAULT 0,
+    PRIMARY KEY(username, character_id, conversation_id)
+)
+"""
+
+
+def _resolve_emotion_period_key(client_context=None) -> str:
+    try:
+        from .emotion_state import period_key
+        return str(period_key(client_context))
+    except Exception:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def load_recent_emotional_carryover(
+    db_path,
+    username: str,
+    character_id: str,
+    conversation_id: str,
+    *,
+    now_ms: int | None = None,
+    max_age_hours: float = EMOTIONAL_CARRYOVER_MAX_AGE_HOURS,
+) -> dict | None:
+    """Read recent short-term emotional carryover without resetting across period boundaries."""
+    if not db_path or not username or not character_id or not conversation_id:
+        return None
+    db_path_str = str(db_path)
+    if not os.path.exists(db_path_str):
+        return None
+    current_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    max_age_ms = max(0, int(float(max_age_hours) * 3600 * 1000))
+    try:
+        with closing(sqlite3.connect(db_path_str, timeout=1.0)) as conn:
+            conn.execute("PRAGMA busy_timeout = 500")
+            row = conn.execute(
+                """SELECT period_key, baseline_json, reactive_json, emotion_blend, updated_ms
+                   FROM normal_emotion_state
+                   WHERE username=? AND character_id=? AND conversation_id=?""",
+                (username, character_id, conversation_id),
+            ).fetchone()
+    except Exception:
+        return None
+    if not row:
+        return None
+    try:
+        updated_ms = int(row[4] or 0)
+    except (TypeError, ValueError):
+        return None
+    if updated_ms <= 0:
+        return None
+    elapsed_ms = current_ms - updated_ms
+    if elapsed_ms < -60_000 or elapsed_ms > max_age_ms:
+        return None
+    elapsed_ms = max(0, elapsed_ms)
+    try:
+        reactive = json.loads(row[2] or "{}")
+    except Exception:
+        reactive = {}
+    if not isinstance(reactive, dict):
+        reactive = {}
+    emotion_blend = str(row[3] or "").strip()
+    raw_emotion = str(reactive.get("recent_emotion") or reactive.get("label") or emotion_blend or "").strip()
+    emotion = "" if raw_emotion.lower() in _NEUTRAL_EMOTION_LABELS else raw_emotion[:300]
+    inner_stance = str(reactive.get("inner_stance") or "").strip()[:180]
+    if not emotion and not inner_stance:
+        return None
+    minutes_ago = max(0, int(elapsed_ms // 60_000))
+    return {
+        "emotion": emotion,
+        "inner_stance": inner_stance,
+        "updated_at": datetime.fromtimestamp(updated_ms / 1000, tz=timezone.utc).isoformat(),
+        "updated_at_ms": updated_ms,
+        "minutes_ago": minutes_ago,
+        "carryover_strength": "fresh" if minutes_ago <= EMOTIONAL_CARRYOVER_FRESH_MINUTES else "fading",
+        "unresolved": bool(reactive.get("unresolved", True)),
+    }
+
+
+def save_recent_emotional_carryover(
+    db_path,
+    username: str,
+    character_id: str,
+    conversation_id: str,
+    emotional_state: dict | None,
+    *,
+    client_context=None,
+    now_ms: int | None = None,
+) -> bool:
+    """Persist short-term emotional carryover into normal_emotion_state without schema changes."""
+    if not db_path or not username or not character_id or not conversation_id or not isinstance(emotional_state, dict):
+        return False
+    emotion = str(emotional_state.get("emotion") or "").strip()[:300]
+    inner_stance = str(emotional_state.get("inner_stance") or "").strip()[:180]
+    if not emotion and not inner_stance:
+        return False
+    updated_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    period = _resolve_emotion_period_key(client_context)
+    reactive_payload = {
+        "label": emotion or "lingering",
+        "recent_emotion": emotion,
+        "inner_stance": inner_stance,
+        "updated_at_ms": updated_ms,
+        "unresolved": bool(emotional_state.get("unresolved", True)),
+        "source": "autonomous_turn",
+    }
+    blend = emotion[:900] if emotion else inner_stance[:900]
+    try:
+        with closing(sqlite3.connect(str(db_path), timeout=2.0)) as conn, conn:
+            conn.execute("PRAGMA busy_timeout = 500")
+            conn.execute(_NORMAL_EMOTION_STATE_TABLE_SQL)
+            conn.execute(
+                """INSERT INTO normal_emotion_state
+                       (username, character_id, conversation_id, period_key,
+                        baseline_json, reactive_json, emotion_blend, updated_ms)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(username, character_id, conversation_id) DO UPDATE SET
+                       period_key=excluded.period_key,
+                       reactive_json=excluded.reactive_json,
+                       emotion_blend=excluded.emotion_blend,
+                       updated_ms=excluded.updated_ms
+                   WHERE excluded.updated_ms >= normal_emotion_state.updated_ms""",
+                (
+                    username,
+                    character_id,
+                    conversation_id,
+                    period,
+                    "{}",
+                    json.dumps(reactive_payload, ensure_ascii=False),
+                    blend,
+                    updated_ms,
+                ),
+            )
+        return True
+    except Exception:
+        return False
+
+
+def _annotate_relationship_context(relationship_context):
+    """Attach precedence flags when an established romantic/partner stage is active."""
+    if not isinstance(relationship_context, dict):
+        return relationship_context
+    stage = str(relationship_context.get("relationship_stage") or "").strip().lower()
+    if stage not in _ESTABLISHED_ROMANTIC_STAGES:
+        return relationship_context
+    return {
+        **relationship_context,
+        "authoritative_current_relationship": True,
+        "overrides_profile_single_status": True,
+    }
 
 
 def agent_planner_result(defaults, result, relationship_context=None, relationship_decision=None):
@@ -220,8 +388,23 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         scene_state = await asyncio.to_thread(load_scene, store) if store is not None else None
         relationship_context = (await asyncio.to_thread(project_relationship, config.DB_PATH, request.username, speaker)
                                 if request.username and speaker else None)
+        effective_relationship_context = _annotate_relationship_context(relationship_context)
         from ..agent_memory.relationship_control import control, effective_decision
         current_relationship = normalize_decision(relationship_context)
+        try:
+            recent_emotional_carryover = (
+                await asyncio.to_thread(
+                    load_recent_emotional_carryover,
+                    config.DB_PATH,
+                    request.username,
+                    speaker,
+                    request.conversation_id,
+                )
+                if request.username and speaker and request.conversation_id
+                else None
+            )
+        except Exception:
+            recent_emotional_carryover = None
 
         pending_relationship = None
 
@@ -243,8 +426,9 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             return update
 
         character = await asyncio.to_thread(load_character_from_db, request.username, speaker)
-        from .character import character_profile_reference_guidance
+        from .character import build_character_cognitive_meta, character_profile_reference_guidance
         home_profile = build_character_profile_prompt_block(character or {}, include_guidance=False)
+        character_cognitive_meta = build_character_cognitive_meta(character or {}) or None
         # Search creator-authored facts, not the legacy prompt's generated
         # anatomy and operating instructions. Official references are already
         # resolved by load_character_from_db.
@@ -270,9 +454,11 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             current_image_blocks=current_image_blocks,
             sticker_tools=None if request._normal_shortcut_no_auxiliary else stickers,
             speaker_character_id=speaker, web_search_tools=web_search, web_image_tools=web_images,
-            calendar_memory=calendar_memory, relationship_context=relationship_context,
+            calendar_memory=calendar_memory, relationship_context=effective_relationship_context,
             memory_fragments=memory_fragments,
             scene_state=scene_state, voice_available=request._normal_voice_available,
+            recent_emotional_carryover=recent_emotional_carryover,
+            character_cognitive_meta=character_cognitive_meta,
             defer_state=request._defer_reply_state,
             relationship_updater=update_relationship)
     except BaseException as exc:
@@ -304,6 +490,16 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     request._autonomous_harness = True
     request._autonomous_scene_snapshot = scene_state
     request._autonomous_scene_patch = result.get('scene_patch')
+    emotional_state = result.get('emotional_state')
+    if isinstance(emotional_state, dict) and (emotional_state.get('emotion') or emotional_state.get('inner_stance')):
+        request._autonomous_emotional_state = {**emotional_state, 'updated_at_ms': int(time.time() * 1000)}
+        request._autonomous_emotion_scope = (
+            config.DB_PATH,
+            request.username,
+            speaker,
+            request.conversation_id,
+            getattr(request, 'client_context', None),
+        )
     if request._defer_reply_state:
         from .autonomous_normal import _explicit_memory_request
         from .autonomous_contracts import user_batch
@@ -314,6 +510,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             'messages': context, 'profile': reference_profile or profile,
             'bubble_count': result['bubble_count'],
             'interaction_mode': result.get('interaction_mode'),
+            'emotional_state': getattr(request, '_autonomous_emotional_state', None),
             'required_memory_ids': [m['message_id'] for m in batch if m.get('message_id')
                 and _explicit_memory_request(str(m.get('content') or ''))],
             'description': bool(business.shortcut.description),
@@ -398,6 +595,24 @@ async def settle_autonomous_usage(request, effective_username):
 
 
 def finalize_autonomous_memory(request, *, save_ok, generation_is_current):
+    if save_ok and generation_is_current():
+        emotional_state = getattr(request, "_autonomous_emotional_state", None)
+        emotion_scope = getattr(request, "_autonomous_emotion_scope", None)
+        if isinstance(emotional_state, dict) and emotion_scope and len(emotion_scope) >= 4:
+            try:
+                db_path, username, char_id, conv_id = emotion_scope[:4]
+                client_context = emotion_scope[4] if len(emotion_scope) > 4 else None
+                save_recent_emotional_carryover(
+                    db_path,
+                    username,
+                    char_id,
+                    conv_id,
+                    emotional_state,
+                    client_context=client_context,
+                    now_ms=emotional_state.get("updated_at_ms"),
+                )
+            except Exception:
+                pass
     store = getattr(request, "_autonomous_memory_store", None)
     if store is None:
         return []

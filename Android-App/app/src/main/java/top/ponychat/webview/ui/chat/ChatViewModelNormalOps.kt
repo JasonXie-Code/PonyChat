@@ -646,6 +646,53 @@ private suspend fun ChatViewModel.cancelProactiveGenerationForUserMessage() {
     }
 }
 
+internal fun ChatViewModel.handleNormalNoReplyNotice(
+    character: Character,
+    noReplyKind: String?,
+    noReplyHint: String?,
+    reason: String?,
+    quotaExceededInRound: Boolean,
+) {
+    normalAcceptedRecoveryJob?.cancel()
+    normalAcceptedRecoveryJob = null
+    replyRecoveryPollJob?.cancel()
+    replyRecoveryPollJob = null
+    currentJobId = null
+    val pendingKeys = _state.value.messages
+        .asSequence()
+        .filter { it.isUser() && it.isPendingServerAccept }
+        .map { uiMessageKey(it) }
+        .toSet()
+    markNormalUsersAcceptedByServer(normalGenerationUserIds + pendingKeys)
+    clearPendingSendFailurePrompt("normal_no_reply")
+
+    val isQuotaNoReply = quotaExceededInRound || reason.equals("quota_exceeded", ignoreCase = true)
+    val currentState = _state.value
+    val nextMessages = if (!isQuotaNoReply && currentState.mode == "normal") {
+        val notice = buildUiOnlyNoReplyNoticeMessage(
+            noReplyKind = noReplyKind,
+            noReplyHint = noReplyHint,
+            characterName = character.displayName(),
+            existingMessages = currentState.messages,
+        )
+        orderedUiMessages(currentState.messages + notice)
+    } else {
+        currentState.messages
+    }
+    _state.value = currentState.copy(
+        messages = nextMessages,
+        isStreaming = false,
+        galgameStreamingStep = null,
+        error = null,
+        errorDebug = null,
+    )
+    stopReplyTimer()
+    onNormalReplyRoundFinished()
+    if (!isQuotaNoReply) {
+        triggerAutoSave(character, saveIntent = "user_edit")
+    }
+}
+
 internal fun ChatViewModel.onNormalReplyRoundFinished() {
     normalTransportRetryJob?.cancel()
     normalTransportRetryJob = null
@@ -801,6 +848,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
         var doneReceived = false
         var cancelledByServer = false
         var noReplyReceived = false
+        var quotaExceededInRound = false
 
         fun handleNormalStreamFailure(err: Throwable, source: String) {
             if (failureHandled) return
@@ -918,20 +966,33 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                         onNormalReplyRoundFinished()
                     }
                     is ChatDelta.NoReply -> {
-                        noReplyReceived = true
-                        doneReceived = true
-                        normalAcceptedRecoveryJob?.cancel()
-                        normalAcceptedRecoveryJob = null
-                        replyRecoveryPollJob?.cancel()
-                        replyRecoveryPollJob = null
-                        currentJobId = null
-                        _state.value = _state.value.copy(isStreaming = false)
-                        stopReplyTimer()
-                        onNormalReplyRoundFinished()
-                        triggerAutoSave(character, saveIntent = "user_edit")
+                        if (!noReplyReceived) {
+                            noReplyReceived = true
+                            doneReceived = true
+                            handleNormalNoReplyNotice(
+                                character = character,
+                                noReplyKind = delta.noReplyKind,
+                                noReplyHint = delta.noReplyHint,
+                                reason = delta.reason,
+                                quotaExceededInRound = quotaExceededInRound,
+                            )
+                        }
                     }
                     is ChatDelta.Done -> {
                         if (cancelledByServer || noReplyReceived) {
+                            currentJobId = delta.jobId
+                            return@collect
+                        }
+                        if (delta.noReply && receivedNormalParagraphCount == 0 && !normalAssistantVisible) {
+                            noReplyReceived = true
+                            doneReceived = true
+                            handleNormalNoReplyNotice(
+                                character = character,
+                                noReplyKind = delta.noReplyKind,
+                                noReplyHint = delta.noReplyHint,
+                                reason = null,
+                                quotaExceededInRound = quotaExceededInRound,
+                            )
                             currentJobId = delta.jobId
                             return@collect
                         }
@@ -982,6 +1043,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                         onNormalReplyRoundFinished()
                     }
                     is ChatDelta.QuotaExceeded -> {
+                        quotaExceededInRound = true
                         noReplyReceived = true
                         doneReceived = true
                         val markedForRetry = if (!acceptedByServer) {

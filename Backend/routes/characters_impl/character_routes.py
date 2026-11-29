@@ -30,6 +30,11 @@ from ..reasoning_config import apply_llm_task_payload_config, llm_task_float
 from ..reasoning_policy import resolve_software_reasoning_policy
 from ..refusal_detector import is_refusal, is_invalid_context_summary
 from ..character_voice_registration import ensure_character_voice_registered
+from ..character_limits import (
+    character_prompt_limit,
+    extract_character_prompt,
+    validate_character_prompt_length,
+)
 from ..user_identity import USER_MEMORY_PLACEHOLDER, normalize_user_memory_text
 
 router = APIRouter(prefix="/api")
@@ -145,6 +150,94 @@ def _parse_updated_at(value) -> Optional[float]:
     except Exception:
         return None
 
+async def _load_existing_character_prompt_records(db, username: str) -> Dict[str, Dict[str, Any]]:
+    """读取用户当前可见角色的 prompt 与官方标记，用于区分存量未修改角色与新/改动角色。"""
+    records: Dict[str, Dict[str, Any]] = {}
+    async with aiosqlite.connect(db.db_path) as conn:
+        user_id = await db._get_user_id(conn, username)
+        async with conn.execute(
+            """SELECT id, prompt,
+                      COALESCE(is_official_source, 0),
+                      COALESCE(is_official_reference, 0),
+                      official_source_id
+               FROM characters
+               WHERE user_id = ? AND COALESCE(is_hidden, 0) = 0""",
+            (user_id,),
+        ) as cur:
+            for row in await cur.fetchall():
+                cid = str(row[0] or "").strip()
+                if not cid:
+                    continue
+                records[cid] = {
+                    "prompt": "" if row[1] is None else str(row[1]),
+                    "is_official_source": int(row[2] or 0) == 1,
+                    "is_official_reference": int(row[3] or 0) == 1,
+                    "official_source_id": str(row[4] or "").strip(),
+                }
+    return records
+
+
+def _validate_save_characters_prompt_limits(
+    *,
+    username: str,
+    characters: list,
+    existing_prompt_records: Dict[str, Dict[str, Any]],
+    save_intent: str,
+    explicit_deleted_characters: set,
+) -> None:
+    """校验角色设定字数上限（认证角色 3000 字，用户创建角色 2000 字）。
+
+    兼容存量超长角色：若某角色在 DB 中已存在且 prompt 与 DB 完全一致、
+    且不是单角色显式 user_edit（无 deleted_characters），允许其在批量同步中透传，
+    避免阻断用户保存/删除/排序其它角色；新增、修改 prompt 或显式单角色编辑均严格拦截。
+    """
+    single_char_explicit_edit = (
+        save_intent == "user_edit"
+        and len(characters) == 1
+        and not explicit_deleted_characters
+    )
+    for char in characters:
+        if not isinstance(char, dict):
+            continue
+        char_id = str(char.get("id") or "").strip()
+        existing_rec = existing_prompt_records.get(char_id) if char_id else None
+        # 已落库的官方引用角色为只读引用，客户端无法修改其 prompt（DAO 会清空并指向官方源）
+        if existing_rec and existing_rec["is_official_reference"] and existing_rec["official_source_id"]:
+            continue
+        incoming_prompt = extract_character_prompt(char)
+        is_official_source = bool(existing_rec["is_official_source"]) if existing_rec else False
+        is_official_reference = bool(existing_rec["is_official_reference"]) if existing_rec else False
+        official_source_id = existing_rec["official_source_id"] if existing_rec else ""
+        limit = character_prompt_limit(
+            char,
+            owner_username=username,
+            is_official_source=is_official_source,
+            is_official_reference=is_official_reference,
+            official_source_id=official_source_id,
+        )
+        if len(incoming_prompt) <= limit:
+            continue
+        is_untouched_legacy = (
+            existing_rec is not None
+            and incoming_prompt == existing_rec["prompt"]
+            and not single_char_explicit_edit
+        )
+        if is_untouched_legacy:
+            logger.debug(
+                f"[PromptLimit] 放行未修改的存量超长角色设定: user={username}, "
+                f"char_id={char_id[:12]}..., len={len(incoming_prompt)}, limit={limit}, save_intent={save_intent}"
+            )
+            continue
+        validate_character_prompt_length(
+            char,
+            prompt=incoming_prompt,
+            owner_username=username,
+            is_official_source=is_official_source,
+            is_official_reference=is_official_reference,
+            official_source_id=official_source_id,
+        )
+
+
 @router.post("/save_characters")
 async def save_characters(payload: dict, x_client_id: Optional[str] = Header(None)):
     """保存用户创建的角色和对话消息（纯数据库模式）"""
@@ -191,11 +284,15 @@ async def save_characters(payload: dict, x_client_id: Optional[str] = Header(Non
             convs_dao = ConversationsDAO(db)
             galgame_dao = GalgameDAO(db)
             avatars_dao = AvatarsDAO(db)
-            existing_character_ids_before_save = {
-                str(c.get("id"))
-                for c in await chars_dao.load_characters(username)
-                if isinstance(c, dict) and c.get("id")
-            }
+            existing_prompt_records = await _load_existing_character_prompt_records(db, username)
+            _validate_save_characters_prompt_limits(
+                username=username,
+                characters=characters,
+                existing_prompt_records=existing_prompt_records,
+                save_intent=save_intent,
+                explicit_deleted_characters=explicit_deleted_characters,
+            )
+            existing_character_ids_before_save = set(existing_prompt_records.keys())
             
             # 处理头像转换
             import base64
@@ -579,6 +676,8 @@ async def save_characters(payload: dict, x_client_id: Optional[str] = Header(Non
                 "save_failures": save_failures,
             }
         return {"status": "success", "success": True, "message": "数据已保存"}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"保存数据失败: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
