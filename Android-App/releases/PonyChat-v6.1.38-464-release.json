@@ -1,0 +1,18 @@
+{
+  "version_name": "6.1.38",
+  "version_code": 464,
+  "package": "top.ponychat.webview",
+  "sha256": "1a312493c3ec0741773bbf3f06f1420c2ee32fa6d49053d6dc8c48c03b6d11c6",
+  "bytes": 15187877,
+  "certificate_sha256": "a91fd0637ac948ed0a6ef86e3e5fdb7868bbb9d011498ef7c0145a41c3de4eb1",
+  "local_apk": "P:\\PonyChat\\Android-App\\releases\\PonyChat-v6.1.38-464-release.apk",
+  "public_url": "https://www.ponychat.org/download/apk",
+  "remote_path": null,
+  "backend_restart": false,
+  "published": true,
+  "release_notes": "角色正在分条回复时，也可以直接点击随机事件和全部系统指令。\n随机事件会按点击时间留在当时的位置，不会因生成较慢错排到后续回复之后。\n随机事件改为结合当前会话最近 20 轮对话与完整场景卡生成，更贴合当前时间与场景。",
+  "distribution": "local",
+  "local_distribution_path": "P:\\PonyChat\\var\\releases\\PonyChat-v6.1.38-464-release.apk",
+  "app_download_url": "https://39.101.74.217/download/apk",
+  "server_apk_upload": false
+}
