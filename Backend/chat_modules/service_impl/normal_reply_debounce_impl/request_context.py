@@ -507,6 +507,14 @@ async def _rebuild_android_normal_request_from_server_history(
     if appended == 0 and latest_users and not preserved_transient_media:
         # Regenerate/retry path: keep the latest user visible to the model even if DB already has it.
         merged = list(server_messages)
+    batch = getattr(request, '_normal_reply_batch', None)
+    if batch is not None and batch.follows_retrieval:
+        # A queued message can be saved before the preceding search result.
+        # Present its batch as the latest input without changing saved chronology.
+        pending = [m for m in merged if m.message_id in batch.input_ids and m.role == 'user' and not m.isHidden]
+        if pending:
+            pending_ids = {m.message_id for m in pending}
+            merged = [m for m in merged if m.message_id not in pending_ids] + pending
     request.messages = merged or latest_users
     try:
         from .state import apply_backend_context_summary_if_needed, estimate_request_context_tokens, get_model_context_messages

@@ -3,10 +3,60 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 from .history_rounds import read_recent_round_rows
+from .normal_delivery import pending_message_ids
+
+
+_MEDIA_LINK = re.compile(r'(?:https?://|file://|data:[^,\s]+,|/api/|/chat_images/)\S+', re.IGNORECASE)
+
+
+def historical_image_attachments(row, *, include_user_sticker_details=True):
+    """Small factual projection for a writer that has no attachment tools."""
+    output = []
+    for attachment in row.get('attachments') or ():
+        if not isinstance(attachment, dict) or attachment.get('type') not in ('sticker', 'emoji_asset', 'image'):
+            continue
+        metadata = attachment.get('metadata')
+        metadata = metadata if isinstance(metadata, dict) else {}
+        kind = attachment['type']
+        asset = {'type': kind}
+        if kind in ('sticker', 'emoji_asset') or metadata.get('purpose') == 'sticker':
+            asset['purpose'] = 'sticker'
+            if row.get('role') == 'user' and not include_user_sticker_details:
+                if isinstance(tags := metadata.get('emotions'), list):
+                    emotions = [t[:24] for t in tags[:4] if isinstance(t, str) and t.strip()]
+                    if emotions:
+                        asset['emotions'] = emotions
+            else:
+                for key, value in (('title', attachment.get('name')), ('intro', metadata.get('intro')),
+                                   ('detail', metadata.get('detail'))):
+                    if isinstance(value, str):
+                        label = ' '.join(_MEDIA_LINK.sub('', value).split())[:180]
+                        if label:
+                            asset[key] = label
+        if row.get('role') == 'assistant':
+            if attachment.get('delivery_status') == 'sent':
+                asset['delivery_status'] = 'sent'
+            source = metadata.get('source')
+            if source in ('web_search', 'history_repeat'):
+                asset['source'] = source
+            if source == 'web_search' and metadata.get('match_kind') in ('exact', 'approximate'):
+                asset['match_kind'] = metadata['match_kind']
+            if source == 'history_repeat':
+                role, index = metadata.get('source_role'), metadata.get('source_image_index')
+                if role in ('user', 'assistant'):
+                    asset['source_role'] = role
+                if type(index) is int and 1 <= index <= 4:
+                    asset['source_image_index'] = index
+        animated = metadata.get('is_animated')
+        if type(animated) is bool:
+            asset['is_animated'] = animated
+        output.append(asset)
+    return output
 
 
 async def read_history(db_path, *, username, character_id, conversation_id,
@@ -34,6 +84,8 @@ async def read_history(db_path, *, username, character_id, conversation_id,
         raise ValueError("before_sequence must be a nonnegative integer")
     if before_message_id is not None and before_sequence is not None:
         raise ValueError("Use only one history cursor")
+
+    pending_before = pending_message_ids(username, character_id, conversation_id)
 
     def query():
         path = Path(db_path).resolve()
@@ -118,6 +170,8 @@ async def read_history(db_path, *, username, character_id, conversation_id,
                 for attachment in attachments:
                     data = dict(attachment)
                     mid = data.pop("message_id")
+                    if by_id[mid]['role'] == 'assistant':
+                        data['delivery_status'] = 'sent'
                     raw_metadata = data.pop('metadata_json', None)
                     if raw_metadata:
                         try:
@@ -130,14 +184,39 @@ async def read_history(db_path, *, username, character_id, conversation_id,
             if result and conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='message_voice_states'").fetchone():
                 by_id = {item["message_id"]: item for item in result}
                 placeholders = ",".join("?" for _ in by_id)
+                columns = {row[1] for row in conn.execute("PRAGMA table_info(message_voice_states)")}
+                transcript_column = ",transcript" if "transcript" in columns else ""
                 for voice in conn.execute(
-                    "SELECT message_id,voice_status,tts_text FROM message_voice_states "
+                    f"SELECT message_id,voice_status,tts_text{transcript_column} FROM message_voice_states "
                     f"WHERE conversation_id=? AND message_id IN ({placeholders})",
                     [conversation_id, *by_id],
                 ):
                     data = dict(voice)
                     mid = data.pop("message_id")
                     by_id[mid]["voice_state"] = data
+            for item in result:
+                if item["role"] != "assistant":
+                    continue
+                voice = item.get("voice_state") or {}
+                status = voice.get("voice_status")
+                if status == "ready":
+                    item["voice_delivery"] = {"status": "sent", "transcript": (
+                        voice.get("transcript") or voice.get("tts_text") or "")}
+                elif status in {"failed", "pending"}:
+                    item["voice_delivery"] = {"status": status}
+                elif (item.get("voice_reply") or {}).get("enabled"):
+                    item["voice_delivery"] = {"status": "not_sent"}
             return result
 
-    return await asyncio.to_thread(query)
+    rows = await asyncio.to_thread(query)
+    pending = pending_before | pending_message_ids(username, character_id, conversation_id)
+    visible = []
+    for row in rows:
+        if row['message_id'] in pending:
+            if row.pop('attachments', None) and not row.get('content'):
+                continue
+            if row.pop('voice_state', None) or row.get('voice_delivery'):
+                # Even synthesized audio may still be waiting for paced delivery.
+                row['voice_delivery'] = {'status': 'pending'}
+        visible.append(row)
+    return visible

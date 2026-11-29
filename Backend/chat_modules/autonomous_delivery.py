@@ -1,6 +1,8 @@
 """Apply the replying Agent's language/modality decision to existing TTS delivery."""
 import json
+import logging
 import re
+import sqlite3
 
 from .autonomous_reply import PRESERVE_REPLY_TEXT, render_envelope_parts
 from .text_limits import truncate_prompt_text
@@ -56,6 +58,18 @@ def _saved_text_switch(pairs):
 def _speaker_matches(message, *, speaker, main):
     message_speaker = str(message.get("speaker_character_id") or message.get("speakerCharacterId") or main or "")
     return not speaker or message_speaker == str(speaker)
+
+
+def voice_delivery_capability(username, character_id):
+    """Return whether the chat TTS path is available for this speaker now."""
+    if not username or not character_id:
+        return False
+    from .voice_messages import chat_voice_service_enabled, _character_voice_config
+    try:
+        return chat_voice_service_enabled() and bool(_character_voice_config(username, character_id)["enabled"])
+    except (sqlite3.Error, OSError, ValueError, TypeError) as exc:
+        logging.getLogger(__name__).warning("Voice capability preflight failed: %s", type(exc).__name__)
+        return False
 
 
 def delivery_state(history, *, speaker, main):
@@ -212,9 +226,18 @@ def configure_delivery(request, result):
     enabled = voice.get("enabled") is True
     username = getattr(request, "username", None)
     character_id = getattr(request, "_normal_speaker_character_id", None) or getattr(request, "character_id", None)
-    if username and character_id:
+    capability = getattr(request, "_normal_voice_available", None)
+    if enabled and capability is False:
+        enabled = False
+        voice = {**voice, "enabled": False, "reason": "voice_service_unavailable"}
+        request._normal_reply_voice = voice_metadata(voice)
+    elif enabled and capability is None and username and character_id:
         from ..certified_voice_policy import character_supports_voice
-        if not character_supports_voice(username, character_id):
+        try:
+            supported = character_supports_voice(username, character_id)
+        except (sqlite3.Error, OSError, ValueError, TypeError):
+            supported = False
+        if not supported:
             enabled = False
             voice = {"enabled": False, "continuation_enabled": False, "reason": "character_voice_unavailable"}
             request._normal_reply_voice = voice_metadata(voice)

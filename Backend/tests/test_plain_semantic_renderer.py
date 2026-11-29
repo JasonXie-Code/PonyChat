@@ -53,8 +53,13 @@ def model_reply(text):
 
 
 def request_material(request):
-    return json.loads(next(message["content"] for message in request["messages"]
-                           if message["role"] == "user"))
+    content = request["messages"][-1]["content"]
+    marker = "<director_note>\n"
+    if marker in content:
+        start = content.index(marker) + len(marker)
+        end = content.index("\n</director_note>", start)
+        return json.loads(content[start:end])
+    return json.loads(content)
 
 
 def harness_reply(value):
@@ -517,6 +522,49 @@ def test_one_sentence_stays_in_harness_fallback_contract(monkeypatch):
     assert sent_texts(json.loads(result["envelope"])) == ["窗台有微风。"]
 
 
+def test_thought_fallback_retries_mixed_self_perspective(monkeypatch):
+    from Backend.chat_modules.autonomous_shortcuts import ShortcutContract
+
+    plan = speech_plan('thought', 'thought', 'thought')
+    plan['semantic_packet']['verbatim'] = []
+    profile = '名称：柔柔'
+    messages = [{'role': 'user', 'content': '请详细写出当前你的心理活动',
+                 'message_id': 'u1', 'system_instruction': 'thought'}]
+
+    class Business:
+        shortcut = ShortcutContract(messages, profile, speaker='fluttershy', main='fluttershy')
+
+        def register(self, capability):
+            pass
+
+    attempts = []
+
+    async def complete(*_):
+        raise httpx.ConnectError('local transport unavailable')
+
+    async def runner(prompt, config, tools, **options):
+        task = json.loads(prompt)
+        attempts.append(task)
+        if len(attempts) == 1:
+            return harness_reply(plan)
+        assert options['delivery_only'], task.get('completion_feedback')
+        first = '我还想起你亲过她的脸颊。' if len(attempts) == 2 else '我还想起你亲过我的脸颊。'
+        result = direct_reply(plan, [first, '我希望你能安心。', '我想再陪你一会儿。'])
+        for bubble in result['bubbles']:
+            bubble['parts'][0]['kind'] = 'thought'
+        return harness_reply(result)
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    result = asyncio.run(run_autonomous_turn(
+        messages=messages, character_profile=profile, environment='',
+        business_tools=Business(), model_config={renderer.RENDERER_CONFIG_KEY: renderer.MODEL},
+        harness_runner=runner,
+    ))
+    assert result['reply_renderer']['status'] == 'agent_fallback'
+    assert len(attempts) == 3
+    assert '亲过我的脸颊' in result['envelope'] and '亲过她的脸颊' not in result['envelope']
+
+
 @pytest.mark.parametrize("failure,attempts", [("plain_bubble_count", 2), ("truncated_output", 2), ("ConnectError", 1)])
 def test_harness_fallback_preserves_delivery_after_gemma_failure(monkeypatch, failure, attempts):
     plan = speech_plan("speech", "speech", emoji_policy="forbidden")
@@ -606,20 +654,273 @@ def test_writer_retries_when_emoji_is_unapproved_duplicated_or_missing(monkeypat
     assert result["attempts"] == 2
 
 
-def test_sticker_delivery_fields_stay_out_of_writer_material(monkeypatch):
-    normal_image = {"type": "web_image", "description": "窗边的树", "position": "after_text"}
+@pytest.mark.parametrize('interaction_mode', ('instant_messaging', 'virtual_roleplay'))
+def test_writer_sees_actual_sticker_and_image_selection(monkeypatch, interaction_mode):
     attachments = [
-        {"type": "sticker", "position": "before_text", "description": "贴纸内部标题"},
-        {"type": "web_image", "purpose": "sticker", "position": "between_text"},
-        normal_image,
+        {"type": "sticker", "status": "staged", "position": "before_text",
+         "name": "打招呼", "description": "碧琪捧着脸笑"},
+        {"type": "web_image", "status": "staged", "purpose": "sticker", "position": "between_text"},
+        {"type": "web_image", "status": "staged", "description": "窗边的树", "position": "after_text"},
     ]
 
     async def complete(request, _timeout):
         material = request_material(request)
-        assert material["delivery"]["attachments"] == [normal_image]
-        assert "贴纸内部标题" not in json.dumps(material, ensure_ascii=False)
-        return model_reply("窗台有微风。")
+        assert material["delivery"]["attachments"] == attachments
+        assert request['messages'][0]['content'].startswith(renderer.STAGED_MEDIA_PROSE)
+        return model_reply("看，窗台有微风。这张也给你！")
 
     monkeypatch.setattr(renderer, "_complete", complete)
     asyncio.run(renderer.render_semantic_reply(json.dumps(speech_plan("speech")),
-                {"delivery_attachments": attachments}, timeout_seconds=8))
+                {"delivery_attachments": attachments, "interaction_mode": interaction_mode}, timeout_seconds=8))
+
+
+def test_writer_retries_the_sticker_refusal_from_the_reported_turn(monkeypatch):
+    replies = iter(("既然我现在没法直接变出一个真实的表情包给你看，那我就用我的心情来代替啦！",
+                    "嘿嘿，给你这张！"))
+    plan = speech_plan("speech")
+    plan["semantic_packet"]["verbatim"] = []
+    plan["bubbles"][0]["parts"][0]["required"] = []
+    receipt = {"type": "sticker", "status": "staged", "position": "after_text",
+               "description": "碧琪捧着脸笑"}
+
+    async def complete(request, _timeout):
+        assert request_material(request)["delivery"]["attachments"] == [receipt]
+        return model_reply(next(replies))
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan), {"delivery_attachments": [receipt]}, timeout_seconds=8))
+    assert sent_texts(json.loads(raw)) == ["嘿嘿，给你这张！"]
+    assert report["attempts"] == 2
+
+
+@pytest.mark.parametrize("verbatim", [[], ["[表情包 - 碧琪 - 捧脸兴奋]"]])
+def test_writer_drops_staged_media_placeholder_unless_requested_verbatim(monkeypatch, verbatim):
+    plan = speech_plan("speech")
+    plan["semantic_packet"]["verbatim"] = verbatim
+    plan["bubbles"][0]["parts"][0]["required"] = []
+    attachment = {"type": "sticker", "status": "staged", "position": "after_text",
+                  "name": "表情包 - 碧琪 - 捧脸兴奋"}
+
+    async def complete(_request, _timeout):
+        return model_reply("嘿嘿，给你这张！\n\n[表情包 - 碧琪 - 捧脸兴奋]")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan), {"delivery_attachments": [attachment]}, timeout_seconds=8))
+
+    assert sent_texts(json.loads(raw)) == ["嘿嘿，给你这张！", *verbatim]
+    assert report["attempts"] == 1
+
+
+@pytest.mark.parametrize('animated', (False, True))
+def test_only_static_exact_web_photo_skips_automatic_placeholder_removal(monkeypatch, animated):
+    plan = speech_plan('speech')
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][0]['required'] = []
+    receipt = {'type': 'web_image', 'status': 'staged', 'position': 'before_text', 'purpose': 'image',
+               'match_kind': 'exact', 'is_animated': animated}
+    drafts = iter(('[图片]\n\n看这张舞台照。', '看这张舞台照。'))
+
+    async def complete(_request, _timeout):
+        return model_reply(next(drafts))
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan), {'delivery_attachments': [receipt]}, timeout_seconds=8))
+    assert sent_texts(json.loads(raw)) == ['看这张舞台照。']
+    assert report['attempts'] == (1 if animated else 2)
+
+
+SCREENSHOT_ATTACHMENT = {
+    'type': 'sticker', 'status': 'staged', 'position': 'after_text',
+    'name': '表情包 - 碧琪 - 抬腿得意笑',
+    'description': '适合得意或调皮回应。；碧琪抬起一只后腿，身体前倾，眉毛压低并带着微笑。',
+}
+SCREENSHOT_RECEIPT = json.dumps({'attachments': [SCREENSHOT_ATTACHMENT]}, ensure_ascii=False)
+
+
+@pytest.mark.parametrize('shape', ('paragraph', 'inline', 'fenced', 'long_text', 'no_outbound_asset', 'quoted_field'))
+def test_writer_retries_attachment_receipt_echo(monkeypatch, shape):
+    plan = speech_plan('speech')
+    dialogue = '既然你都这么说了，那我就拿出压箱底的得意模样给你看吧！'
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][0]['required'] = []
+    receipt = SCREENSHOT_RECEIPT
+    if shape == 'inline':
+        leaked = f'{dialogue} {receipt}'
+    elif shape == 'fenced':
+        leaked = f'{dialogue}\n\n```json\n{receipt}\n```'
+    elif shape == 'long_text':
+        plan['reply_layout'] = ['long_text']
+        leaked = f'{dialogue}\n\n```json\n{receipt}\n```'
+    elif shape == 'no_outbound_asset':
+        receipt = json.dumps({'attachments': [{
+            'type': 'history_image', 'status': 'staged', 'position': 'before_text',
+            'source_role': 'user', 'source_image_index': 1,
+        }]})
+        leaked = f'{dialogue}\n\n{receipt}'
+    else:
+        leaked = f'{dialogue}\n\n{receipt}'
+    context = {'delivery_attachments': [] if shape == 'no_outbound_asset' else [SCREENSHOT_ATTACHMENT]}
+    if shape == 'quoted_field':
+        context['current_user_batch'] = [{'role': 'user', 'content': '请原样用词 after_text。'}]
+        plan['semantic_packet']['verbatim'] = ['after_text']
+        dialogue += 'after_text。'
+    outputs = iter((leaked, dialogue))
+
+    async def complete(_request, _timeout):
+        return model_reply(next(outputs))
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+
+    assert sent_texts(json.loads(raw)) == [dialogue]
+    assert report['attempts'] == 2
+
+
+@pytest.mark.parametrize('internal_result', [
+    {'type': 'web_image', 'status': 'staged', 'position': 'before_text', 'purpose': 'image'},
+    {'staged': True, 'image_ref': 'web:sample', 'purpose': 'image', 'match_kind': 'exact'},
+    {'staged': False, 'reason': 'transfer_unavailable', 'note': '内部传输状态'},
+    {'image_summary': '蓝色窗帘', 'visible_text': '', 'identified_entities': ['窗帘']},
+])
+def test_writer_retries_internal_image_data_after_user_upload(monkeypatch, internal_result):
+    plan = speech_plan('speech', 'speech')
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][0]['required'] = []
+    plan['reply_layout'] = ['bubble', 'long_text']
+    image_receipt = json.dumps(internal_result, ensure_ascii=False, indent=2)
+    short_text = '看到了。'
+    long_text = '## 照片里\n\n窗边挂着蓝色窗帘。'
+    outputs = iter(([short_text, f'{long_text}\n\n{image_receipt}'], [short_text, long_text]))
+
+    async def complete(_request, _timeout):
+        return model_reply(json.dumps(next(outputs), ensure_ascii=False))
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), {
+        'current_user_batch': [{'role': 'user', 'content': '看看这张图片。',
+                                'attachments': [{'type': 'image'}]}],
+    }, timeout_seconds=8))
+
+    assert sent_texts(json.loads(raw)) == [short_text, long_text]
+    assert report['attempts'] == 2
+
+
+def test_writer_does_not_mistake_user_json_and_ordinary_dialogue_for_attachment_echo(monkeypatch):
+    plan = speech_plan('speech')
+    plan['bubbles'][0]['parts'][0]['required'] = []
+    plan['semantic_packet']['verbatim'] = [SCREENSHOT_RECEIPT]
+    dialogue = '附件这个词照常使用。这是你要我照抄的示例。'
+    generic_json = '{"attachments": [{"type": "image", "url": "example.png"}]}'
+
+    async def complete(_request, _timeout):
+        return model_reply(f'{dialogue}\n\n{SCREENSHOT_RECEIPT}\n\n{generic_json}')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), {
+        'current_user_batch': [{'role': 'user', 'content': f'原样引用这段示例：{SCREENSHOT_RECEIPT}'}],
+        'delivery_attachments': [SCREENSHOT_ATTACHMENT],
+    }, timeout_seconds=8))
+
+    assert sent_texts(json.loads(raw)) == [dialogue, SCREENSHOT_RECEIPT, generic_json]
+    assert report['attempts'] == 1
+
+
+def test_agent_retries_receipt_echo_during_fallback_without_restaging_sticker(monkeypatch, database):
+    from Backend import delivery_outbox, long_proactive
+    from Backend.chat_modules import normal_delivery, normal_nonstream, runtime
+    from Backend.chat_modules.autonomous_stickers import AgentStickerTools
+
+    async def asset_loader(_query, _tags, _selected):
+        return [{'ref': 'platform:pinkie', 'asset_id': 'pinkie', 'name': SCREENSHOT_ATTACHMENT['name']}]
+
+    def make_attachment(candidate, request):
+        return {'type': 'sticker', 'asset_id': candidate['asset_id'], 'url': '/api/admin/assets/pinkie/file',
+                'name': candidate['name'], 'metadata': {'request_id': request['request_id'],
+                                                       'detail': SCREENSHOT_ATTACHMENT['description']}}
+
+    sticker_tools = AgentStickerTools(asset_loader, make_attachment)
+    plan = speech_plan('speech')
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][0]['required'] = []
+    plan['voice_reply'] = {'enabled': False, 'reason': '文字回复'}
+    calls = []
+    dialogue = '嘿嘿，给你这张！'
+
+    async def complete(_request, _timeout):
+        raise httpx.ConnectError('local transport unavailable')
+
+    async def runner(prompt, config, tools, **options):
+        calls.append(options)
+        if len(calls) == 1:
+            await tools['load_chat_skill'].callback({'name': 'instant_messaging'})
+            assert (await tools['decide_chat_expression'].callback({'medium': 'sticker', 'use': 'requested'}))['approved']
+            candidates = await tools['search_stickers'].callback({'query': '得意'})
+            staged = await tools['stage_sticker'].callback({'asset_ref': candidates['candidates'][0]['ref']})
+            assert staged['staged'] is True
+            return harness_reply(plan)
+        assert options['delivery_only'] and not tools
+        assert json.loads(prompt)['delivery_attachments'] == [SCREENSHOT_ATTACHMENT]
+        texts = [dialogue, SCREENSHOT_RECEIPT] if len(calls) == 2 else [dialogue]
+        return harness_reply(direct_reply(plan, texts))
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    result = asyncio.run(run_skill_turn(
+        run_autonomous_turn,
+        messages=[{'role': 'user', 'content': '发一张你得意的表情包。', 'message_id': 'u1'}],
+        character_profile='碧琪，喜欢派对。', environment='', sticker_tools=sticker_tools,
+        model_config={renderer.RENDERER_CONFIG_KEY: renderer.MODEL}, harness_runner=runner,
+    ))
+
+    assert len(calls) == 3
+    assert result['reply_renderer']['status'] == 'agent_fallback'
+    assert sent_texts(json.loads(result['envelope'])) == [dialogue]
+    request = integration_request()
+    request._autonomous_harness = True
+    request._autonomous_usage_accounted = True
+    request._normal_skip_persistence_galgame_lock = True
+    request._normal_persist_append_only = True
+    request._normal_planner_result = {'bubble_count': result['bubble_count']}
+    request._autonomous_llm_response = SimpleNamespace(text=result['envelope'])
+    configure_delivery(request, result)
+    sticker_tools.apply_to_request(request, result['bubble_count'])
+
+    notifications = []
+
+    async def enqueue(**payload):
+        notifications.append(payload)
+
+    async def no_background_work(*_args, **_kwargs):
+        pass
+
+    monkeypatch.setattr(delivery_outbox, 'enqueue_chat_complete', enqueue)
+    monkeypatch.setattr(long_proactive, 'record_presence_from_saved_messages', no_background_work)
+    monkeypatch.setattr(normal_delivery, 'normal_text_bubble_delay_seconds', lambda *_args: 0)
+    monkeypatch.setattr(normal_nonstream, 'is_generation_current', lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(runtime, 'get_database', lambda: database)
+
+    async def deliver():
+        response = await normal_nonstream.handle_normal_nonstream_sse(
+            request=request, model_name='synthetic', payload={}, api_url='', headers={}, provider=None,
+            httpx_client=None, messages=[], request_tokens=0, username=request.username,
+            character_id=request.character_id, client_id='regression', effective_username=request.username,
+            release_lock=lambda: asyncio.sleep(0), use_json=True,
+        )
+        if task := request._normal_delivery_session.background_task:
+            await task
+        return [event for event in json.loads(response.body)['events']
+                if event.get('type') in ('assistant_paragraph', 'assistant_asset')]
+
+    paragraph, asset = asyncio.run(deliver())
+    assert paragraph['type'] == 'assistant_paragraph' and paragraph['content'] == dialogue
+    assert asset['type'] == 'assistant_asset' and asset['attachment']['type'] == 'sticker'
+    assert any(payload.get('preview') == dialogue for payload in notifications)
+    assert all('"status": "staged"' not in payload['preview'] for payload in notifications)
+    with sqlite3.connect(database.db_path) as conn:
+        saved = conn.execute("SELECT message_id,content FROM messages WHERE role='assistant' "
+                             'ORDER BY sequence_number').fetchall()
+        attachments = conn.execute('SELECT message_id,type,asset_id FROM message_attachments').fetchall()
+    assert saved == [(paragraph['id'], dialogue), (asset['message_id'], '')]
+    assert attachments == [(asset['message_id'], 'sticker', 'pinkie')]

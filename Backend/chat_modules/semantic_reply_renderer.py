@@ -9,24 +9,32 @@ import time
 import httpx
 
 from .agent_logging import write
-from .AgentPlanPrompts import PLAN_CONTRACT
+from .AgentPlanPrompts import PLAN_CONTRACT, attribution_prompt
 from .AgentPrompts import character_body
 from .autonomous_contracts import delivery_metadata
 from .autonomous_delivery import _spoken_text
+from .autonomous_history import historical_image_attachments
 from .autonomous_reply import render_envelope, reply_envelope
-from .expression_context import emoji_occurrences, emoji_symbols
+from .expression_context import (
+    STICKER_REACTION_GUIDANCE, emoji_occurrences, emoji_symbols, has_user_sticker,
+)
 from .normal_parts import _NORMAL_STAGE3_PART_KINDS
 from .normal_plain_text import normal_plain_text
 from .normal_reply_count import has_multiple_sentences, requested_ascii_action_suffixes
 from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
 from .reply_json import close_complete_json
-from .semantic_delivery import has_unprovided_image_link, is_sticker_delivery
+from .semantic_delivery import (
+    ATTACHMENT_RECEIPT_FEEDBACK, attachment_protocol_echo,
+    conflicting_image_delivery_claim, conflicting_sticker_delivery_claim, has_unprovided_image_link,
+    is_sticker_delivery,
+)
 from .system_instructions import description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
-    BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING, DESCRIPTION_WRITING,
-    INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING, POSTURE_ONLY_WRITING, ROLEPLAY_WRITING,
-    build_writer_system_prompt,
+    BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
+    DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING,
+    POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
+    STAGED_MEDIA_PROSE, build_writer_system_prompt,
 )
 
 
@@ -42,6 +50,64 @@ _BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
 _VISUAL_THREE_PARAGRAPHS = r'''root ::= paragraph "\n\n" paragraph "\n\n" paragraph
 paragraph ::= line ("\n" line)*
 line ::= [^ \t\r\n] [^\r\n]*'''
+THOUGHT_PERSPECTIVE_FEEDBACK = ('每段保持当前角色的第一人称，角色的经历用“我”或“我的”，你和我的经历各归其主。'
+                                '材料中的人称只用于辨认归属。真正的第三者用姓名或明确称谓，引用保留原文。')
+_THOUGHT_PRONOUN = re.compile(r'她(?!们)|(?<![其利排憎厌无别任])他(?![人乡国处方者日法们])')
+_DESCRIPTION_QUOTATION = re.compile(r'(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*")')
+_CHINESE_LANG_NAMES = frozenset({'chinese', 'zh', 'zh-cn', 'zh-tw', 'zh-hans', 'zh-hant', '中文', '简体中文', '繁体中文'})
+_ENGLISH_WORD = re.compile(r'[A-Za-z]{3,}')
+_URL_SPAN = re.compile(r'https?://\S+', re.IGNORECASE)
+_FENCED_CODE = re.compile(r'```[\s\S]*?```')
+_CODE_SPAN = re.compile(r'`[^`\n]+`')
+_COMMON_ZH_LOANWORDS = frozenset({
+    'okay', 'app', 'gif', 'jpg', 'jpeg', 'png', 'webp', 'pdf', 'mp3', 'mp4', 'url', 'http', 'https',
+    'vip', 'diy', 'bgm', 'cos', 'mlp', 'api', 'cpu', 'gpu', 'ios', 'mac', 'usb', 'wifi', 'bluetooth',
+    'email', 'gps', 'atm', 'ktv', 'ppt', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'rar', 'json', 'html',
+    'css', 'sql', 'ssh', 'vpn', 'dns', 'cdn', 'tts', 'asr', 'llm', 'ocr', 'sdk', 'ide', 'git',
+})
+
+
+def _semantic_note_texts(packet, required_items, optional):
+    texts = []
+    if isinstance(packet, dict):
+        if isinstance(packet.get('intent'), str):
+            texts.append(packet['intent'])
+        if isinstance(packet.get('state'), dict):
+            texts.extend(v for v in packet['state'].values() if isinstance(v, str))
+        for key in ('continuity_facts', 'writing_preferences'):
+            texts.extend(v for v in (packet.get(key) or ()) if isinstance(v, str))
+    texts.extend(v for v in (required_items or ()) if isinstance(v, str))
+    if isinstance(optional, dict):
+        for items in optional.values():
+            texts.extend(v for v in (items or ()) if isinstance(v, str))
+    return texts
+
+
+def stray_semantic_english_words(envelope, *, reply_language, verbatim, semantic_sources=(), allowed_sources=()):
+    """Catch stray English words leaked from cross-lingual semantic notes into Chinese replies."""
+    lang = str((reply_language or {}).get('language') if isinstance(reply_language, dict)
+               else (reply_language or '')).strip().lower()
+    if lang not in _CHINESE_LANG_NAMES:
+        return []
+    if not any(_ENGLISH_WORD.search(text) for text in semantic_sources if isinstance(text, str)):
+        return []
+    visible = render_envelope(json.loads(envelope))
+    if visible.lstrip().startswith('{') and visible.rstrip().endswith('}'):
+        return []
+    for literal in verbatim:
+        visible = visible.replace(literal, ' ')
+    visible = _FENCED_CODE.sub(' ', visible)
+    visible = _URL_SPAN.sub(' ', visible)
+    visible = _CODE_SPAN.sub(' ', visible)
+    allowed = set(_COMMON_ZH_LOANWORDS)
+    for source in allowed_sources:
+        if isinstance(source, str) and source:
+            allowed.update(word.lower() for word in _ENGLISH_WORD.findall(source))
+    leaked = []
+    for word in _ENGLISH_WORD.findall(visible):
+        if word.lower() not in allowed and word not in leaked:
+            leaked.append(word)
+    return leaked
 
 
 
@@ -176,11 +242,21 @@ def reply_constraint_violation(envelope: str, constraints: dict) -> str | None:
     return None
 
 
-def _name_pattern(name):
-    if len(name) < 2:
-        return None
-    escaped = re.escape(name)
-    return rf'(?<![a-z0-9]){escaped}(?![a-z0-9])' if name.isascii() else escaped
+def thought_perspective_issue(envelope, *, self_reference, user_reference, verbatim):
+    """In first-person thoughts, ask for an explicit referent for other people."""
+    if self_reference != '我':
+        return False
+    for bubble in json.loads(envelope)['bubbles']:
+        for part in bubble['parts']:
+            if part['kind'] != 'thought':
+                continue
+            prose = part['text']
+            for literal in verbatim:
+                prose = prose.replace(literal, '', 1)
+            prose = _DESCRIPTION_QUOTATION.sub('', prose)
+            if any(match[0] != user_reference for match in _THOUGHT_PRONOUN.finditer(prose)):
+                return True
+    return False
 
 
 def _profile_character_name(profile):
@@ -188,83 +264,66 @@ def _profile_character_name(profile):
     return name_line[1].strip() if name_line else ''
 
 
-def _resolve_description_references(material, display_name, user_reference, *, pure_description,
-                                    roleplay=False, self_reference='我'):
-    # Resolve a writer-only copy from the Agent's named entities to the output perspective.
-    user_name = str(display_name or '').strip()
-    user_pattern = _name_pattern(user_name)
-    alias = re.compile(user_pattern, re.IGNORECASE) if user_pattern else None
-    self_alias = None
-    if pure_description or roleplay:
-        narrator = _profile_character_name(material.get('character_profile'))
-        narrator_pattern = _name_pattern(narrator)
-        if narrator_pattern and narrator.casefold() != user_name.casefold():
-            self_alias = re.compile(narrator_pattern, re.IGNORECASE)
-
-    quoted = re.compile(r'(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*")')
-
-    def without_name(text, reference):
-        return ''.join(fragment if index % 2 else alias.sub(reference, fragment)
-                       for index, fragment in enumerate(quoted.split(text))) if alias is not None else text
-
-    def resolve(text):
-        def transform(fragment):
-            fragment = re.sub(r'(?:当前)?用户(?!界面|设置|偏好|账号|名|端)', user_reference, fragment)
-            if alias is not None:
-                fragment = alias.sub(user_reference, fragment)
-            return self_alias.sub(self_reference, fragment) if self_alias is not None else fragment
-
-        return ''.join(fragment if index % 2 else transform(fragment)
-                       for index, fragment in enumerate(quoted.split(text)))
-
-    packet = material['semantic_packet']
-    packet['intent'] = resolve(packet['intent'])
-    packet['state'] = {key: resolve(text) for key, text in packet['state'].items()}
-    if 'continuity_facts' in packet:
-        packet['continuity_facts'] = [resolve(text) for text in packet['continuity_facts']]
-    if 'physical_scene' in packet:
-        scene = packet['physical_scene']
-        projected_scene = {key: resolve(value) if isinstance(value, str) else value for key, value in scene.items()}
-        for key in _PHYSICAL_LIST_FIELDS & scene.keys():
-            projected_scene[key] = [resolve(note) for note in scene[key]]
-        if 'body_placements' in scene:
-            projected_scene['body_placements'] = [
-                {**item, 'subject': resolve(item['subject']), 'target': resolve(item['target'])}
-                for item in scene['body_placements']
-            ]
-        packet['physical_scene'] = projected_scene
-    if 'confirmed_body_placements' in material:
-        material['confirmed_body_placements'] = [resolve(note) for note in material['confirmed_body_placements']]
-    if 'writing_preferences' in packet:
-        packet['writing_preferences'] = [
-            without_name(text, '当前用户') if pure_description or '描写' in text or '括号' in text else text
-            for text in packet['writing_preferences']
-        ]
-    packet['forbidden'] = {**packet['forbidden'], 'semantic': [
-        without_name(text, '当前用户') for text in packet['forbidden']['semantic']
-    ]}
-    material['required'] = [resolve(text) for text in material['required']]
-    material['optional'] = {tier: [resolve(text) for text in notes]
-                            for tier, notes in material['optional'].items()}
-    if pure_description and alias is not None:
-        material['recent_raw_messages'] = [
-            {**row, 'content': without_name(row['content'], user_reference)}
-            if row.get('role') == 'assistant' and isinstance(row.get('content'), str) else row
-            for row in material['recent_raw_messages']
-        ]
-
-
-def _transcript(rows, instruction_ids):
+def _transcript(rows, instruction_ids, group_chat=None):
     transcript = []
+    main = group_chat['main_character'] if group_chat else None
+    names = {actor['id']: actor['name'] for actor in (main, group_chat['current_speaker'])} if main else {}
     for row in rows:
         if not isinstance(row, dict) or row.get('system_instruction'):
             continue
-        visible = {key: row[key] for key in ('role', 'speaker_name', 'content') if key in row}
+        visible = {key: row[key] for key in ('role', 'speaker_name', 'content', 'voice_delivery') if key in row}
+        if main and row.get('role') == 'assistant':
+            speaker_id = row.get('speaker_character_id') or main['id']
+            visible['speaker_character_id'] = speaker_id
+            if speaker_id in names:
+                visible.setdefault('speaker_name', names[speaker_id])
+        if attachments := historical_image_attachments(row, include_user_sticker_details=False):
+            visible['attachments'] = attachments
         quote = row.get('quoted_message')
         if isinstance(quote, dict) and not quote.get('system_instruction') and quote.get('message_id') not in instruction_ids:
             visible['quoted_message'] = quote
         transcript.append(visible)
     return transcript
+
+
+_ATTACHMENT_PLACEHOLDER = re.compile(
+    r'(?:\[(?P<ascii>[^\[\]\r\n]+)\]|【(?P<wide>[^【】\r\n]+)】)',
+)
+_ATTACHMENT_LABEL = re.compile(
+    r'(?:表情包|贴纸|反应图|动图|图片|照片|sticker|image|photo|gif)(?:\s*[-:：]\s*.+)?',
+    re.IGNORECASE,
+)
+
+
+def _attachment_placeholder(line, attachments, verbatim):
+    line = line.strip()
+    match = _ATTACHMENT_PLACEHOLDER.fullmatch(line)
+    if not match or any(line in quote for quote in verbatim):
+        return False
+    label = (match['ascii'] or match['wide']).strip()
+    return bool(_ATTACHMENT_LABEL.fullmatch(label) or any(
+        label == asset.get('name') for asset in attachments))
+
+
+def staged_media_reply_issue(envelope, attachments, verbatim, *, user_rows=(), source_quote=None):
+    text = render_envelope(json.loads(envelope))
+    user_text = [row['content'] for row in user_rows if isinstance(row, dict)
+                 and row.get('role') == 'user' and isinstance(row.get('content'), str)]
+    quoted = [literal for literal in verbatim if any(literal in source for source in user_text)]
+    if source_quote:
+        quoted.append(source_quote)
+    if attachment_protocol_echo(text, quoted):
+        return 'staged_media_receipt'
+    if not attachments:
+        return ''
+    if any(_attachment_placeholder(line, attachments, verbatim) for line in text.splitlines()):
+        return 'staged_media_placeholder'
+    for quote in verbatim:
+        text = text.replace(quote, '')
+    if (conflicting_sticker_delivery_claim(text, attachments)
+            or conflicting_image_delivery_claim(text, attachments)):
+        return 'staged_media_denial'
+    return ''
 
 
 async def _complete(request: dict, timeout_seconds: float) -> dict:
@@ -280,7 +339,8 @@ def _message_array_grammar(count):
 ws ::= [ \t\r\n]*'''
 
 
-def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixes, verbatim, reply_layout=()):
+def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixes, verbatim, reply_layout=(),
+                     attachments=()):
     normalized = output.replace('\r\n', '\n').replace('\r', '\n').strip()
     if normalized.startswith(('{', chr(96) * 3)):
         try:
@@ -300,6 +360,14 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
     else:
         texts = [paragraph.strip() for paragraph in re.split(r'\n(?:[^\S\n]*\n)+', normalized)
                  if paragraph.strip()]
+    ordinary_web_photos = all(asset.get('type') == 'web_image' and asset.get('match_kind') == 'exact'
+                              and asset.get('is_animated') is False and not is_sticker_delivery(asset)
+                              for asset in attachments)
+    if attachments and not ordinary_web_photos and not reply_layout and expected_count is None and kind == 'speech':
+        texts = ['\n'.join(line for line in text.split('\n')
+                           if not _attachment_placeholder(line, attachments, verbatim))
+                 for text in texts]
+        texts = [text.strip() for text in texts if text.strip()]
     if not texts:
         raise SemanticRenderError('invalid_composition')
     if expected_count is not None and expected_count != len(texts):
@@ -329,6 +397,96 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
         bubbles.append({'index': index, 'type': 'text', 'purpose': purpose,
                         'parts': [{'kind': kind, 'text': text}]})
     return {**data, 'bubble_count': len(bubbles), 'bubbles': bubbles}, formatted
+
+
+def _format_turn_content(row, group_chat=None):
+    parts = []
+    text = str(row.get('content') or '').strip()
+    if group_chat and row.get('role') == 'assistant':
+        current_id = (group_chat.get('current_speaker') or {}).get('id')
+        speaker_name = row.get('speaker_name')
+        if speaker_name and row.get('speaker_character_id') != current_id:
+            text = f'[发言者：{speaker_name}] {text}' if text else f'[发言者：{speaker_name}]'
+    if text:
+        parts.append(text)
+    quote = row.get('quoted_message')
+    if isinstance(quote, dict):
+        qtext = str(quote.get('content') or '').strip()
+        if qtext:
+            parts.append(f'[引用：{qtext}]')
+    if atts := row.get('attachments'):
+        parts.append(f'[附件：{json.dumps(atts, ensure_ascii=False)}]')
+    if vd := row.get('voice_delivery'):
+        parts.append(f'[语音：{json.dumps(vd, ensure_ascii=False)}]')
+    return '\n'.join(parts)
+
+
+def _build_writer_messages(system, material, *, recent_messages, current_batch,
+                           use_agent_material_only, source_summary, group_chat):
+    if source_summary:
+        return [{'role': 'system', 'content': system},
+                {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}]
+    identity_blocks = []
+    if profile_text := material.get('character_profile'):
+        identity_blocks.append(f'【当前扮演角色档案】\n{profile_text}')
+    participants = material.get('participants') or {}
+    assistant_info = participants.get('assistant') or {}
+    user_info = participants.get('user') or {}
+    user_profile = material.get('user_profile') or {}
+    user_bits = [f"{k}={v}" for k, v in user_profile.items() if v]
+    party_line = (f"【对话双方】当前扮演角色：{assistant_info.get('display_name') or '当前角色'}（语义标签 character / 角色）；"
+                  f"用户：{user_info.get('display_name') or '用户'}（语义标签 user / 用户）"
+                  + (f"（{'，'.join(user_bits)}）" if user_bits else ''))
+    identity_blocks.append(party_line)
+    if anatomy := material.get('anatomy_constraints'):
+        identity_blocks.append(f'【身体规则】\n{anatomy}')
+    persona_section = '\n\n'.join(identity_blocks)
+    lead_prefixes = (STICKER_REACTION_GUIDANCE, STAGED_MEDIA_PROSE, ROLEPLAY_DIALOGUE_FORMAT)
+    leading = []
+    rest = system
+    while True:
+        matched = next((prefix for prefix in lead_prefixes if rest.startswith(prefix)), None)
+        if not matched:
+            break
+        leading.append(matched)
+        rest = rest[len(matched):].lstrip('\n')
+    full_system = '\n\n'.join([*leading, persona_section, rest])
+
+    director_note = {}
+    for key in ('reply_language', 'semantic_packet', 'required', 'required_speech', 'required_action',
+                'reply_constraints', 'confirmed_body_placements', 'group_chat', 'image_observation', 'delivery'):
+        if key in material:
+            director_note[key] = material[key]
+    if 'optional' in material:
+        opt = {tier: items for tier, items in material['optional'].items() if items}
+        if opt:
+            director_note['optional'] = opt
+    note_block = '<director_note>\n' + json.dumps(director_note, ensure_ascii=False) + '\n</director_note>'
+
+    turns = []
+    if not use_agent_material_only:
+        for row in recent_messages:
+            role = 'assistant' if row.get('role') == 'assistant' else 'user'
+            content = _format_turn_content(row, group_chat)
+            if not content:
+                continue
+            if turns and turns[-1]['role'] == role:
+                turns[-1]['content'] += '\n\n' + content
+            else:
+                turns.append({'role': role, 'content': content})
+        if turns and turns[0]['role'] == 'assistant':
+            turns.insert(0, {'role': 'user', 'content': '（延续此前对话）'})
+        batch_texts = [text for row in current_batch if (text := _format_turn_content(row, group_chat))]
+        if batch_texts:
+            batch_block = '\n\n'.join(batch_texts)
+            if turns and turns[-1]['role'] == 'user':
+                turns.append({'role': 'assistant', 'content': '（前文已回应）'})
+            turns.append({'role': 'user', 'content': batch_block})
+    if turns and turns[-1]['role'] == 'user':
+        turns[-1]['content'] += '\n\n' + note_block
+    else:
+        turns.append({'role': 'user', 'content': note_block})
+    return [{'role': 'system', 'content': full_system}, *turns]
 
 
 async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: float,
@@ -365,32 +523,37 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         basics = {key: profile[key] for key in ('display_name', 'gender', 'species', 'age') if profile.get(key)}
         if basics:
             material['user_profile'] = basics
-    if instant_messaging:
-        character_name = _profile_character_name(material.get('character_profile'))
-        user_name = material.get('user_profile', {}).get('display_name')
-        material['participants'] = {
-            'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
-            'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
-        }
+    group_chat = context.get('group_chat')
+    speaker_name = group_chat['current_speaker'].get('name') if group_chat else None
+    character_name = speaker_name or _profile_character_name(material.get('character_profile'))
+    user_name = material.get('user_profile', {}).get('display_name')
+    material['participants'] = {
+        'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
+        'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
+    }
     history = context.get('recent_raw_messages', [])
     current_batch = context.get('current_user_batch', [])
+    reacting_to_sticker = has_user_sticker(current_batch)
     instruction_ids = {row['message_id'] for row in history + current_batch
                        if isinstance(row, dict) and row.get('system_instruction') and row.get('message_id')}
     scene = packet.get('physical_scene') or {}
     placements = None if thought_only else scene.get('body_placements')
     describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
     use_agent_material_only = thought_only or describe_posture_only
-    recent_messages = [] if use_agent_material_only else _transcript(history, instruction_ids)[-14:]
+    recent_messages = [] if use_agent_material_only else _transcript(history, instruction_ids, group_chat)[-14:]
     if placements is not None:
         recent_messages = [row for row in recent_messages if row.get('role') != 'assistant']
         material['confirmed_body_placements'] = [
-            f"{entry['subject']}的{entry['part']}"
-            + BODY_PLACEMENT_PHRASES[entry['relation']].format(target=entry['target'])
+            (f"{entry['subject']}'s {entry['part']} "
+             + BODY_PLACEMENT_EN_PHRASES[entry['relation']].format(target=entry['target']))
+            if entry['subject'].isascii() and entry['part'].isascii()
+            else (f"{entry['subject']}的{entry['part']}"
+                  + BODY_PLACEMENT_PHRASES[entry['relation']].format(target=entry['target']))
             for entry in placements
         ]
     material.update({
         'recent_raw_messages': recent_messages,
-        'current_user_batch': [] if use_agent_material_only else _transcript(current_batch, instruction_ids),
+        'current_user_batch': [] if use_agent_material_only else _transcript(current_batch, instruction_ids, group_chat),
         'reply_language': data.get('reply_language'),
         'semantic_packet': packet,
     })
@@ -426,31 +589,43 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         reply_constraints['required_sentence_count'] = 1
     if reply_constraints:
         material['reply_constraints'] = reply_constraints
-    material['required'] = list(dict.fromkeys(fact for slot in slots for fact in slot['required']))
+    all_required = list(dict.fromkeys(fact for slot in slots for fact in slot['required']))
+    source_summary = context.get('overlength_source_summary')
+    has_roleplay_dialogue = is_roleplay and not (is_description or describe_posture_only or source_summary)
+    if has_roleplay_dialogue:
+        speech_required = list(dict.fromkeys(
+            fact for slot in slots if slot['kind'] == 'speech' for fact in slot['required']
+        ))
+        speech_set = set(speech_required)
+        action_required = list(dict.fromkeys(
+            fact for slot in slots if slot['kind'] != 'speech' for fact in slot['required'] if fact not in speech_set
+        ))
+        material['required_speech'] = speech_required
+        if action_required:
+            material['required_action'] = action_required
+    else:
+        material['required'] = all_required
     material['optional'] = {
         tier: list(dict.fromkeys(note for slot in slots for note in slot['optional'][tier]))
         for tier in ('preferred', 'allowed')
     }
-    if is_description or is_roleplay:
-        _resolve_description_references(
-            material, profile.get('display_name') if isinstance(profile, dict) else None,
-            user_reference, pure_description=is_description, roleplay=is_roleplay, self_reference=self_reference,
-        )
-        scene = packet.get('physical_scene') or {}
-        if is_description and 'user_profile' in material:
-            material['user_profile'].pop('display_name', None)
+    if is_description and 'user_profile' in material:
+        material['user_profile'].pop('display_name', None)
     if thought_only:
         material['semantic_packet'] = {key: packet[key] for key in ('intent', 'state', 'verbatim', 'writing_preferences')
                                        if key in packet}
     attachments = context.get('delivery_attachments', [])
+    voice_available = context.get('voice_available')
+    voice = data['voice_reply']['enabled'] and voice_available is not False
     material['delivery'] = {
-        'voice': data['voice_reply']['enabled'],
+        'voice': voice,
+        'voice_status': 'pending_synthesis' if voice else 'unavailable' if voice_available is False else 'text',
         **emoji,
-        'attachments': [asset for asset in attachments if not is_sticker_delivery(asset)],
+        'attachments': attachments,
     }
     image_link_sources = None
     if attachments:
-        image_link_sources = [*material['required'], *packet['verbatim']]
+        image_link_sources = [*all_required, *packet['verbatim']]
         image_link_sources.extend(str(row.get('content') or '') for row in material['current_user_batch'])
     ascii_action_suffixes = set()
     if not is_description and expected_count is not None:
@@ -471,10 +646,18 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     punctuation = context.get('visible_punctuation_policy')
     if punctuation is None:
         punctuation = dash_policy({'current_user_batch': request_rows}, '')
-    source_summary = context.get('overlength_source_summary')
     system = build_writer_system_prompt(guidance, writer_punctuation_instruction(punctuation),
                                         user_reference=user_reference, self_reference=self_reference,
                                         thought_only=thought_only, instant_messaging=instant_messaging)
+    if thought_only and self_reference == '我':
+        system += '\n' + THOUGHT_PERSPECTIVE_FEEDBACK
+    if not group_chat and self_reference == '我' and user_reference == '你':
+        cue = attribution_prompt(history, current_batch, thought=thought_only,
+                                 roleplay=uses_physical_scene and not is_description, writing=True)
+        if cue:
+            system += '\n' + cue
+    if has_roleplay_dialogue:
+        system = ROLEPLAY_DIALOGUE_FORMAT + '\n\n' + system + '\n\n' + ROLEPLAY_DIALOGUE_REMINDER
     if placements is not None:
         system += '\n\n' + BODY_PLACEMENT_WRITING
     if describe_posture_only:
@@ -493,11 +676,12 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         material.pop('optional', None)
     if source_summary:
         length_markers = (str(source_summary['characters']), str(SOURCE_VERBATIM_LIMIT))
-        summary_points = [fact for fact in material['required'] if all(n not in fact for n in length_markers)]
+        summary_points = [fact for fact in all_required if all(n not in fact for n in length_markers)]
         profile = str(material.get('character_profile') or '')
         persona = [line for line in profile.splitlines() if line.startswith(('名称：', '性格：'))][:2]
         material = {
-            'role': persona, 'language': (data.get('reply_language') or {}).get('language'),
+            'role': persona, 'participants': material['participants'],
+            'language': (data.get('reply_language') or {}).get('language'),
             'summary_points': summary_points, 'source_characters': source_summary['characters'],
             'copy_limit': SOURCE_VERBATIM_LIMIT, 'coverage': source_summary['coverage'],
         }
@@ -505,6 +689,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                   '先根据 summary_points 写两三个重点，省去找到了、超长了、以下是摘要之类的开场，也省去追问。'
                   '写完内容后才在最后一句交代原文的字数和复制上限，两个数字都用阿拉伯数字。'
                   'coverage 为 excerpts 时，说明摘要只覆盖读到的部分。只输出会发给用户的文字。')
+    if group_chat:
+        material['group_chat'] = group_chat
+        system += '\n\n' + GROUP_CHAT_WRITING
     if reply_layout:
         system += ('\n本轮按以下顺序交付消息，此处覆盖普通的空行分隔规则。'
                    'bubble 是纯文本气泡，按需要使用单换行，省略 Markdown。'
@@ -515,10 +702,21 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                        '用 JSON 转义表示正文中的换行，不加代码围栏，不输出样式名称。')
         else:
             system += '\n直接输出一份完整的 Markdown 正文。'
+    if attachments:
+        system = STAGED_MEDIA_PROSE + '\n\n' + system
+    if reacting_to_sticker:
+        system = STICKER_REACTION_GUIDANCE + '\n\n' + system
+    writer_messages = _build_writer_messages(
+        system, material,
+        recent_messages=recent_messages,
+        current_batch=material.get('current_user_batch', []),
+        use_agent_material_only=use_agent_material_only,
+        source_summary=source_summary,
+        group_chat=group_chat,
+    )
     request = {
         'model': MODEL,
-        'messages': [{'role': 'system', 'content': system},
-                     {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
+        'messages': writer_messages,
         'chat_template_kwargs': {'enable_thinking': False},
         'temperature': 0.35 if source_summary else 0.75,
         'top_p': 0.92, 'top_k': 40,
@@ -532,8 +730,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
             'kind': 'gemma_render_request', 'status': 'dispatching', 'model': MODEL,
             'output_format': 'message_array' if len(reply_layout) > 1 else 'plain', 'attempt': attempt,
             'system_prompt': request['messages'][0]['content'],
-            **{key: material[key] for key in ('semantic_packet', 'delivery', 'reply_language', 'anatomy_constraints',
-                                             'required', 'optional', 'reply_constraints', 'confirmed_body_placements')
+            **{key: material[key] for key in ('participants', 'semantic_packet', 'delivery', 'reply_language', 'anatomy_constraints',
+                                             'required', 'required_speech', 'required_action', 'optional', 'reply_constraints',
+                                             'confirmed_body_placements', 'group_chat')
                if key in material},
             'system_instruction_type': instruction['kind'] if instruction else None,
         })
@@ -557,11 +756,32 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 raise SemanticRenderError('unprovided_image_link', '图片由后端发送，正文只保留角色台词，省略额外的图片链接。')
             composed, formatted = _with_model_text(data, output, kind=kind, expected_count=expected_count,
                                                    ascii_action_suffixes=ascii_action_suffixes, verbatim=packet['verbatim'],
-                                                   reply_layout=reply_layout)
+                                                   reply_layout=reply_layout, attachments=attachments)
             raw_reply = json.dumps(composed, ensure_ascii=False)
             phase = 'reply_envelope'
             envelope, _ = reply_envelope(raw_reply, preserve_text=True)
             phase = 'semantic_constraints'
+            if thought_only and thought_perspective_issue(
+                    envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim']):
+                raise SemanticRenderError('thought_perspective', THOUGHT_PERSPECTIVE_FEEDBACK)
+            if leaked_en := stray_semantic_english_words(
+                    envelope, reply_language=data.get('reply_language'), verbatim=packet['verbatim'],
+                    semantic_sources=_semantic_note_texts(packet, all_required, material.get('optional')),
+                    allowed_sources=(
+                        character_name, user_name,
+                        material.get('character_profile'),
+                        *(str(v) for v in (material.get('user_profile') or {}).values()),
+                        *(str(row.get('content') or '') for row in history + current_batch if isinstance(row, dict)),
+                        *(str(asset.get('name') or '') for asset in attachments if isinstance(asset, dict)),
+                    )):
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
+                    'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
+                })
+            if issue := staged_media_reply_issue(envelope, attachments, packet['verbatim'], user_rows=current_batch):
+                feedback = (ATTACHMENT_RECEIPT_FEEDBACK if issue == 'staged_media_receipt'
+                            else '附件已备好，会随回复单独发出。正文省略发送失败、替代说明和附件占位符。')
+                raise SemanticRenderError(issue, feedback)
             violation = reply_constraint_violation(envelope, {**packet, **emoji, **reply_constraints})
             if violation:
                 raise SemanticRenderError(violation)
@@ -591,13 +811,16 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
             if attempt == 2 or phase == 'transport' or time.monotonic() - started >= timeout_seconds:
                 raise SemanticRenderError(reason) from exc
             correction = (f'上一次输出未通过 {phase} 校验（{reason}）。'
-                          + (detail if phase in {'decode_output', 'reply_envelope', 'shortcut_delivery'} else '')
+                          + (detail if phase in {'decode_output', 'reply_envelope', 'shortcut_delivery'}
+                             or reason.startswith('staged_media_')
+                             or reason == 'thought_perspective' else '')
                           + ('台词只保留一句完整的话。' if reason == 'plain_sentence_count' else '')
                           + ('去掉额外 Emoji，逐字引文里的原符号照常保留。' if reason == 'forbidden_emoji' else '')
                           + ('从 delivery.emoji_options 选一个候选原样使用一次。' if reason == 'unapproved_emoji_choice' else '')
                           + '按同一份语义和交付要求重新写完整消息，遵守原输出格式。')
             request = {**request, 'messages': [
-                {'role': 'system', 'content': system + '\n' + correction}, request['messages'][1],
+                {'role': 'system', 'content': writer_messages[0]['content'] + '\n' + correction},
+                *writer_messages[1:],
             ]}
             if uses_physical_scene and kind == 'visual' and reason == 'plain_bubble_count':
                 request['grammar'] = _VISUAL_THREE_PARAGRAPHS

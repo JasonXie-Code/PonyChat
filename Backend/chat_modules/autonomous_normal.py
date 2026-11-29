@@ -24,7 +24,7 @@ from .system_instructions import (
     description_user_reference,
     system_instruction_model_task,
 )
-from .expression_context import build_expression_context
+from .expression_context import build_expression_context, sticker_reaction_task
 from .reply_expressions import ReplyExpressions
 from .reply_repetition_context import build_reply_repetition_context
 from .history_rounds import recent_round_messages
@@ -35,9 +35,18 @@ from .character_reply_prompt import DEFAULT_CHARACTER_REPLY_STYLE_PROMPT
 from .reply_json import close_complete_json
 from .memory_importance import IMPORTANCE_SCHEMA, require_importance
 from .autonomous_delivery import keep_text_delivery
+from .slow_reply import (
+    FACT_RETRIEVAL_GUIDANCE, FACT_RETRIEVAL_TOOLS, RETRIEVAL_TOOLS,
+    WORKING_REPLY_FIELD, WORKING_REPLY_GUIDANCE, working_reply_text,
+)
 from .semantic_reply_renderer import MODEL as REPLY_RENDERER_MODEL, RENDERER_CONFIG_KEY, PLAN_CONTRACT
-from .semantic_reply_renderer import SemanticRenderError, reply_constraint_violation, reply_emoji_constraints, render_semantic_reply
-from .semantic_delivery import reanchor_semantic_delivery, semantic_delivery_attachments, separate_sticker_receipts
+from .semantic_reply_renderer import (
+    THOUGHT_PERSPECTIVE_FEEDBACK, SemanticRenderError, reply_constraint_violation, reply_emoji_constraints,
+    render_semantic_reply, staged_media_reply_issue, thought_perspective_issue,
+)
+from .semantic_delivery import (
+    ATTACHMENT_RECEIPT_FEEDBACK, reanchor_semantic_delivery, reconcile_media_plan, semantic_delivery_attachments,
+)
 
 
 # Mixed expression paths can require several serial skill reads under load.
@@ -122,7 +131,8 @@ def visible_messages(messages) -> list[dict]:
             continue
         item = {key: data[key] for key in (
             "role", "content", "message_id", "timestamp", "sequence_number", "speaker_name",
-            "speaker_character_id", "quoted_message", "voice_state", "attachments", "reply_language", "voice_reply",
+            "speaker_character_id", "quoted_message", "voice_state", "voice_delivery", "attachments",
+            "reply_language", "voice_reply",
             "system_instruction",
         ) if data.get(key) is not None}
         mid = str(item["message_id"]) if item.get("message_id") is not None else None
@@ -204,7 +214,7 @@ _DEGRADED_KEEP_KEYS = (
     "followup_contract", "followup_availability",
     "expression_context", "reply_repetition_context", "image_observation",
     # Contracts that decide the delivery shape.
-    "delivery_contract", "voice_reply", "reply_language", "visible_punctuation_policy",
+    "delivery_contract", "delivery_attachments", "voice_available", "voice_reply", "reply_language", "visible_punctuation_policy",
     "available_skills", "interaction_mode", "reply_composition", "reply_text_constraints",
     "description_shortcut_contract", "story_shortcut_contract",
 )
@@ -256,8 +266,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                               current_image_blocks=None, sticker_tools=None, speaker_character_id=None, web_search_tools=None,
                               calendar_memory=None, memory_fragments=None, relationship_context=None, relationship_updater=None,
                               source_reader=None, prior_image_reader=None, user_avatar_reader=None, history_image_tools=None,
-                              web_image_tools=None, group_history_reader=None,
-                              business_tools=None, usage_sink=None, input_channel=None,
+                              web_image_tools=None, group_history_reader=None, voice_available=None,
+                              business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
                               personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None, defer_state=False):
     # Every repair/recovery shares the same finite budget. A model-level output
     # capacity must never become an effectively unlimited chat reply budget.
@@ -297,7 +307,20 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
     def capability(name, description, schema, callback):
         if defer_state and name in {"stage_memory", "request_memory_review"}:
             return
+        sends_progress = retrieval_progress is not None and not instruction and name in RETRIEVAL_TOOLS
+        requires_progress = sends_progress and name in FACT_RETRIEVAL_TOOLS
+        if sends_progress:
+            guidance = FACT_RETRIEVAL_GUIDANCE if requires_progress else WORKING_REPLY_GUIDANCE
+            field = {'type': 'string', 'maxLength': 160, 'description': guidance}
+            schema = {**schema, 'properties': {**schema.get('properties', {}), WORKING_REPLY_FIELD: field}}
+            if requires_progress:
+                field['minLength'] = 1
+                schema['required'] = [*schema.get('required', ()), WORKING_REPLY_FIELD]
+            description += '\n' + guidance
+
         async def call(arguments):
+            arguments = dict(arguments)
+            acknowledgement = working_reply_text(arguments.pop(WORKING_REPLY_FIELD, None)) if sends_progress else ''
             event = {"tool": name, "arguments": dict(arguments), "success": False}
             trace.append(event)
             try:
@@ -308,6 +331,10 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                     raise HarnessToolValidationError("先用 decide_chat_expression 审批图片表情包。")
                 if name == 'decide_chat_expression' and instruction:
                     raise HarnessToolValidationError("本轮系统指令禁用辅助表情。")
+                if requires_progress and not acknowledgement:
+                    raise HarnessToolValidationError('请在 working_reply 写一行给用户看的简短查证预告。')
+                if acknowledgement:
+                    await retrieval_progress(name, acknowledgement)
                 value = await callback(arguments)
             except Exception as exc:
                 # Keep failure context inside the Agent trace.  The client still
@@ -533,6 +560,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                **user_expression},
         "reply_repetition_context": build_reply_repetition_context(recent[:latest_index], speaker_character_id=speaker_character_id),
         "reply_constraints": _reply_constraints(batch_text, expected_count, description=is_description, instruction=instruction)}
+    if voice_available is not None:
+        prompt_data['voice_available'] = voice_available
     if agent_language_style in AGENT_LANGUAGE_STYLE_GUIDANCE:
         prompt_data["response_style_guidance"] = AGENT_LANGUAGE_STYLE_GUIDANCE[agent_language_style]
     if internal_task:
@@ -645,7 +674,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                 update.update(await _continuity_context(memory_store, batch_text, window + batch))
             prompt_data.update(update)
             repairing_output = False
-            return [{'type': 'text', 'text': json.dumps({'task_update': True, **system_instruction_model_task(update)}, ensure_ascii=False)}, *blocks]
+            task = sticker_reaction_task(system_instruction_model_task(update))
+            return [{'type': 'text', 'text': json.dumps({'task_update': True, **task}, ensure_ascii=False)}, *blocks]
         input_channel.prepare_input = supplemental_input
 
     def enter_delivery(reason: str, reply: str = "") -> None:
@@ -717,11 +747,13 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             # Preserve its usage before that replacement loses the counters.
                             attempt_usage = getattr(exc, 'harness_usage', {})
                             raise
-                    model_task = system_instruction_model_task(prompt_data)
+                    model_task = sticker_reaction_task(system_instruction_model_task(prompt_data))
                     text_input = json.dumps(model_task, ensure_ascii=False)
                     system_prompt = (SYSTEM + "\n\n" + SYSTEM_INSTRUCTION_POLICY
                                      + ("\n\n" + personal_preferences if personal_preferences else "")
                                      + tool_gate + (AUTONOMOUS_NORMAL_TEXT['result_2'] if attempt else ""))
+                    if guidance := model_task.get('user_sticker_reaction'):
+                        system_prompt = guidance + '\n\n' + system_prompt
                     if uses_renderer:
                         system_prompt += "\n\n" + PLAN_CONTRACT
                     if source_copy is not None:
@@ -822,7 +854,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             staged_attachments = (semantic_delivery_attachments(
                                 **attachment_tools, bubble_count=planned_bubble_count)
                                 if type(planned_bubble_count) is int else [])
-                            separate_sticker_receipts(semantic_plan, staged_attachments)
+                            reconcile_media_plan(semantic_plan, staged_attachments)
                             parsed_reply = json.dumps(semantic_plan, ensure_ascii=False)
                             layout = semantic_plan.get('reply_layout')
                             long_text = isinstance(layout, list) and 'long_text' in layout
@@ -836,9 +868,14 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 'broken_up', 'in_conflict', 'mutual_dislike', 'hurtful_dynamic'
                             }:
                                 writing_boundary = active_relationship['fixed_rule']
+                            group_chat = {}
+                            if request is not None:
+                                from .normal_speaker import group_chat_writer_context
+                                group_chat = group_chat_writer_context(request)
                             parsed_reply, renderer_trace = await render_semantic_reply(parsed_reply, {
                                 **prompt_data,
                                 **(result.get('reply_renderer_context') or {}),
+                                'group_chat': group_chat,
                                 'relationship_writing_boundary': writing_boundary,
                                 'overlength_source_summary': ({
                                     'characters': source_copy.too_long, 'coverage': source_copy.summary_coverage,
@@ -860,6 +897,21 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             violation = reply_constraint_violation(envelope, fallback_constraints)
                             if violation:
                                 raise ValueError('未满足 reply_text_constraints 中的输出约束：' + violation)
+                        if renderer_trace.get('status') != 'rendered':
+                            if shortcut and shortcut.description_kind == 'thought':
+                                perspective = fallback_constraints or {}
+                                if thought_perspective_issue(
+                                        envelope, self_reference=perspective.get('description_self_reference', '我'),
+                                        user_reference=perspective.get('description_user_reference', '你'),
+                                        verbatim=perspective.get('verbatim', ())):
+                                    raise ValueError(THOUGHT_PERSPECTIVE_FEEDBACK)
+                            if media_issue := staged_media_reply_issue(
+                                    envelope, prompt_data.get('delivery_attachments', []),
+                                    (fallback_constraints or {}).get('verbatim', ()),
+                                    user_rows=prompt_data['current_user_batch'], source_quote=source_verbatim):
+                                if media_issue == 'staged_media_receipt':
+                                    raise ValueError(ATTACHMENT_RECEIPT_FEEDBACK)
+                                raise ValueError('附件已备好并单独发出，正文省略占位符和发送失败的说法。')
                         scene_patch = None
                         if scene_state is not None and not defer_state:
                             from .autonomous_scene_state import validate_patch
@@ -907,6 +959,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             fact for bubble in semantic_plan['bubbles'] for part in bubble['parts']
                             for fact in part['required']
                         ]
+                        prompt_data['delivery_attachments'] = staged_attachments
                         prompt_data['reply_text_constraints'] = fallback_constraints
                         planned_reply = json.dumps(semantic_plan, ensure_ascii=False)
                         enter_delivery('semantic_renderer_unavailable', planned_reply)
@@ -919,6 +972,12 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             'required_sentence_count 为 1 时只说一句完整台词。正文默认角色用我，用户用你。括号及纯描写中若有 description_self_reference 或 description_user_reference，按指定人称写。真正第三者用自己的姓名或人称，引用保留原文。'
                             'forbidden.literal 是避词提示，结合语境使用；forbidden.semantic 说明要避免的意思。'
                             'optional 两档仍可省略。直接写角色能做的动作，用户没问身体结构或动作原理时省略相关解释。')
+                        if shortcut and shortcut.description_kind == 'thought' and fallback_self_reference == '我':
+                            prompt_data['completion_feedback'] += '\n' + THOUGHT_PERSPECTIVE_FEEDBACK
+                        if staged_attachments:
+                            from .WriterPrompts import OUTBOUND_MEDIA_FACTS
+                            prompt_data['completion_feedback'] += (
+                                '\n' + OUTBOUND_MEDIA_FACTS.replace('delivery.attachments', 'delivery_attachments'))
                         if long_text:
                             prompt_data['completion_feedback'] += '\n本轮长文写作未完成，请用普通气泡说明当前情况，省略未完成的正文。'
                         continue
@@ -1016,8 +1075,8 @@ async def run_autonomous_turn(*, messages, character_profile, environment, model
                               current_image_blocks=None, sticker_tools=None, speaker_character_id=None, web_search_tools=None,
                               calendar_memory=None, memory_fragments=None, relationship_context=None, relationship_updater=None,
                               source_reader=None, prior_image_reader=None, user_avatar_reader=None, history_image_tools=None,
-                              web_image_tools=None, group_history_reader=None,
-                              business_tools=None, usage_sink=None, input_channel=None,
+                              web_image_tools=None, group_history_reader=None, voice_available=None,
+                              business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
                               personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None, defer_state=False):
     """Produce a reply and drafts; only the successful-delivery layer may commit."""
     try:
@@ -1035,8 +1094,9 @@ async def run_autonomous_turn(*, messages, character_profile, environment, model
             source_reader=source_reader, prior_image_reader=prior_image_reader,
             user_avatar_reader=user_avatar_reader, history_image_tools=history_image_tools,
             web_image_tools=web_image_tools, business_tools=business_tools, usage_sink=usage_sink,
-            group_history_reader=group_history_reader,
+            group_history_reader=group_history_reader, voice_available=voice_available,
             input_channel=input_channel,
+            retrieval_progress=retrieval_progress,
             deadline=deadline,
         )
     except BaseException:

@@ -76,6 +76,90 @@ def test_voice_temporary_text_and_failure_preserve_enabled_setting():
     assert state(rows)['voice_reply'] is True
 
 
+def test_voice_history_records_audio_result_and_exact_transcript(tmp_path):
+    db = tmp_path / 'chat.db'
+    plan = {'enabled': True, 'continuation_enabled': True}
+    with sqlite3.connect(db) as conn:
+        conn.executescript('''CREATE TABLE users(id INTEGER, username TEXT);
+        CREATE TABLE conversations(id TEXT,user_id INTEGER,character_id TEXT,is_hidden INTEGER);
+        CREATE TABLE messages(id TEXT,message_id TEXT,conversation_id TEXT,role TEXT,content TEXT,raw_content TEXT,timestamp INTEGER,sequence_number INTEGER);
+        CREATE TABLE message_voice_states(conversation_id TEXT,message_id TEXT,voice_status TEXT,tts_text TEXT,transcript TEXT);
+        INSERT INTO users VALUES(1,'tester');
+        INSERT INTO conversations VALUES('chat',1,'pony',0);''')
+        content = '（她笑了）你好呀。'
+        for index, mid in enumerate(('sent', 'failed', 'pending', 'text')):
+            conn.execute('INSERT INTO messages VALUES(?,?,?,?,?,?,?,?)',
+                         (mid, mid, 'chat', 'assistant', content, encode_language(content, None, plan), index, index))
+        conn.executemany('INSERT INTO message_voice_states VALUES(?,?,?,?,?)', [
+            ('chat', 'sent', 'ready', '你好', '你好呀。'),
+            ('chat', 'failed', 'failed', '你好呀。', '你好呀。'),
+            ('chat', 'pending', 'pending', '你好呀。', '你好呀。'),
+        ])
+    rows = asyncio.run(read_history(db, username='tester', character_id='pony', conversation_id='chat'))
+    assert [row['voice_delivery'] for row in rows] == [
+        {'status': 'sent', 'transcript': '你好呀。'}, {'status': 'failed'},
+        {'status': 'pending'}, {'status': 'not_sent'},
+    ]
+    assert rows[1]['content'] == content
+    assert state(rows)['voice_reply'] is True
+    from Backend.chat_modules.normal_delivery import NormalDeliverySession
+    delivery = NormalDeliverySession()
+    try:
+        request = SimpleNamespace(username='tester', character_id='pony', conversation_id='chat')
+        delivery.register(request, ['sent'], str(db))
+        rows = asyncio.run(read_history(db, username='tester', character_id='pony', conversation_id='chat'))
+        assert rows[0]['voice_delivery'] == {'status': 'pending'}
+        assert 'voice_state' not in rows[0]
+    finally:
+        delivery.clear()
+
+
+def test_unavailable_voice_delivers_text_and_keeps_continuation(monkeypatch):
+    from Backend import certified_voice_policy
+
+    def unexpected_voice_lookup(*args):
+        raise AssertionError('delivery must use the completed preflight')
+
+    monkeypatch.setattr(certified_voice_policy, 'character_supports_voice', unexpected_voice_lookup)
+    request = SimpleNamespace(username='tester', character_id='pony', _normal_voice_available=False,
+                              _normal_planner_result={})
+    configure_delivery(request, {'envelope': json.dumps({
+        'reply_language': {'language': 'Chinese'}, 'bubbles': [],
+        'voice_reply': {'enabled': True, 'continuation_enabled': True},
+    })})
+    assert request._normal_planner_result['voice_reply'] == {
+        'enabled': False, 'reason': 'voice_service_unavailable',
+    }
+    assert request._normal_reply_voice == {'enabled': False, 'continuation_enabled': True}
+
+
+def test_text_delivery_needs_no_voice_schema(monkeypatch):
+    from Backend import certified_voice_policy
+
+    def unexpected_voice_lookup(*args):
+        raise AssertionError('text delivery must not inspect voice configuration')
+
+    monkeypatch.setattr(certified_voice_policy, 'character_supports_voice', unexpected_voice_lookup)
+    request = SimpleNamespace(username='tester', character_id='pony', _normal_planner_result={})
+    configure_delivery(request, {'envelope': json.dumps({'bubbles': [],
+        'voice_reply': {'enabled': False, 'continuation_enabled': False}})})
+    assert request._normal_planner_result['voice_reply']['enabled'] is False
+
+
+def test_voice_capability_failure_does_not_block_text_chat(monkeypatch):
+    from Backend.chat_modules import voice_messages
+    from Backend.chat_modules.autonomous_delivery import voice_delivery_capability
+
+    def unavailable_profile(*args):
+        raise sqlite3.OperationalError('database is locked')
+
+    monkeypatch.setattr(voice_messages, 'chat_voice_service_enabled', lambda: True)
+    monkeypatch.setattr(voice_messages, '_character_voice_config', unavailable_profile)
+    assert voice_delivery_capability('tester', 'pony') is False
+    monkeypatch.setattr(voice_messages, '_character_voice_config', lambda *args: {'enabled': True})
+    assert voice_delivery_capability('tester', 'pony') is True
+
+
 def test_one_off_voice_does_not_enable_future_voice():
     rows = [{'role': 'assistant', 'content': 'Hello', 'voice_status': 'ready',
              'voice_reply': {'enabled': True, 'continuation_enabled': False}}]

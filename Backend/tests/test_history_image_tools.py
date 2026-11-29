@@ -173,6 +173,7 @@ def test_explicit_repeat_can_stage_the_same_prior_image(tools, monkeypatch, role
     asyncio.run(tools.list_images({}))
     staged = asyncio.run(tools.resend_image({'message_id': 'old', 'after_bubble_index': 0}))
     assert staged['staged'] is True
+    assert (staged['source_role'], staged['animated']) == (role, False)
     request = SimpleNamespace()
     tools.apply_to_request(request, 1)
     attachment = request._assistant_asset_attachments[0]
@@ -180,6 +181,35 @@ def test_explicit_repeat_can_stage_the_same_prior_image(tools, monkeypatch, role
     assert attachment['metadata']['source_message_id'] == 'old'
 
     assert attachment['metadata']['source_role'] == role
+    assert attachment['metadata']['source_image_index'] == 1
+    assert attachment['metadata']['is_animated'] is False
+
+
+def test_history_repeat_labels_actual_animation_and_preserves_frames(tools, monkeypatch):
+    output = BytesIO()
+    first = Image.new('RGB', (32, 24), 'red')
+    second = Image.new('RGB', first.size, 'blue')
+    first.save(output, 'GIF', save_all=True, append_images=[second], duration=100, loop=0)
+    image = 'data:image/gif;base64,' + base64.b64encode(output.getvalue()).decode()
+    async def phone(username, request):
+        if request['action'] == 'list':
+            return {'status': 'ok', 'images': [{'message_id': 'old', 'image_count': 1}], 'has_more': False}
+        return {'image': image}
+    monkeypatch.setattr(module, 'request_from_phone', phone)
+
+    asyncio.run(tools.list_images({}))
+    staged = asyncio.run(tools.resend_image({'message_id': 'old'}))
+    request = SimpleNamespace()
+    tools.apply_to_request(request, 1)
+    attachment = request._assistant_asset_attachments[0]
+    cache = importlib.import_module(PACKAGE + '.chat_image_transfer')
+    try:
+        assert staged['animated'] and attachment['metadata']['is_animated']
+        data, mime = cache.load_chat_image_transfer(attachment['url'])
+        assert mime == 'image/gif' and data == output.getvalue()
+        assert Image.open(BytesIO(data)).n_frames == 2
+    finally:
+        cache.discard_web_image_transfer(attachment['url'].rsplit('/', 1)[-1], 'alice')
 
 
 def test_repeat_tool_requires_catalog_confirmation(tools):

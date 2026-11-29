@@ -41,13 +41,17 @@ async def received(response, mid, saved):
     return iterator, event
 
 
-def reply(req, text, gate=None):
+def reply(req, text, gate=None, *, attachment=None):
     async def lines():
         delivery = NormalDeliverySession()
         try:
             event = dict(type='assistant_paragraph', content=text, id='reply-' + str(req._normal_reply_revision))
             await delivery.release(event, req, delay_seconds=0)
             yield 'data: ' + json.dumps(event) + '\n\n'
+            if attachment:
+                event = dict(type='assistant_asset', message_id='test-image', attachment=attachment)
+                await delivery.release(event, req, delay_seconds=0)
+                yield 'data: ' + json.dumps(event) + '\n\n'
             if gate:
                 await gate.wait()
             yield 'data: {"type":"save_status","success":true}\n\n'
@@ -220,4 +224,202 @@ def test_http_receipt_arrives_before_slow_model_finishes(intake):
             server.should_exit = True
             await asyncio.wait_for(owner, 3)
             sock.close()
+    asyncio.run(scenario())
+
+
+@pytest.fixture
+def retrieval_events(monkeypatch):
+    from Backend.chat_modules import live_reply_batch
+    saved = []
+
+    async def persist(req, text):
+        saved.append(text)
+        return {'type': 'assistant_paragraph', 'id': f'interim-{len(saved)}', 'content': text}
+
+    monkeypatch.setattr(live_reply_batch, 'persist_interim_reply', persist)
+    return saved
+
+
+async def visible_event(iterator, event_type):
+    async def next_visible():
+        async for packet in iterator:
+            for line in packet.splitlines():
+                if line.startswith('data: {'):
+                    event = json.loads(line[6:])
+                    if event['type'] == event_type:
+                        return event
+
+    return await asyncio.wait_for(next_visible(), 1)
+
+
+async def visible_content(iterator):
+    return (await visible_event(iterator, 'assistant_paragraph'))['content']
+
+
+def test_fact_retrieval_waits_for_a_saved_notice(monkeypatch):
+    from Backend.chat_modules import live_reply_batch
+
+    async def failed_save(req, text):
+        return None
+
+    monkeypatch.setattr(live_reply_batch, 'persist_interim_reply', failed_save)
+
+    async def scenario():
+        req = request('明天深圳会下雨吗？', 'one')
+        batch = live_reply_batch.ReplyBatch(req, 'android')
+        req._normal_reply_revision = batch.revision
+        with pytest.raises(RuntimeError, match='无法保存查证预告'):
+            await batch.begin_retrieval(req, 'web_search', '我看看深圳明天的最新预报。')
+        assert not batch.packets
+        assert batch.retrieval_request is None
+
+    asyncio.run(scenario())
+
+
+def test_interim_and_final_reply_append_without_losing_queued_input(tmp_path, monkeypatch):
+    import sqlite3
+    from Backend.chat_modules import runtime
+    from Backend.chat_modules.slow_reply import persist_interim_reply
+    from Backend.db.conversations_dao import ConversationsDAO
+    from Backend.db.database import Database
+    from Backend import delivery_outbox, long_proactive
+
+    db = Database(str(tmp_path / 'retrieval.sqlite'))
+    monkeypatch.setattr(runtime, 'get_database', lambda: db)
+
+    async def no_external_effects(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(delivery_outbox, 'enqueue_chat_complete', no_external_effects)
+    monkeypatch.setattr(long_proactive, 'record_presence_from_saved_messages', no_external_effects)
+
+    async def scenario():
+        await db.init()
+        with sqlite3.connect(db.db_path) as conn:
+            conn.execute("INSERT INTO users (username,password) VALUES ('batch-user','fixture')")
+        dao = ConversationsDAO(db)
+        req = request('帮我查资料', 'one')
+        first = {'role': 'user', 'content': '帮我查资料', 'message_id': 'one', 'sequence_number': 0}
+        assert await dao.save_conversation(req.username, req.character_id, {'id': 'scene', 'messages': [first]})
+        event = await persist_interim_reply(req, '我去看看。')
+        assert event['content'] == '我去看看。'
+        current = (await dao.load_conversations(req.username, req.character_id))[0]
+        queued = {'role': 'user', 'content': '我喜欢海边', 'message_id': 'two', 'sequence_number': 2}
+        current['messages'].append(queued)
+        assert await dao.save_conversation(req.username, req.character_id, current)
+        req._normal_persist_append_only = True
+        saved, _, _ = await runtime.run_conversation_persistence(req, 'synthetic', '资料查到了。')
+        assert saved
+        stored = (await dao.load_conversations(req.username, req.character_id))[0]['messages']
+        assert [m['content'] for m in stored] == ['帮我查资料', '我去看看。', '我喜欢海边', '资料查到了。']
+        assert [m['message_id'] for m in stored][1] == event['id']
+
+    async def isolated_scenario():
+        try:
+            await scenario()
+        finally:
+            await db.close()
+
+    asyncio.run(isolated_scenario())
+
+
+@pytest.mark.parametrize('tool,question,ack,answer', [
+    ('web_search', '查一下今天的流星雨几点开始', '我去查查，等我一下。', '资料查到了，最佳观测时间是夜里。'),
+    ('search_images', '给我找一张舞台表演的照片', '让我找一张舞台照给你。', '有一张舞台照，紫色灯光特别好看。'),
+])
+def test_retrieval_sends_ack_before_starting_tool(intake, retrieval_events, tool, question, ack, answer):
+    send, saved = intake
+
+    async def scenario():
+        finish = asyncio.Event()
+
+        async def handler(req, *_args, **_kwargs):
+            batch = req._normal_reply_batch
+            await batch.begin_retrieval(req, tool, ack)
+            assert retrieval_events == [ack]
+            await finish.wait()
+            await batch.begin_retrieval(req, tool, '这句不会重复发送。')
+            return reply(req, answer, attachment={'type': 'image', 'url': '/chat_images/stage-fixture.jpg'}
+                         if tool == 'search_images' else None)
+
+        first, _ = await received(await send(request(question, 'one'), handler), 'one', saved)
+        assert await visible_content(first) == ack
+        finish.set()
+        assert await visible_content(first) == answer
+        if tool == 'search_images':
+            assert (await visible_event(first, 'assistant_asset'))['attachment']['type'] == 'image'
+        assert [packet async for packet in first]
+        assert retrieval_events == [ack]
+
+    asyncio.run(scenario())
+
+
+def test_retrieval_finishes_before_reply_to_queued_message(intake, retrieval_events):
+    send, saved = intake
+
+    async def scenario():
+        finish = asyncio.Event()
+        calls = []
+
+        async def handler(req, *_args, **_kwargs):
+            calls.append([m.content for m in req.messages])
+            if len(calls) == 1:
+                await req._normal_reply_batch.begin_retrieval(req, 'web_search', '我去看看。')
+                await finish.wait()
+                return reply(req, '资料查到了。')
+            return reply(req, '我也喜欢海边。')
+
+        first, ack1 = await received(await send(request('请帮我查资料', 'one'), handler), 'one', saved)
+        assert await visible_content(first) == '我去看看。'
+        second, ack2 = await received(await send(request('我喜欢海边', 'two'), handler), 'two', saved)
+        assert ack1['job_id'] != ack2['job_id']
+        assert calls == [['请帮我查资料']]
+        await first.aclose()  # Android switches to the newest HTTP subscriber.
+        assert await visible_content(second) == '我去看看。'
+        finish.set()
+        assert await visible_content(second) == '资料查到了。'
+        assert await visible_content(second) == '我也喜欢海边。'
+        assert [packet async for packet in second]
+        assert calls == [['请帮我查资料'], ['我喜欢海边']]
+
+    asyncio.run(scenario())
+
+
+def test_stop_cancels_search_even_when_another_message_is_queued(intake, retrieval_events):
+    send, saved = intake
+
+    async def scenario():
+        interrupted, allow_cleanup = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def handler(req, *_args, **_kwargs):
+            calls.append([m.content for m in req.messages])
+            if len(calls) == 1:
+                await req._normal_reply_batch.begin_retrieval(req, 'search_images', '我去找找。')
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    interrupted.set()
+                    await allow_cleanup.wait()
+            return reply(req, '我给你讲讲海边。')
+
+        first, ack1 = await received(await send(request('帮我找图', 'one'), handler), 'one', saved)
+        assert await visible_content(first) == '我去找找。'
+        queued, ack2 = await received(await send(request('聊聊海边', 'two'), handler), 'two', saved)
+        stop, ack3 = await received(await send(request('等等，先别找了', 'stop'), handler), 'stop', saved)
+        assert ack3['job_id'] == ack1['job_id'] != ack2['job_id']
+        assert await visible_content(stop) == '我去找找。'
+        assert await visible_content(stop) == '好，我先不找了。'
+        assert interrupted.is_set()
+        assert calls == [['帮我找图']]
+        allow_cleanup.set()
+        assert [packet async for packet in stop]
+        assert await visible_content(queued) == '我去找找。'
+        assert await visible_content(queued) == '好，我先不找了。'
+        assert await visible_content(queued) == '我给你讲讲海边。'
+        assert [packet async for packet in queued]
+        assert calls == [['帮我找图'], ['聊聊海边']]
+        assert saved == ['one', 'two', 'stop']
+        await first.aclose()
+
     asyncio.run(scenario())

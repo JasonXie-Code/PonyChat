@@ -20,6 +20,7 @@ from test_autonomous_normal import PACKAGE, turn, model_result
 search_module = importlib.import_module(PACKAGE + '.autonomous_web_search')
 downloads = importlib.import_module(PACKAGE + '.web_image_download')
 images = importlib.import_module(PACKAGE + '.autonomous_web_images')
+delivery = importlib.import_module(PACKAGE + '.semantic_delivery')
 stickers = importlib.import_module(PACKAGE + '.autonomous_stickers')
 units = importlib.import_module(PACKAGE + '.assistant_units')
 
@@ -223,6 +224,8 @@ def test_web_sticker_uses_real_image_pipeline_without_platform_catalog():
     async def run_agent(prompt, config, tools, **kwargs):
         assert json.loads(prompt)['available_sticker_sources'] == ['derpibooru']
         assert 'search_stickers' not in tools
+        approved = await tools['decide_chat_expression'].callback({'medium': 'sticker', 'use': 'requested'})
+        assert approved['approved']
         result = await tools['search_images'].callback({'query': '反应表情包', 'subject_type': 'pony'})
         ref = result['results'][0]['image_ref']
         with pytest.raises(images.HarnessToolValidationError):
@@ -353,3 +356,53 @@ def test_image_metadata_survives_message_attachment_storage():
     result = module.normalize_attachment({'type': 'image', 'url': '/chat_images/tmp_a.jpg',
         'metadata': {'source': 'web_search', 'source_url': 'https://example.com/page', 'ephemeral': True}})
     assert result['type'] == 'image' and json.loads(result['metadata_json'])['ephemeral'] is True
+
+
+def test_static_alternative_receipt_matches_actual_transfer_and_history_metadata():
+    tool = images.WebImageTools(search_tool(), username='alice', downloader=downloader(),
+        transfer_store=transfer.store_web_image_transfer, transfer_discard=transfer.discard_web_image_transfer)
+    async def exercise():
+        ref = (await tool.search({'query': '红色图片', 'subject_type': 'other'}))['results'][0]['image_ref']
+        await tool.read({'image_ref': ref})
+        assert not tool.delivery_receipt(ref)
+        staged = await tool.stage({'image_ref': ref, 'match_kind': 'approximate'})
+        assert staged['staged'] and staged['animated'] is False
+        receipt = delivery.semantic_delivery_attachments(
+            sticker_tools=None, history_image_tools=None, web_image_tools=tool, bubble_count=1)[0]
+        assert receipt['status'] == 'staged'
+        assert (receipt['match_kind'], receipt['is_animated']) == ('approximate', False)
+        assert receipt['source_caption'] == '红色图片'
+        assert 'description' not in receipt
+        request = SimpleNamespace()
+        tool.apply_to_request(request, 1)
+        actual = request._assistant_asset_attachments[0]
+        try:
+            assert (actual['metadata']['match_kind'], actual['metadata']['is_animated']) == ('approximate', False)
+            assert transfer.load_chat_image_transfer(actual['url'])[1] == 'image/jpeg'
+        finally:
+            transfer.discard_web_image_transfer(actual['url'].rsplit('/', 1)[-1], 'alice')
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize('kind', ['web_image', 'history_image'])
+def test_staged_photo_contradiction_ignores_verified_limitations_and_quotes(kind):
+    receipts = [{'type': kind, 'status': 'staged'}]
+    for unsupported in ('我在这里不能直接发图片给你。', '照片暂时发不出去。',
+                        "I can't attach a photo here."):
+        assert delivery.conflicting_image_delivery_claim(unsupported, receipts)
+        assert not delivery.conflicting_image_delivery_claim(unsupported, [])
+    for accurate in ('我没法拍照，这张是找到的配图。', '我不能发原图，这次发的是静态替代图。',
+                     '我不能发你要的图片，给你发了另一张。', '刚才照片发不出去，现在补给你了。',
+                     '你说过“我不能发照片”。', '你没法发图时也可以告诉我。'):
+        assert not delivery.conflicting_image_delivery_claim(accurate, receipts)
+
+
+def test_staged_photo_overrides_conflicting_required_fact_only():
+    part = {'required': ['角色没法发照片，只好用文字代替。', '角色没有找到用户指定的原图。'],
+            'optional': {'allowed': ['角色可以介绍图中的云。']}}
+    plan = {'semantic_packet': {'intent': '告诉用户角色无法发图片。'},
+            'bubbles': [{'parts': [part]}]}
+    delivery.reconcile_media_plan(plan, [{'type': 'web_image', 'status': 'staged'}])
+    assert '无法发图片' not in plan['semantic_packet']['intent']
+    assert part == {'required': ['角色没有找到用户指定的原图。'],
+                    'optional': {'allowed': ['角色可以介绍图中的云。']}}

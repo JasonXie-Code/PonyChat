@@ -5,6 +5,7 @@ from .Prompts import AUTONOMOUS_STICKERS_TEXT
 import re
 
 from .harness_runtime import HarnessToolValidationError
+from .semantic_delivery import sticker_delivery_details
 
 
 def explicitly_requests_sticker_repeat(text: str) -> bool:
@@ -60,6 +61,7 @@ class AgentStickerTools:
         self._selected[ref] = self._attachment_factory(candidate, {"request_id": rid, "query": arguments.get("reason", "")})
         self._placements[ref] = position if position is not None else arguments.get("placement", "after_text")
         return {"staged": True, "asset_ref": ref, "request_id": rid,
+                "sticker": sticker_delivery_details(self._selected[ref]),
                 "delivery": AUTONOMOUS_STICKERS_TEXT['stage_1']}
 
     def register(self, capability):

@@ -59,6 +59,47 @@ def test_normal_chat_uses_time_budget_without_call_count_limit():
     assert result['output_format_repairs'] == 0
 
 
+@pytest.mark.parametrize(('question', 'source', 'notice'), [
+    ('明天深圳会下雨吗？', 'web', '我看看深圳明天的最新预报。'),
+    ('甜苹果园最早是怎么建立的？', 'mlp_wiki', '我去核对一下甜苹果园的来历。'),
+])
+def test_fact_retrieval_requires_notice_even_without_an_explicit_search_request(question, source, notice):
+    events = []
+
+    class Search:
+        def register(self, capability):
+            async def search(arguments):
+                events.append(('search', arguments))
+                return {'results': []}
+
+            capability('web_search', '查证资料', {'type': 'object', 'properties': {'source': {'type': 'string'}}}, search)
+
+    async def progress(tool, text):
+        assert tool == 'web_search'
+        events.append(('notice', text))
+
+    async def runner(_prompt, _config, tools, **_options):
+        assert not normal.explicit_search(question)
+        search = tools['web_search']
+        assert search.parameters['required'] == ['working_reply']
+        assert '即使用户没说要查' in search.description
+        with pytest.raises(normal.HarnessToolValidationError, match='查证预告'):
+            await search.callback({'source': source})
+        with pytest.raises(normal.HarnessToolValidationError, match='查证预告'):
+            await search.callback({'source': source, 'working_reply': ' \t '})
+        assert events == []
+        await search.callback({'source': source, 'working_reply': notice})
+        return model_result('目前没有查到足以确认的资料。')
+
+    result = run(normal.run_autonomous_turn(
+        messages=[{'role': 'user', 'content': question, 'message_id': 'u1'}],
+        character_profile='小马', environment='', model_config={}, harness_runner=runner,
+        web_search_tools=Search(), retrieval_progress=progress,
+    ))
+    assert result['bubble_count'] == 1
+    assert events == [('notice', notice), ('search', {'source': source})]
+
+
 def test_missing_final_container_closer_does_not_call_model_again():
     calls = []
 
@@ -436,8 +477,8 @@ def test_history_images_are_bound_to_visible_message_and_conversation(history_db
         ])
     rows = read(history_db)
     assert rows[-1]['attachments'] == [
-        {'type': 'sticker', 'asset_id': 'visible', 'name': 'hello'},
-        {'type': 'image', 'asset_id': 'photo', 'name': 'ordinary photo'}]
+        {'type': 'sticker', 'asset_id': 'visible', 'name': 'hello', 'delivery_status': 'sent'},
+        {'type': 'image', 'asset_id': 'photo', 'name': 'ordinary photo', 'delivery_status': 'sent'}]
     assert sum(len(row.get('attachments', [])) for row in rows) == 2
     assert read(history_db, username='bob') == []
 
@@ -745,3 +786,23 @@ def test_history_preserves_sticker_labels_and_descriptions(history_db):
     assert len(attachments) == 2
     assert attachments[0]['metadata'] == metadata
     assert 'metadata' not in attachments[1]
+
+
+def test_paced_image_enters_role_history_only_when_visible(history_db, monkeypatch):
+    with sqlite3.connect(history_db) as conn:
+        conn.execute('CREATE TABLE message_attachments(conversation_id TEXT,message_id TEXT,type TEXT,'
+                     'asset_id TEXT,name TEXT,metadata_json TEXT)')
+        conn.execute("UPDATE messages SET content='' WHERE message_id='m8'")
+        conn.execute("INSERT INTO message_attachments VALUES('c1','m8','image','photo','web title',?)",
+                     (json.dumps({'source': 'web_search', 'source_url': 'https://example.com/private',
+                                  'match_kind': 'approximate', 'is_animated': False}),))
+    pending = {'m8'}
+    monkeypatch.setattr(history, 'pending_message_ids', lambda *args: pending.copy())
+    assert not any(row['message_id'] == 'm8' for row in read(history_db))
+    pending.clear()
+    outgoing = read(history_db)[-1]
+    assert outgoing['role'] == 'assistant' and outgoing['speaker_character_id'] == 'twilight'
+    assert history.historical_image_attachments(outgoing) == [
+        {'type': 'image', 'source': 'web_search', 'match_kind': 'approximate', 'is_animated': False,
+         'delivery_status': 'sent'},
+    ]

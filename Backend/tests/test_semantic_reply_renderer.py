@@ -41,6 +41,16 @@ def model_response(content):
     return {"choices": [{"message": {"content": content}}], "usage": {"total_tokens": 123}}
 
 
+def extract_director_note(request):
+    content = request["messages"][-1]["content"]
+    marker = "<director_note>\n"
+    if marker in content:
+        start = content.index(marker) + len(marker)
+        end = content.index("\n</director_note>", start)
+        return json.loads(content[start:end])
+    return json.loads(content)
+
+
 def test_renderer_replaces_agent_layout_and_exposes_only_real_context(monkeypatch):
     calls = []
     logs = []
@@ -84,12 +94,15 @@ def test_renderer_replaces_agent_layout_and_exposes_only_real_context(monkeypatc
     assert len(calls) == 1 and 0 < timeout_seconds <= 8
     assert request["model"] == renderer.MODEL
     assert "response_format" not in request
-    material = json.loads(request["messages"][1]["content"])
+    material = extract_director_note(request)
     assert not {"interaction_mode", "parts", "bubbles", "writing_guidance",
                 "personal_preferences", "response_style_guidance", "relationship_state"} & material.keys()
     assert "sexual_language_style" not in material
     assert material["semantic_packet"]["writing_preferences"] == ["用户本轮称呼用小松鼠"]
     assert material["semantic_packet"]["state"]["relationship"] == "保持朋友之间轻松熟悉的距离"
+    assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
+    assert "我记下了上一次的数目" in request["messages"][2]["content"]
+    assert "今天搜到多少份了？" in request["messages"][3]["content"]
     assert renderer.INSTANT_WRITING in request["messages"][0]["content"]
     assert renderer.ROLEPLAY_WRITING not in request["messages"][0]["content"]
     assert "【本轮描写人称】" not in request["messages"][0]["content"]
@@ -97,6 +110,7 @@ def test_renderer_replaces_agent_layout_and_exposes_only_real_context(monkeypatc
         "kind": "gemma_render_request", "status": "dispatching", "model": request["model"],
         "output_format": "plain", "attempt": 1,
         "system_prompt": request["messages"][0]["content"],
+        "participants": {"user": {"reference": "用户"}, "assistant": {"reference": "角色"}},
         "semantic_packet": material["semantic_packet"],
         "required": material["required"], "optional": material["optional"],
         "delivery": material["delivery"],
@@ -117,8 +131,8 @@ def test_renderer_replaces_agent_layout_and_exposes_only_real_context(monkeypatc
 ])
 def test_writer_receives_resolved_punctuation_sentence(monkeypatch, message, guidance):
     async def complete(request, _timeout):
-        system, user = (entry["content"] for entry in request["messages"])
-        assert "visible_punctuation_policy" not in json.loads(user)
+        system = request["messages"][0]["content"]
+        assert "visible_punctuation_policy" not in extract_director_note(request)
         instructions = [line for line in system.splitlines() if line.startswith("标点：")]
         assert len(instructions) == 1 and guidance in instructions[0]
         return model_response("已经查到 42 份。")
@@ -149,18 +163,58 @@ def test_writer_keeps_dialogue_context_without_exposing_current_or_old_system_in
     }
 
     async def complete(request, timeout_seconds):
-        system, user = [message["content"] for message in request["messages"]]
-        material = json.loads(user)
-        assert material["current_user_batch"] == [current_dialogue]
-        assert material["recent_raw_messages"] == [{"role": "assistant", "content": "我去看一下。"}]
+        system = request["messages"][0]["content"]
+        wire = json.dumps(request["messages"], ensure_ascii=False)
+        material = extract_director_note(request)
+        assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
+        assert request["messages"][2]["content"] == "我去看一下。"
+        assert "查到了多少？" in request["messages"][3]["content"]
         assert material["semantic_packet"]["writing_preferences"] == ["用英文括号描述停顿"]
-        assert "system_instruction" not in system + user
-        assert "CURRENT_INSTRUCTION" not in user and "OLD_INSTRUCTION" not in user
+        assert "system_instruction" not in wire
+        assert "CURRENT_INSTRUCTION" not in wire and "OLD_INSTRUCTION" not in wire
         return model_response("已经查到 42 份。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
     _, result = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
     assert result["status"] == "rendered"
+
+
+def test_writer_distinguishes_current_group_speaker_from_prior_speakers(monkeypatch):
+    calls = []
+    group = {
+        'main_character': {'id': 'twilight', 'name': '紫悦'},
+        'current_speaker': {'id': 'pinkie', 'name': '碧琪'},
+        'mention_only': True,
+    }
+    context = {
+        'character_profile': '名称：碧琪',
+        'group_chat': group,
+        'recent_raw_messages': [
+            {'role': 'assistant', 'content': '我在窗边听到了青色晚风。'},
+            {'role': 'assistant', 'speaker_character_id': 'rarity', 'speaker_name': '珍奇', 'content': '我在沙发边。'},
+        ],
+        'current_user_batch': [{'role': 'user', 'content': '@碧琪'}],
+        'interaction_mode': 'instant_messaging',
+        'environment': '私聊原始资料只供 Agent 核对',
+    }
+
+    async def complete(request, timeout_seconds):
+        calls.append(request)
+        return model_response('听到了！紫悦说的是青色晚风，还有 42 份。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    _, result = asyncio.run(renderer.render_semantic_reply(json.dumps(agent_plan()), context, timeout_seconds=8))
+    assert result['status'] == 'rendered'
+    system = calls[0]['messages'][0]['content']
+    wire = json.dumps(calls[0]['messages'], ensure_ascii=False)
+    material = extract_director_note(calls[0])
+    assert material['group_chat'] == group
+    assert '碧琪' in system
+    assert [m['role'] for m in calls[0]['messages']] == ['system', 'user', 'assistant', 'user']
+    assert '[发言者：紫悦] 我在窗边听到了青色晚风。' in calls[0]['messages'][2]['content']
+    assert '[发言者：珍奇] 我在沙发边。' in calls[0]['messages'][2]['content']
+    assert '@碧琪' in calls[0]['messages'][3]['content']
+    assert '只写当前发言角色' in system and '私聊原始资料' not in wire
 
 
 @pytest.mark.parametrize("metadata", [{"no_reply_reason": "沉默"}, {"delivery_mode": "assets_only"}])
@@ -223,18 +277,17 @@ def test_anatomy_detail_depends_on_mode_and_explicit_need(monkeypatch, mode, nee
             logs.append(data)
 
     async def complete(request, *args):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
         system = request["messages"][0]["content"]
         if mode == "virtual_roleplay":
-            assert "小马有四蹄，蹄是整体，没有人类的手掌、手指或指尖" in system
-            assert "台词、心理描写和日常惯用语也符合自身形态" in system
-            assert "人类用户、其他人物和逐字引用按各自原文保留" in system
+            assert "小马有四蹄无手指" in system
+            assert "台词与动作符合各自当前形态" in system
         else:
             assert "【本轮描写人称】" not in system
         assert "needs_anatomy" not in material["semantic_packet"]
         expected = renderer.character_body if mode == "virtual_roleplay" or needs_anatomy else renderer.INSTANT_ANATOMY
-        assert material["anatomy_constraints"] == expected
-        assert logs[0].get("anatomy_constraints") == material.get("anatomy_constraints")
+        assert expected in system
+        assert logs[0].get("anatomy_constraints") == expected
         return model_response("已经找到42份。")
 
     monkeypatch.setattr(renderer, "write", write)
@@ -259,9 +312,10 @@ def test_fact_free_composition_can_ignore_or_replace_optional_suggestions(monkey
     final = "好比招呼窗外的小鸟，平常一句过来，轻轻说就像在邀请它。"
 
     async def complete(request, timeout_seconds):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
         assert material["required"] == []
-        assert material["optional"] == optional
+        expected_opt = {k: v for k, v in optional.items() if v}
+        assert material.get("optional", {}) == expected_opt
         return model_response(final)
 
     monkeypatch.setattr(renderer, "_complete", complete)
@@ -282,32 +336,28 @@ def test_writer_receives_agent_scene_without_stale_card(monkeypatch, story, post
     }}
     current = {
         "location": "旧图书馆",
-        "user_position": "用户已站在柔柔正面",
-        "line_of_sight": "木屏风已移开，柔柔和用户面对面",
+        "user_position": "用户已站在角色正面",
+        "line_of_sight": "木屏风已移开，角色和用户面对面",
         "contact": None,
         "body_placements": [
-            {"subject": "柔柔", "part": "左前蹄", "relation": "supported_by", "target": "脚凳表面"},
-            {"subject": "柔柔", "part": "右前蹄", "relation": "near", "target": "用户的鞋尖"},
+            {"subject": "角色", "part": "左前蹄", "relation": "supported_by", "target": "脚凳表面"},
+            {"subject": "角色", "part": "右前蹄", "relation": "near", "target": "用户的鞋尖"},
         ],
         "visible": ["用户的脸"],
         "not_visible": [],
-        "visible_changes": ["用户移开屏风后，用户的脸进入柔柔视野"],
+        "visible_changes": ["用户移开屏风后，用户的脸进入角色视野"],
     }
     if posture_only:
         current["describe_posture_only"] = True
-        source["semantic_packet"]["intent"] = "说明柔柔当前两只前蹄的位置"
+        source["semantic_packet"]["intent"] = "说明角色当前两只前蹄的位置"
         source["semantic_packet"]["forbidden"] = {
             "literal": [], "semantic": ["不添加新动作或无关神态"],
         }
         source["bubbles"][0]["parts"][1]["required"] = (
-            ["柔柔的左前蹄由脚凳表面支撑", "柔柔的右前蹄在用户的鞋尖附近，没有碰到用户"]
+            ["角色的左前蹄由脚凳表面支撑", "角色的右前蹄在用户的鞋尖附近，没有碰到用户"]
             if explicit_facts else []
         )
     source["semantic_packet"]["physical_scene"] = current
-    expected_scene = {**current, "user_position": "你已站在我正面", "line_of_sight": "木屏风已移开，我和你面对面",
-                      "visible": ["你的脸"], "visible_changes": ["你移开屏风后，你的脸进入我视野"],
-                      "body_placements": [{**current["body_placements"][0], "subject": "我"},
-                                          {**current["body_placements"][1], "subject": "我", "target": "你的鞋尖"}]}
     user_history = {"role": "user", "content": "我们刚走进图书馆。"}
     history = [user_history, {"role": "assistant", "content": "（我的左前蹄撑在绒垫上。）"}]
     current_request = [{"role": "user", "content": "请说明现在的姿势。"}]
@@ -318,27 +368,33 @@ def test_writer_receives_agent_scene_without_stale_card(monkeypatch, story, post
     model_text = "（合上记事本）“书上写着「已确认」，一共 42 份。”"
 
     async def complete(request, timeout_seconds):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
+        wire = json.dumps(request["messages"], ensure_ascii=False)
         if posture_only:
             assert material["semantic_packet"]["physical_scene"] == {
-                key: expected_scene[key]
+                key: current[key]
                 for key in ("location", "user_position", "contact", "line_of_sight", "body_placements")
             }
-            assert material["semantic_packet"]["intent"] == "说明我当前两只前蹄的位置"
+            assert material["semantic_packet"]["intent"] == "说明角色当前两只前蹄的位置"
             assert material["semantic_packet"]["forbidden"] == source["semantic_packet"]["forbidden"]
             assert material["required"] == [
-                "我的左前蹄由脚凳表面支撑",
-                "我的右前蹄在你的鞋尖附近，没有碰到你" if explicit_facts else "我的右前蹄在你的鞋尖附近",
+                "角色的左前蹄由脚凳表面支撑",
+                "角色的右前蹄在用户的鞋尖附近，没有碰到用户" if explicit_facts else "角色的右前蹄在用户的鞋尖附近",
             ]
             assert "optional" not in material
+            assert [m["role"] for m in request["messages"]] == ["system", "user"]
+            assert "我们刚走进图书馆。" not in wire and "请说明现在的姿势。" not in wire
         else:
-            assert material["semantic_packet"]["physical_scene"] == expected_scene
-        assert material["recent_raw_messages"] == ([] if posture_only else [user_history])
-        assert material["current_user_batch"] == ([] if posture_only else current_request)
-        assert material["confirmed_body_placements"] == ["我的左前蹄由脚凳表面支撑", "我的右前蹄在你的鞋尖附近"]
+            assert material["semantic_packet"]["physical_scene"] == current
+            assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
+            assert request["messages"][1]["content"] == "我们刚走进图书馆。"
+            assert request["messages"][2]["content"] == "（前文已回应）"
+            assert "请说明现在的姿势。" in request["messages"][3]["content"]
+            assert "我的左前蹄撑在绒垫上" not in wire
+        assert material["confirmed_body_placements"] == ["角色的左前蹄由脚凳表面支撑", "角色的右前蹄在用户的鞋尖附近"]
         assert "current_scene" not in material
         assert "interaction_mode" not in material
-        assert "source_message_ids" not in request["messages"][1]["content"]
+        assert "source_message_ids" not in wire
         system = request["messages"][0]["content"]
         assert (renderer.ROLEPLAY_WRITING in system) == (not posture_only)
         assert (renderer.PHYSICAL_SCENE_WRITING in system) == (not posture_only)
@@ -355,22 +411,22 @@ def test_writer_receives_agent_scene_without_stale_card(monkeypatch, story, post
 def test_instant_writer_keeps_user_and_character_attribution_separate(monkeypatch):
     plan = agent_plan()
     plan["semantic_packet"]["verbatim"] = []
-    plan["semantic_packet"]["intent"] = "用户自报名字为 Jason，随后请小呆介绍小呆自己"
-    plan["bubbles"][0]["parts"][1]["required"] = ["小呆住在小马镇"]
+    plan["semantic_packet"]["intent"] = "用户自报名字为 Jason，随后请角色自我介绍"
+    plan["bubbles"][0]["parts"][1]["required"] = ["角色住在小马镇"]
     current = [
         {"role": "user", "content": "我是 Jason"},
         {"role": "user", "content": "请你做一个的自我介绍"},
     ]
 
     async def complete(request, timeout_seconds):
-        material = json.loads(request["messages"][1]["content"])
-        assert material["participants"] == {
-            "user": {"reference": "用户", "display_name": "Jason"},
-            "assistant": {"reference": "角色", "display_name": "小呆"},
-        }
-        assert material["current_user_batch"] == current
+        system = request["messages"][0]["content"]
+        material = extract_director_note(request)
+        assert "小呆" in system and "Jason" in system
+        assert "我是 Jason" in request["messages"][-1]["content"]
+        assert "请你做一个的自我介绍" in request["messages"][-1]["content"]
         assert material["semantic_packet"]["intent"] == plan["semantic_packet"]["intent"]
-        assert material["required"] == ["小呆住在小马镇"]
+        assert material["required"] == ["角色住在小马镇"]
+        assert "【台词和回忆中的归属】" not in system
         return model_response("你好，Jason！我叫小呆，住在小马镇。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
@@ -389,22 +445,30 @@ def test_roleplay_uses_two_explicit_references_and_preserves_quotes(monkeypatch)
     plan["semantic_packet"].update(
         description_self_pronoun_evidence="你自称「她」",
         description_user_pronoun_evidence="用「他」指代我",
-        continuity_facts=["柔柔把地图推给阿岚，穗龙说他还想看看", "字条上写着「阿岚和柔柔」"],
+        continuity_facts=["角色把地图推给用户，穗龙还想看看"],
+        verbatim=["阿岚和柔柔"],
     )
+    plan["bubbles"][0]["parts"][1]["required"] = ["角色邀请用户一起看地图"]
     context = {"interaction_mode": "virtual_roleplay", "character_profile": "名称：柔柔",
                "user_profile": {"display_name": "阿岚"}, "current_user_batch": [
                    {"role": "user", "content": "括号里你自称「她」，用「他」指代我。"},
                ]}
 
     async def complete(request, *_):
-        system, payload = (message["content"] for message in request["messages"])
-        material = json.loads(payload)
+        system = request["messages"][0]["content"]
+        material = extract_director_note(request)
         packet = material["semantic_packet"]
-        assert packet["continuity_facts"] == ["她把地图推给他，穗龙说他还想看看", "字条上写着「阿岚和柔柔」"]
+        assert packet["continuity_facts"] == plan["semantic_packet"]["continuity_facts"]
+        assert packet["verbatim"] == ["阿岚和柔柔"]
+        assert material["required_speech"] == ["角色邀请用户一起看地图"]
+        assert "required" not in material
+        assert "柔柔" in system and "阿岚" in system
         assert "用“她”指代当前角色" in system
         assert "用“他”指代自己" in system
+        assert "回忆遵循本轮描写人称" in system
+        assert "谁要事先知道" in system
         assert "description_self_pronoun_evidence" not in packet
-        return model_response("（她把地图推给他。）一共 42 份。")
+        return model_response("（她把写着「阿岚和柔柔」的地图推给他。）你也一起来看看吧。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
     _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
@@ -417,20 +481,21 @@ def test_user_name_available_for_dialogue_and_explicit_thought(monkeypatch, thou
     context = {"interaction_mode": "virtual_roleplay", "character_profile": "名称：柔柔",
                "user_profile": {"display_name": "阿岚"}}
     plan["semantic_packet"]["writing_preferences"] = ["台词里自然喊一声阿岚"]
-    plan["semantic_packet"]["state"]["emotion"] = "柔柔看到用户来了，很高兴"
+    plan["semantic_packet"]["state"]["emotion"] = "角色看到用户来了，很高兴"
     if thought:
         command = "写出心理活动，思考时用我的名字。"
         context.update(description_shortcut_contract="心理活动", description_kind="thought",
                        reply_constraints={"system_instruction": {"kind": "thought", "content": command}})
 
     async def complete(request, *_):
-        system, payload = (message["content"] for message in request["messages"])
-        material = json.loads(payload)
+        system = request["messages"][0]["content"]
+        material = extract_director_note(request)
         if thought:
             assert "本轮描写用“阿岚”指代自己" in system
-            assert material["semantic_packet"]["state"]["emotion"] == "我看到阿岚来了，很高兴"
+            assert material["semantic_packet"]["state"]["emotion"] == "角色看到用户来了，很高兴"
+            assert "阿岚" in system
             return model_response("我一想到阿岚就开心。\n\n我想起那 42 张纸。\n\n我希望阿岚能看看它们。")
-        assert material["user_profile"]["display_name"] == "阿岚"
+        assert "阿岚" in system
         assert material["semantic_packet"]["writing_preferences"] == ["台词里自然喊一声阿岚"]
         return model_response("阿岚，你来看这 42 张纸。")
 
@@ -471,6 +536,91 @@ def test_description_preserves_model_brackets_and_terminal_punctuation(monkeypat
     assert renderer.render_envelope(data) == "\n\n".join(expected)
 
 
+def test_thought_writer_retries_mixed_self_perspective(monkeypatch):
+    plan = agent_plan()
+    plan['semantic_packet']['verbatim'] = []
+    plan['semantic_packet']['state']['emotion'] = '用户亲过她的脸颊，她想安静地陪着对方。'
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'character_profile': '名称：柔柔'}
+    attempts = []
+
+    async def complete(request, *_):
+        attempts.append(request['messages'][0]['content'])
+        if len(attempts) == 1:
+            return model_response('我想着你刚才亲过她的脸颊，于是她安静地留在旁边。\n\n我希望你能安心。\n\n我想和你再待一会儿。')
+        return model_response('我还想着你亲过我的脸颊，心里软软的。\n\n我希望你能安心。\n\n我想和你再待一会儿。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['attempts'] == 2
+    assert '角色的经历用“我”或“我的”' in attempts[1]
+    assert '亲过我的脸颊' in raw and '亲过她的脸颊' not in raw
+
+
+def test_thought_writer_grounds_recalled_dialogue_in_user_message(monkeypatch):
+    plan = agent_plan()
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][1]['required'] = ['柔柔想起用户说过她自己来就好']
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'character_profile': '名称：柔柔', 'recent_raw_messages': [
+                   {'role': 'user', 'content': '不用帮忙，我自己来就好。你在旁边歇一歇。'},
+               ]}
+
+    async def complete(request, *_):
+        system = request['messages'][0]['content']
+        assert '刚才说“我自己来”的是用户' in system
+        assert '你说你自己来' in system
+        return model_response('我记得你说你自己来。\n\n我心里很高兴。\n\n我愿意在旁陪着。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, trace = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert trace['attempts'] == 1
+    assert '你说你自己来' in raw
+
+
+def test_surface_proposal_exposes_recipient_and_notice_in_first_prompt(monkeypatch):
+    plan = agent_plan()
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][1]['required'] = ['柔柔提议用户把贴纸留在柔柔身上，并请用户先跟柔柔说一声']
+    context = {'interaction_mode': 'virtual_roleplay', 'character_profile': '名称：柔柔',
+               'current_user_batch': [{'role': 'user', 'content': '这次贴在本子上，下次有更好的去处吗？'}]}
+
+    async def complete(request, *_):
+        system = request['messages'][0]['content']
+        assert '换去处，仍是留在表面' in system
+        assert '可以留在我身上' in system
+        assert '先跟我说一声' in system
+        return model_response('可以留在我身上。你能不能先跟我说一声？')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, trace = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert trace['attempts'] == 1
+    assert '留在我身上' in raw and '先跟我说一声' in raw
+
+
+@pytest.mark.parametrize('explicit_self', [False, True])
+def test_thought_perspective_respects_quotes_and_selected_person(monkeypatch, explicit_self):
+    plan = agent_plan()
+    literal = '她已经到图书馆了'
+    plan['semantic_packet']['verbatim'] = [literal]
+    command = '描写心理活动。'
+    if explicit_self:
+        evidence = '用「她」指代角色自己'
+        command += evidence
+        plan['semantic_packet']['description_self_pronoun_evidence'] = evidence
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'reply_constraints': {'system_instruction': {'kind': 'thought', 'content': command}}}
+    prose = '她记得纸条上的那句话。' if explicit_self else '我记得朋友留下的纸条，也记得其他人的提醒。'
+
+    async def complete(*_):
+        return model_response(f'{prose}\n\n纸条原文是「{literal}」。\n\n我想起了紫悦。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['attempts'] == 1
+    assert prose in raw and literal in raw
+
+
 def test_thought_writer_uses_current_body_state_and_mental_material(monkeypatch):
     plan = agent_plan()
     physical = "前蹄已经离开铃绳，放回绒垫上"
@@ -487,15 +637,15 @@ def test_thought_writer_uses_current_body_state_and_mental_material(monkeypatch)
 
     async def complete(request, *_):
         system, payload = (row["content"] for row in request["messages"])
-        material = json.loads(payload)
+        material = extract_director_note(request)
         assert material["semantic_packet"]["state"]["physical"] == physical
         assert material["optional"] == thoughts
-        assert material["recent_raw_messages"] == material["current_user_batch"] == []
+        assert [row["role"] for row in request["messages"]] == ["system", "user"]
         assert all(value not in payload for value in ("旧状态", "旧动作", "当前指令原文", "confirmed_body_placements"))
         assert renderer.DESCRIPTION_TARGET_WRITING["thought"] in system
         assert renderer.BODY_PLACEMENT_WRITING not in system
         assert "写出已给定的动作" not in system
-        assert "自述和惯用语符合角色的实际形态" in system
+        assert "自述符合自身形态" in system
         return model_response("我还记得那 42 次清脆的铃声。\n\n我心里还是觉得惊喜。\n\n真希望以后还能再听一次。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
@@ -515,13 +665,14 @@ def test_writer_receives_only_agent_continuity_facts(monkeypatch):
     }
 
     async def complete(request, *_):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
+        wire = json.dumps(request["messages"], ensure_ascii=False)
         assert material["semantic_packet"]["continuity_facts"] == facts
         assert material["required"] == ["已查到 42 份"]
         assert "continuity_memory_matches" not in material
         assert "continuity_history_matches" not in material
         assert "memory_fragments" not in material
-        assert all(value not in request["messages"][1]["content"]
+        assert all(value not in wire
                    for value in ("private-memory-text", "private-episode-text", "memory:opaque:1",
                                  "private-old-raw-message"))
         return model_response("来我的书房吧，42 份资料够我们看一阵啦。")
@@ -542,7 +693,7 @@ def test_advisory_range_does_not_change_actual_paragraph_count(monkeypatch, sugg
 
     async def complete(request, *args):
         calls.append(request)
-        packet = json.loads(request["messages"][1]["content"])["semantic_packet"]
+        packet = extract_director_note(request)["semantic_packet"]
         assert packet.get("suggested_bubble_range") == (
             suggestion if suggestion in ("1-2", "2-3", "3-5", "4-6") else None)
         return model_response("\n\n".join(paragraphs))
@@ -567,7 +718,7 @@ def test_forbidden_emoji_except_current_user_verbatim(monkeypatch):
 
     async def complete(request, *args):
         requests.append(request)
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
         assert material["delivery"]["emoji_policy"] == "forbidden"
         assert material["delivery"]["emoji_verbatim"] == ["收到啦😊"]
         return model_response("收到啦😊🌟" if len(requests) == 1 else "收到啦😊")
@@ -606,7 +757,7 @@ def test_advisory_avoid_word_does_not_override_dialogue_or_verbatim(monkeypatch,
     final = "已经找到42份。你用手指给我指一下哪份先看？"
 
     async def complete(request, *args):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
         assert material["semantic_packet"]["forbidden"]["literal"] == [avoid_word]
         return model_response(final)
 
@@ -640,12 +791,13 @@ def test_normal_harness_skills_use_semantic_contract_and_keep_staged_tool_result
     source = agent_plan()
 
     async def complete(request, timeout_seconds):
-        context = json.loads(request["messages"][-1]["content"])
+        context = extract_director_note(request)
+        system = request["messages"][0]["content"]
         assert "interaction_mode" not in context
-        assert renderer.INSTANT_WRITING in request["messages"][0]["content"]
-        assert context["current_user_batch"][0]["content"] == "帮我算一下 6*7"
-        assert context["character_profile"] == "柔柔喜欢观察小动物"
-        assert context["user_profile"] == {"display_name": "小桥", "gender": "女性", "species": "人类", "age": "24岁"}
+        assert renderer.INSTANT_WRITING in system
+        assert "帮我算一下 6*7" in request["messages"][-1]["content"]
+        assert "柔柔喜欢观察小动物" in system
+        assert all(val in system for val in ("小桥", "女性", "人类", "24岁"))
         rendered.append(context)
         if not renderer_available:
             raise TimeoutError
@@ -748,13 +900,24 @@ def test_overlength_source_writer_gets_factual_points_without_copy_or_conflictin
 def test_instant_chat_does_not_receive_physical_roleplay_scene(monkeypatch, shortcut):
     source = agent_plan()
     source["semantic_packet"]["physical_scene"] = {"not_visible": "不应进入渲染器的错误格式"}
+    story_text = "（我合上记事本）你刚才说过“慢慢来”，这 42 份我会慢慢核对。"
+    if shortcut == "story":
+        source["semantic_packet"]["verbatim"].append("“慢慢来”")
 
     async def complete(request, timeout_seconds):
-        material = json.loads(request["messages"][1]["content"])
+        material = extract_director_note(request)
+        system = request["messages"][0]["content"]
         assert "physical_scene" not in material["semantic_packet"]
-        assert renderer.PHYSICAL_SCENE_WRITING not in request["messages"][0]["content"]
+        assert renderer.PHYSICAL_SCENE_WRITING not in system
+        assert (renderer.ROLEPLAY_DIALOGUE_FORMAT in system) == (shortcut == "story")
+        assert material.get("required_speech") == (["已查到 42 份"] if shortcut == "story" else None)
+        assert ("required" in material) == (shortcut != "story")
         if shortcut == "visual":
             return model_response("我看到 42 份资料。\n\n纸张叠在一起。\n\n桌边空着。")
+        if shortcut == "story":
+            assert system.startswith(renderer.ROLEPLAY_DIALOGUE_FORMAT)
+            assert system.endswith(renderer.ROLEPLAY_DIALOGUE_REMINDER)
+            return model_response(story_text)
         return model_response("我查到了 42 份。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
@@ -763,8 +926,12 @@ def test_instant_chat_does_not_receive_physical_roleplay_scene(monkeypatch, shor
         context.update(description_shortcut_contract="画面描写", description_kind="visual")
     elif shortcut == "story":
         context["story_shortcut_contract"] = "推进剧情"
-    _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source), context, timeout_seconds=8))
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(source), context, timeout_seconds=8))
     assert report["status"] == "rendered"
+    if shortcut == "story":
+        assert report["attempts"] == 1
+        envelope, _ = renderer.reply_envelope(raw, preserve_text=True)
+        assert renderer.render_envelope(json.loads(envelope)) == story_text
 
 
 def test_roleplay_visual_requires_agent_scene_before_writing(monkeypatch):
@@ -904,3 +1071,89 @@ def test_writer_uses_deepseek_layout_and_keeps_markdown_in_full_width_only(monke
     ]
     assert all(not unit.get('immediate') for unit in outgoing._autonomous_text_units)
     assert not outgoing._autonomous_exact_copy
+
+
+def test_roleplay_deduplicates_required_speech_and_action_and_formats_mixed_body_placements(monkeypatch):
+    plan = agent_plan()
+    plan["bubbles"][0]["parts"][0]["required"] = ["character steps forward", "character invites user"]
+    plan["bubbles"][0]["parts"][1]["required"] = ["character invites user"]
+    plan["semantic_packet"]["verbatim"] = []
+    plan["semantic_packet"]["physical_scene"] = {
+        "body_placements": [
+            {"subject": "user", "part": "hand", "relation": "near", "target": "奠基顽石"},
+            {"subject": "角色", "part": "前蹄", "relation": "resting_on", "target": "地面"},
+        ],
+    }
+
+    async def complete(request, _timeout):
+        note = extract_director_note(request)
+        assert "required" not in note
+        assert note["required_speech"] == ["character invites user"]
+        assert note["required_action"] == ["character steps forward"]
+        assert note["confirmed_body_placements"] == [
+            "user's hand is near 奠基顽石",
+            "角色的前蹄搭在地面",
+        ]
+        return model_response("（我向前迈了一步）别碰那块石头，站旁边来。")
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False), {"interaction_mode": "virtual_roleplay"}, timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert "别碰那块石头" in raw
+
+
+def test_stray_semantic_english_logs_notice_without_blocking_reply(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["intent"] = "character watches user carefully and notes the code"
+    plan["semantic_packet"]["verbatim"] = ["AlphaCode"]
+    plan["bubbles"][0]["parts"][1]["required"] = ["character acknowledges user seeing the silk carefully"]
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
+        return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：珍奇",
+            "user_profile": {"display_name": "Jason"},
+            "recent_raw_messages": [
+                {"role": "user", "content": "这块布料真好。"},
+                {"role": "assistant", "content": "嗯，光泽很柔和。"},
+            ],
+            "current_user_batch": [{"role": "user", "content": "我想亲自试试，编号是 AlphaCode。"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 1
+    assert "Seeing" in raw and "Jason" in raw and "AlphaCode" in raw
+    assert notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "stray_semantic_english",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "words": ["Seeing"],
+    }]
+
+
+def test_semantic_language_cue_selects_single_direction_for_zh_and_en():
+    from Backend.chat_modules.AgentPlanPrompts import semantic_language_cue
+
+    en_cue = semantic_language_cue([{"role": "user", "content": "Hey AJ, wanna grab some cider after harvest?"}])
+    assert "目标回复语言为 English" in en_cue and "中性的中文客观短语" in en_cue
+
+    zh_cue = semantic_language_cue([{"role": "user", "content": "等你做完今天农场的活再去镇上吧"}])
+    assert "目标回复语言非 English" in zh_cue and "甜苹果园" in zh_cue and "Ponyville" in zh_cue

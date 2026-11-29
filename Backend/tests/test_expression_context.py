@@ -73,4 +73,19 @@ def test_web_sticker_counts_without_treating_reference_images_as_stickers():
     data = module.build_expression_context(rows)
     assert data['recent_10']['sticker_turns'] == 1
     assert data['previous_turn_used_auxiliary'] is True
-    assert data['recent_sticker_asset_ids'] == []  # Web sources are not platform asset IDs.
+
+
+def test_sticker_guidance_preserves_the_input_and_explicit_questions():
+    sticker = {'role': 'user', 'content': '', 'attachments': [
+        {'type': 'sticker', 'asset_id': 'reply-sticker', 'name': '绿色小马',
+         'metadata': {'emotions': ['excited', 'cute'], 'detail': '亮晶晶的眼睛'}},
+    ]}
+    for text in ('可爱捏', '这个表情包里的小马是谁？'):
+        message = {'role': 'user', 'content': text}
+        task = {'current_user_batch': [sticker, message], 'latest_user_message': message}
+        projected = module.sticker_reaction_task(task)
+        assert projected['user_sticker_reaction'] == module.STICKER_REACTION_GUIDANCE
+        assert projected['current_user_batch'] == task['current_user_batch']
+        assert projected['latest_user_message'] == message
+    regular = {'current_user_batch': [{'role': 'user', 'attachments': [{'type': 'image'}]}]}
+    assert module.sticker_reaction_task(regular) is regular

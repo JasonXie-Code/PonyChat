@@ -7,7 +7,10 @@ import json
 import re
 import sqlite3
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
+
+from PIL import Image
 
 from .autonomous_images import resolve_harness_image_blocks
 from .history_image_transfer import request_from_phone
@@ -152,15 +155,27 @@ class HistoryImageTools:
         source_hash = hashlib.sha256(data).hexdigest()
         request_id = 'agent_history_repeat_' + hashlib.sha256(
             (message_id + ':' + str(image_index) + ':' + source_hash).encode()).hexdigest()[:20]
+        try:
+            with Image.open(BytesIO(data)) as image:
+                is_animated = bool(getattr(image, 'is_animated', False))
+        except (OSError, ValueError):
+            return self.unavailable(rows[0])
+        try:
+            url = store_web_image_transfer(data, match.group(1), self.scope[0])
+        except ValueError:
+            return {**self.unavailable(rows[0]), 'staged': False, 'reason': 'transfer_unavailable'}
         attachment = {'id': request_id, 'type': 'image',
-            'url': store_web_image_transfer(data, match.group(1), self.scope[0]),
+            'url': url,
             'name': '重发的图片',
+            'is_animated': is_animated,
             'metadata': {'source': 'history_repeat', 'request_id': request_id,
                          'source_message_id': message_id, 'source_image_index': image_index,
                          'source_role': rows[0]['role'],
+                         'is_animated': is_animated,
                          'sha256': source_hash, 'ephemeral': True}}
         self.repeated = [(attachment, min(arguments.get('after_bubble_index', 1), 6))]
         return {'staged': True, 'message_id': message_id, 'image_index': image_index,
+                'source_role': rows[0]['role'], 'animated': is_animated,
                 'note': HISTORY_IMAGE_TOOLS_TEXT['resend_image_1']}
 
     def apply_to_request(self, request, bubble_count):

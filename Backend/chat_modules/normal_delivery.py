@@ -141,6 +141,18 @@ class NormalDeliverySession:
             'preview': str(event.get('content') or '')[:500], 'mode': 'normal',
             'completed_at_ms': int(time.time() * 1000),
         }
+        if isinstance(event.get('timestamp'), int) and event['timestamp'] > 0:
+            item['completed_at_ms'] = event['timestamp']
+        attachment = event.get('attachment')
+        if event.get('type') == 'assistant_asset' and isinstance(attachment, dict):
+            kind = attachment.get('type')
+            metadata = attachment.get('metadata')
+            if kind in ('sticker', 'emoji_asset') or (
+                kind == 'image' and isinstance(metadata, dict) and metadata.get('purpose') == 'sticker'
+            ):
+                item['preview'] = '（表情）'
+            elif kind == 'image':
+                item['preview'] = '（图片）'
         for key in ('voice_state', 'audio_transfer'):
             if isinstance(event.get(key), dict):
                 item[key] = event[key]

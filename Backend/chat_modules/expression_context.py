@@ -10,7 +10,15 @@ _BASE = (r"(?:[\U0001F1E6-\U0001F1FF]{2}|[0-9#*]\uFE0F?\u20E3|"
          r"\u24C2\u25AA-\u25AB\u25B6\u25C0\u25FB-\u25FE\u2934-\u2935\u2B05-\u2B07"
          r"\u2B1B-\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299]\uFE0F?[\U0001F3FB-\U0001F3FF]?)")
 _EMOJI = re.compile(_BASE + r"(?:\u200D" + _BASE + r")*")
-
+STICKER_REACTION_GUIDANCE = (
+    '用户的表情包是参与对话的反应。结合画面的情绪和聊天上下文理解这个反应。'
+    '用户说“你看我发的这个表情可不可爱”或请评价“我刚发的这张图”时，明确指向用户发的那张。'
+    '根据这张原图直接回答评价，按需要带一个看得见的细节。计划把要给的评价和有依据的细节写入必答内容。'
+    '用户未明确请看图或评价时，只把看到的氛围化成角色的聊天反应，交付计划和成稿都省去画面、人物、动作及来历。'
+    '若上一轮是角色发表情，用户回表情又只说可爱，接住用户对角色刚发那张的夸奖，话题留在原来的表情和聊天上。'
+    '只有表情时，用一句自然的互动回应氛围，例如嘿嘿，这份开心我收到啦。贴纸中的人物和表情只表达气氛，'
+    '不当作用户本人的样子或行为，也不据此追问用户想听什么或想要什么。明确询问图片内容时，按实际画面回答所问。'
+)
 
 def emoji_symbols(text: str) -> list[str]:
     """Keep flags, skin tones and joined pictographs together for recent-use hints."""
@@ -27,6 +35,17 @@ def _is_sticker(attachment: dict) -> bool:
     metadata = attachment.get('metadata') or {}
     return (attachment.get('type') == 'image' and isinstance(metadata, dict)
             and metadata.get('purpose') == 'sticker')
+
+
+def has_user_sticker(rows) -> bool:
+    return any(_is_sticker(asset) for row in rows if row.get('role') == 'user'
+               for asset in row.get('attachments') or () if isinstance(asset, dict))
+
+
+def sticker_reaction_task(task):
+    if has_user_sticker(task.get('current_user_batch') or []):
+        return {**task, 'user_sticker_reaction': STICKER_REACTION_GUIDANCE}
+    return task
 
 
 def user_expression_counts(messages) -> dict:

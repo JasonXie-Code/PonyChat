@@ -119,7 +119,8 @@ def test_exploration_and_delivery_windows_are_separate(monkeypatch):
         return model_result()
 
     run(turn(web_image_tools=images, harness_runner=runner))
-    assert limits == [normal.NORMAL_EXPLORATION_LIMIT_SECONDS, 20, 15]
+    remaining_delivery = normal.NORMAL_TOTAL_LIMIT_SECONDS - 40
+    assert limits == [normal.NORMAL_EXPLORATION_LIMIT_SECONDS, remaining_delivery, remaining_delivery - 5]
 
 
 @pytest.mark.parametrize('finish', ['tool_time_budget_exhausted', 'tool_budget_exhausted'])

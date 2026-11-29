@@ -77,6 +77,39 @@ def notification_log(monkeypatch):
     return log
 
 
+@pytest.mark.parametrize(('attachment', 'preview'), [
+    ({'type': 'sticker'}, '（表情）'),
+    ({'type': 'emoji_asset'}, '（表情）'),
+    ({'type': 'image', 'metadata': {'purpose': 'sticker'}}, '（表情）'),
+    ({'type': 'image'}, '（图片）'),
+])
+def test_normal_asset_notification_has_preview_at_message_timestamp(monkeypatch, delivery_db, attachment, preview):
+    from Backend import delivery_outbox
+
+    published = []
+
+    async def enqueue(username, message_type, payload):
+        published.append((username, message_type, payload))
+
+    monkeypatch.setattr(delivery_outbox, 'enqueue_and_push', enqueue)
+    req = request()
+    session = NormalDeliverySession()
+    session.register(req, ['asset'], delivery_db)
+    try:
+        asyncio.run(session.notify({
+            'type': 'assistant_asset', 'message_id': 'asset', 'timestamp': 1700000000101,
+            'attachment': attachment,
+        }, req))
+    finally:
+        session.clear()
+
+    assert len(published) == 1
+    username, message_type, payload = published[0]
+    assert (username, message_type) == ('pacing-test', 'chat_complete')
+    assert payload['preview'] == preview
+    assert payload['completed_at_ms'] == 1700000000101
+
+
 def synthetic_delivery(monkeypatch, path):
     import Backend.chat_modules.normal_nonstream as normal
     import Backend.chat_modules.voice_messages as voice

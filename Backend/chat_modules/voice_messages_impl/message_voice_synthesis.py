@@ -209,6 +209,8 @@ async def _synthesize_message_voice_impl(
                     )
                 )
                 actual_voice_id = selected_voice
+        if not result.audio_bytes:
+            raise VoiceLabError("empty_voice_audio")
         cache_key = f"{conversation_id}:{message_id}:{result.job_id}:{result.variant}"
         ready_payload = {
             "voice_status": "ready",

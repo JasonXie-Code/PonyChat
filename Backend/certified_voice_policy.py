@@ -25,36 +25,46 @@ def row_is_certified(conn, row) -> bool:
     """row: character id, owner username, JSON data, official source id."""
     if str(row[1] or "").lower() == "system":
         return True
-    data = json.loads(row[2] or "{}")
     source_id = str(row[3] or "")
-    if source_id and conn.execute(
+    # Client-provided hall/source metadata does not establish certification.
+    return bool(source_id and conn.execute(
         "SELECT 1 FROM characters c JOIN users u ON u.id=c.user_id "
         "WHERE c.id=? AND lower(u.username)='system'", (source_id,)
-    ).fetchone():
-        return True
-    hall_id = str(data.get("sourceId") or data.get("originalId") or "")
-    if hall_id and conn.execute(
-        "SELECT 1 FROM hall_characters WHERE id=? AND lower(publisher_username)='system'",
-        (hall_id,),
-    ).fetchone():
-        return True
-    return False
+    ).fetchone())
 
 
-def character_supports_voice(username: str, character_id: str, *, db=None) -> bool:
+def _voice_source_row(username: str, character_id: str, db):
     if not username or not character_id:
-        return False
+        return None
     if db is None:
         from .db import get_database
         db = get_database()
     with sqlite3.connect(db.db_path, timeout=10) as conn:
-        rows = conn.execute(
-            "SELECT c.id,u.username,c.data,c.official_source_id FROM characters c "
-            "JOIN users u ON u.id=c.user_id WHERE c.id=? "
-            "AND (u.username=? OR lower(u.username)='system') ORDER BY u.username=? DESC",
-            (character_id, username, username),
-        ).fetchall()
-        return bool(rows and row_is_certified(conn, rows[0]))
+        return conn.execute(
+            """SELECT source.id, source.data FROM characters c
+               JOIN users u ON u.id = c.user_id
+               JOIN characters source ON source.id = CASE
+                   WHEN lower(u.username) = 'system' THEN c.id ELSE c.official_source_id END
+               JOIN users owner ON owner.id = source.user_id AND lower(owner.username) = 'system'
+               WHERE c.id = ? AND (u.username = ? OR lower(u.username) = 'system')""",
+            (character_id, username),
+        ).fetchone()
+
+
+def character_supports_voice(username: str, character_id: str, *, db=None) -> bool:
+    return _voice_source_row(username, character_id, db) is not None
+
+
+def load_certified_voice_source(username: str, character_id: str, *, db=None) -> tuple[str, dict] | None:
+    """Read configuration from the System source without loading the user's copy."""
+    row = _voice_source_row(username, character_id, db)
+    if not row:
+        return None
+    try:
+        data = json.loads(row[1] or "{}")
+    except (TypeError, ValueError):
+        data = {}
+    return row[0], data if isinstance(data, dict) else {}
 
 
 def require_voice_administrator(username: str) -> None:

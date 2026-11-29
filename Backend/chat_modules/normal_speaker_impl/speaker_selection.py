@@ -290,13 +290,27 @@ def explicit_user_at_reply_requested(request: ChatRequest, speaker: str) -> bool
     return speaker in selected or bool(extract_at_mention_names(_latest_visible_user_text(request)))
 
 
-def agent_speaker_context(request: ChatRequest) -> str:
-    """Explain the live group scene to the current Agent without a legacy router."""
+def group_chat_writer_context(request: ChatRequest) -> dict[str, Any]:
+    """Identify the current speaker and the owner of the shared conversation."""
     speaker = effective_speaker_character_id(request)
     main = main_character_id(request)
-    guests = [sid for sid in _recent_visible_assistant_speaker_ids(
-        request, include_latest_user=True) if sid != main]
-    if not is_guest_speaker(request) and not guests:
+    prior = _recent_visible_assistant_speaker_ids(request, include_latest_user=True)
+    selected = getattr(request, "_normal_multi_original_reply_character_ids", None) or []
+    auto_handoff = getattr(request, "_normal_auto_handoff", False)
+    if not (is_guest_speaker(request) or auto_handoff
+            or any(sid != main for sid in (*prior, *selected))):
+        return {}
+    return {
+        "main_character": {"id": main, "name": main_display_name(request)},
+        "current_speaker": {"id": speaker, "name": speaker_display_name(request)},
+        "mention_only": not auto_handoff and _is_mention_only_user_text(_latest_visible_user_text(request)),
+    }
+
+
+def agent_speaker_context(request: ChatRequest) -> str:
+    """Explain the live group scene to the current Agent without a legacy router."""
+    group = group_chat_writer_context(request)
+    if not group:
         return ""
     if getattr(request, "_normal_auto_handoff", False):
         cause = SPEAKER_SELECTION_TEXT['cause_1']
@@ -304,8 +318,9 @@ def agent_speaker_context(request: ChatRequest) -> str:
         cause = "用户选择你参与当前话题"
     else:
         cause = SPEAKER_SELECTION_TEXT['cause_2']
-    return (
-        SPEAKER_SELECTION_TEXT['agent_speaker_context_1'].format(main_display_name(request), main, speaker_display_name(request), speaker, cause)
+    main, speaker = group['main_character'], group['current_speaker']
+    return SPEAKER_SELECTION_TEXT['agent_speaker_context_1'].format(
+        main['name'], main['id'], speaker['name'], speaker['id'], cause,
     )
 
 

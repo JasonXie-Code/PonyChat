@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import aiosqlite
+import pytest
 
 from Backend.audio_normalization import AudioSilenceStats
 from Backend import voice_lab_client
@@ -138,7 +139,8 @@ def test_recover_pending_voice_messages_uses_persisted_voice_sentences(tmp_path:
                     content TEXT NOT NULL,
                     message_id TEXT NOT NULL,
                     deleted_at TIMESTAMP,
-                    is_hidden INTEGER DEFAULT 0
+                    is_hidden INTEGER DEFAULT 0,
+                    speaker_character_id TEXT
                 );
                 CREATE TABLE message_voice_states (
                     conversation_id TEXT NOT NULL,
@@ -163,8 +165,8 @@ def test_recover_pending_voice_messages_uses_persisted_voice_sentences(tmp_path:
             )
             await conn.execute(
                 """INSERT INTO messages
-                   (id, conversation_id, role, content, message_id, deleted_at, is_hidden)
-                   VALUES ('row1', 'conv', 'assistant', 'fallback text', 'msg1', NULL, 0)"""
+                   (id, conversation_id, role, content, message_id, deleted_at, is_hidden, speaker_character_id)
+                   VALUES ('row1', 'conv', 'assistant', 'fallback text', 'msg1', NULL, 0, 'guest')"""
             )
             await conn.execute(
                 """INSERT INTO message_voice_states
@@ -189,8 +191,7 @@ def test_recover_pending_voice_messages_uses_persisted_voice_sentences(tmp_path:
         assert recovered == 1
         assert len(calls) == 1
         assert calls[0]["username"] == "tester"
-        assert calls[0]["character_id"] == "char"
-        assert calls[0]["voice_id"] == "ponyvoice:char"
+        assert calls[0]["character_id"] == "guest"
         assert calls[0]["voice_sentences"] == sentences
 
     asyncio.run(run())
@@ -359,11 +360,10 @@ def test_qwen3tts_text_converts_dash_pauses_to_periods():
 
 def test_clone_voice_config_prefers_ponychat_recipe_over_registered_qwen_voice(monkeypatch):
     from Backend import certified_voice_policy
-    monkeypatch.setattr(certified_voice_policy, "character_supports_voice", lambda *a, **kw: True)
     monkeypatch.setattr(
-        voice_messages,
-        "load_character_from_db",
-        lambda username, character_id: {
+        certified_voice_policy,
+        "load_certified_voice_source",
+        lambda username, character_id: (character_id, {
             "voiceEnabled": True,
             "voiceSourceMode": "clone",
             "voiceId": "qwen3tts:PonyChat-test-Ziyue-a1b2c3d4",
@@ -371,7 +371,7 @@ def test_clone_voice_config_prefers_ponychat_recipe_over_registered_qwen_voice(m
             "voiceProfileId": "ponyvoice:ziyun",
             "voiceReferenceAudioUrl": "/character_voice_assets/ref.wav",
             "voiceReferenceText": "你好呀。",
-        },
+        }),
     )
 
     config = voice_messages._character_voice_config("test", "ziyun")
@@ -384,17 +384,16 @@ def test_clone_voice_config_prefers_ponychat_recipe_over_registered_qwen_voice(m
 
 def test_design_voice_config_uses_registered_voice_without_reapplying_description(monkeypatch):
     from Backend import certified_voice_policy
-    monkeypatch.setattr(certified_voice_policy, "character_supports_voice", lambda *a, **kw: True)
     monkeypatch.setattr(
-        voice_messages,
-        "load_character_from_db",
-        lambda username, character_id: {
+        certified_voice_policy,
+        "load_certified_voice_source",
+        lambda username, character_id: (character_id, {
             "voiceEnabled": True,
             "voiceSourceMode": "instruct",
             "voiceId": "qwen3tts:PonyChat-test-Luna-design-ab12cd34",
             "voiceInstruct": "冷静、庄重、夜色感，语气自然",
             "voiceCloneStatus": "design_registered",
-        },
+        }),
     )
 
     config = voice_messages._character_voice_config("test", "luna")
@@ -406,15 +405,16 @@ def test_design_voice_config_uses_registered_voice_without_reapplying_descriptio
 
 
 def test_cosyvoice_config_maps_legacy_qwen_official_voice_to_pony_profile(monkeypatch):
+    from Backend import certified_voice_policy
     monkeypatch.setenv("PONYCHAT_TTS_PROVIDER", "cosyvoice")
     monkeypatch.setattr(
-        voice_messages,
-        "load_character_from_db",
-        lambda username, character_id: {
+        certified_voice_policy,
+        "load_certified_voice_source",
+        lambda username, character_id: (character_id, {
             "voiceEnabled": True,
             "voiceSourceMode": "voice_id",
             "voiceId": "qwen3tts:muffins",
-        },
+        }),
     )
 
     config = voice_messages._character_voice_config("test", "muffins")
@@ -556,7 +556,8 @@ def test_prepare_voice_uses_sentence_entries_when_display_text_is_bracket(monkey
     assert captured["voice_sentences"] == sentences
 
 
-def test_synthesize_message_voice_can_return_transient_audio_without_db(monkeypatch):
+@pytest.mark.parametrize("audio", [b"mp3-bytes", b""])
+def test_synthesize_message_voice_can_return_transient_audio_without_db(monkeypatch, audio):
     monkeypatch.setenv("PONYCHAT_VOICE_ENABLED", "1")
     monkeypatch.delenv("PONYCHAT_TTS_PROVIDER", raising=False)
 
@@ -564,7 +565,7 @@ def test_synthesize_message_voice_can_return_transient_audio_without_db(monkeypa
         raise AssertionError("transient synthesis must not write sqlite")
 
     async def fake_synthesize_tts(**kwargs):
-        return SimpleNamespace(job_id="job-transient", audio_bytes=b"mp3-bytes", mime_type="audio/mpeg", variant="mobile")
+        return SimpleNamespace(job_id="job-transient", audio_bytes=audio, mime_type="audio/mpeg", variant="mobile")
 
     async def fake_load_character_voice_profile(db, profile_id):
         return None
@@ -599,10 +600,15 @@ def test_synthesize_message_voice_can_return_transient_audio_without_db(monkeypa
         )
     )
 
-    assert result["ok"] is True
-    assert result["voice_state"]["voice_status"] == "ready"
-    assert result["audio_transfer"]["kind"] == "bytes"
-    assert result["audio_transfer"]["data_base64"]
+    if audio:
+        assert result["ok"] is True
+        assert result["voice_state"]["voice_status"] == "ready"
+        assert base64.b64decode(result["audio_transfer"]["data_base64"]) == audio
+    else:
+        assert result["ok"] is False
+        assert result["voice_state"]["voice_status"] == "failed"
+        assert result["audio_transfer"] is None
+        assert result["error"] == "empty_voice_audio"
 
 
 def test_synthesize_message_voice_returns_audio_when_db_ready_write_fails(monkeypatch):

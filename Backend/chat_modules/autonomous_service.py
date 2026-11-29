@@ -80,6 +80,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     from ..agent_memory.relationship import normalize_decision, project as project_relationship, stage_agent_decision
 
     speaker = effective_speaker_character_id(request) or request.character_id
+    reply_batch = getattr(request, '_normal_reply_batch', None)
     environment += '\n' + agent_speaker_context(request)
     from ..db.settings_dao import SettingsDAO
     from ..db.database import get_database
@@ -95,13 +96,18 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         trusted_rows = await read_history(config.DB_PATH, username=request.username,
             character_id=request.character_id, conversation_id=request.conversation_id, round_limit=31)
         history = _merge_trusted_history(visible_messages(trusted_rows), history)
+    if reply_batch is not None and reply_batch.follows_retrieval:
+        pending = [row for row in history if row['role'] == 'user' and row.get('message_id') in reply_batch.input_ids]
+        pending_ids = {row['message_id'] for row in pending}
+        history = [row for row in history if row.get('message_id') not in pending_ids] + pending
     if speaker != request.character_id:
         from ..agent_memory.participants import group_scene_rows
         history = group_scene_rows(history, main_character_id=request.character_id)
         shared_ids = {row.get('message_id') for row in history}
         trusted_rows = [row for row in trusted_rows if row.get('message_id') in shared_ids]
-    from .autonomous_delivery import agent_delivery_guidance
+    from .autonomous_delivery import agent_delivery_guidance, voice_delivery_capability
     environment += '\n' + agent_delivery_guidance(history, speaker=speaker, main=request.character_id)
+    request._normal_voice_available = await asyncio.to_thread(voice_delivery_capability, request.username, speaker)
     store = None
     if request.username:
         await asyncio.to_thread(configure, config.DB_PATH, request.username, speaker,
@@ -245,10 +251,14 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         reference_profile = '\n\n'.join(filter(None, (home_profile, (character or {}).get('prompt'))))
         from .autonomous_live_input import install_live_input
         input_channel = install_live_input(request, history, profile, speaker, store, business)
+        async def retrieval_progress(tool, acknowledgement):
+            await reply_batch.begin_retrieval(request, tool, acknowledgement)
+
         result = await run_skill_turn(run_autonomous_turn, home_profile=home_profile,
             realtime_environment=realtime_environment,
             user_background=getattr(request, '_normal_user_background', {}),
             input_channel=input_channel,
+            retrieval_progress=retrieval_progress if reply_batch is not None else None,
             reference_guidance=character_profile_reference_guidance(character or {}),
             messages=history, character_profile=reference_profile or profile, environment=environment,
             personal_preferences=preferences, agent_language_style=agent_language_style,
@@ -262,7 +272,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             speaker_character_id=speaker, web_search_tools=web_search, web_image_tools=web_images,
             calendar_memory=calendar_memory, relationship_context=relationship_context,
             memory_fragments=memory_fragments,
-            scene_state=scene_state,
+            scene_state=scene_state, voice_available=request._normal_voice_available,
             defer_state=request._defer_reply_state,
             relationship_updater=update_relationship)
     except BaseException as exc:

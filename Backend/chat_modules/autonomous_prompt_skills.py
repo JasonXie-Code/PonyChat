@@ -17,6 +17,7 @@ import re
 import time
 from copy import deepcopy
 
+from ..official_characters import is_official_reference_id
 from .harness_runtime import HarnessTool
 from .prompt_surface_rules import dash_allowed, dash_policy
 from .autonomous_direct import direct_system, expression_manual
@@ -535,8 +536,27 @@ class PromptSkills:
 
                 tools['stage_memory'] = HarnessTool(scoped_memory, original.description, original.parameters)
             if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
-                from .semantic_reply_renderer import PLAN_CONTRACT
+                from .AgentPlanPrompts import PLAN_CONTRACT, attribution_prompt, semantic_language_cue
                 options['system_prompt'] += '\n' + PLAN_CONTRACT
+                task = self.task_snapshot
+                instruction = (task.get('reply_constraints') or {}).get('system_instruction') or {}
+                cue = attribution_prompt(task.get('recent_raw_messages', []), task.get('current_user_batch', []),
+                                         thought=instruction.get('kind') == 'thought',
+                                         roleplay=self.interaction_mode == 'virtual_roleplay' and not instruction)
+                if cue:
+                    options['system_prompt'] += '\n' + cue
+                lang_cue = semantic_language_cue(task.get('current_user_batch', []), task.get('recent_raw_messages', []))
+                if lang_cue:
+                    options['system_prompt'] += '\n' + lang_cue
+                speaker_id = getattr(self, 'speaker_character_id', None)
+                if (self.interaction_mode == 'instant_messaging' and not instruction and
+                        (speaker_id == 'muffins' or is_official_reference_id(speaker_id, {'muffins'}))):
+                    options['system_prompt'] += (
+                        '\n【小呆的日常闲聊】随口聊天、示好或接玩笑时，intent 只留小呆此刻要回应的一点。'
+                        'required 只保留这轮确实需要说出的已知事实，没有就留空。对方的意思已经清楚时，直接说自己的感受或意愿。'
+                        '把短句、脱口半句和随口改口放在 writing_preferences，按语境让成稿自由选用。'
+                        '省去复述来意、解释比喻、编出误会过程和无关的职业细节。需要准确完成的任务仍按交付协议处理。'
+                    )
             result = await base_runner(prompt, config, {**tools, **extra}, **options)
             if result.get('finish_reason') == 'completed' and self.interaction_mode is None:
                 result['mode_selection_required'] = True

@@ -102,7 +102,11 @@ async def release_normal_generation_lock_for_request(
         )
         return
     if username and character_id:
-        if (request.mode or "normal") == "normal" and not request.is_summary_request and not normal_generation_current():
+        batch = getattr(request, '_normal_reply_batch', None)
+        owns_cancelled_retrieval = (batch is not None and batch.retrieval_cancelled and is_generation_current(
+            username, character_id, client_id, getattr(request, '_generation_token', None)))
+        if ((request.mode or "normal") == "normal" and not request.is_summary_request
+                and not normal_generation_current() and not owns_cancelled_retrieval):
             logger.info(
                 "🔒 [生成锁] 跳过旧 normal 请求释放，避免解锁新请求 user=%s char=%s client=%s token=%s",
                 username,

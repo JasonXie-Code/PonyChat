@@ -55,7 +55,7 @@ class WebImageTools:
         self.transfers = {}
         self.excluded_source_urls = {str(url).strip() for url in excluded_source_urls if url and str(url).strip()}
         self.candidates, self.downloaded, self.selected = {}, {}, {}
-        self.purposes = {}
+        self.purposes, self.matches = {}, {}
         self.download_calls = 0
         self.require_exact_match = False
 
@@ -139,10 +139,21 @@ class WebImageTools:
                         'note': AUTONOMOUS_WEB_IMAGES_TEXT['stage_6']}
         self.selected[ref] = position
         self.purposes[ref] = purpose
-        return {'staged': True, 'image_ref': ref,
-                'purpose': purpose,
-                'animated': self.downloaded[ref].get('animated', False),
+        self.matches[ref] = match_kind
+        receipt = self.delivery_receipt(ref)
+        return {'staged': True, 'image_ref': ref, 'purpose': receipt['purpose'],
+                'animated': receipt['is_animated'], 'match_kind': receipt['match_kind'],
                 'note': AUTONOMOUS_WEB_IMAGES_TEXT['stage_1']}
+
+    def delivery_receipt(self, ref):
+        """Return facts about the selected file, independent of its search result."""
+        if ref not in self.selected:
+            return {}
+        return {
+            'purpose': self.purposes[ref],
+            'is_animated': self.downloaded[ref].get('animated', False),
+            'match_kind': self.matches[ref],
+        }
 
     def register(self, capability):
         from .derpibooru_images import RATINGS
@@ -174,11 +185,12 @@ class WebImageTools:
             item, candidate = self.downloaded[ref], self.candidates[ref]
             url = self.transfers[ref]
             rid = 'agent_web_image_' + ref[4:]
+            receipt = self.delivery_receipt(ref)
             attachment = {'id': rid, 'type': 'image', 'url': url, 'name': candidate['title'],
                 'width': item['width'], 'height': item['height'],
-                'mime_type': item['mime_type'], 'is_animated': item.get('animated', False),
+                'mime_type': item['mime_type'], 'is_animated': receipt['is_animated'],
                 'metadata': {'source': 'web_search', 'request_id': rid, 'source_url': candidate['source_url'],
-                             'purpose': self.purposes.get(ref, 'image'),
+                             **receipt,
                              'sha256': hashlib.sha256(item['data']).hexdigest(), 'ephemeral': True}}
             items.append((attachment, min(position, bubble_count)))
         apply_image_attachments(request, items, bubble_count, append=True)
@@ -193,3 +205,4 @@ class WebImageTools:
         self.downloaded.clear()
         self.selected.clear()
         self.purposes.clear()
+        self.matches.clear()

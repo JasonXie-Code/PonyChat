@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 
 from Backend.certified_voice_policy import (
-    character_supports_voice, require_voice_administrator, strip_voice_settings,
+    character_supports_voice, load_certified_voice_source, require_voice_administrator, strip_voice_settings,
 )
 from Backend.scripts.remove_uncertified_voices import clean_database
 
@@ -47,10 +47,24 @@ def voice_db(tmp_path):
 
 
 def test_database_ownership_not_spoofed_client_flags(voice_db):
-    for cid in ('source','reference','hall-reference'):
+    for cid in ('source','reference'):
         assert character_supports_voice('ordinary',cid,db=voice_db)
-    for cid in ('custom','user-hall-reference','missing'):
+    for cid in ('custom','hall-reference','user-hall-reference','missing'):
         assert not character_supports_voice('ordinary',cid,db=voice_db)
+
+
+def test_voice_config_resolves_from_system_source_not_reference(voice_db):
+    with sqlite3.connect(voice_db.db_path) as conn:
+        conn.execute('UPDATE characters SET data=? WHERE id=?',
+                     (json.dumps({'voiceId':'forged', 'voiceEnabled':False}), 'reference'))
+        conn.execute('ALTER TABLE hall_characters ADD COLUMN source_character_id TEXT')
+        conn.execute('UPDATE hall_characters SET source_character_id=? WHERE id=?',
+                     ('source', 'hall-system'))
+    for character in ('source', 'reference'):
+        assert load_certified_voice_source('ordinary', character, db=voice_db) == ('source', {'voiceId':'shared'})
+    assert load_certified_voice_source('ordinary', 'hall-reference', db=voice_db) is None
+    assert load_certified_voice_source('ordinary', 'custom', db=voice_db) is None
+    assert load_certified_voice_source('outsider', 'reference', db=voice_db) is None
 
 
 def test_cleanup_preserves_certified_guest_audio_and_all_text(voice_db, tmp_path):
@@ -75,10 +89,11 @@ def test_non_admin_cannot_create_tones():
     assert denied.value.status_code == 403
 
 
-def test_old_client_cannot_force_voice_or_read_audio(monkeypatch):
+def test_old_client_cannot_force_voice_or_read_audio(monkeypatch, voice_db):
+    from Backend import db
     from Backend.chat_modules import voice_messages
-    from Backend import certified_voice_policy
-    monkeypatch.setattr(certified_voice_policy,'character_supports_voice',lambda *a,**kw:False)
+    monkeypatch.setenv('PONYCHAT_VOICE_ENABLED', '1')
+    monkeypatch.setattr(db, 'get_database', lambda: voice_db)
     async def scenario():
         result = await voice_messages.synthesize_message_voice(username='ordinary',character_id='custom',
             conversation_id='conv',message_id='msg',content='hello',voice_id='qwen3tts:source',persist=False)
