@@ -42,7 +42,7 @@ from .slow_reply import (
 from .semantic_reply_renderer import MODEL as REPLY_RENDERER_MODEL, RENDERER_CONFIG_KEY, PLAN_CONTRACT
 from .semantic_reply_renderer import (
     THOUGHT_PERSPECTIVE_FEEDBACK, SemanticRenderError, reply_constraint_violation, reply_emoji_constraints,
-    render_semantic_reply, staged_media_reply_issue, thought_perspective_issue,
+    render_semantic_reply, staged_media_reply_issue, thought_antecedent_names, thought_perspective_issue,
 )
 from .semantic_delivery import (
     ATTACHMENT_RECEIPT_FEEDBACK, reanchor_semantic_delivery, reconcile_media_plan, semantic_delivery_attachments,
@@ -589,6 +589,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         prompt_data.update(await _continuity_context(memory_store, batch_text, window + batch))
     renderer_trace = {'status': 'disabled'}
     fallback_constraints = None
+    fallback_thought_names = {}
     fallback_bubble_count = None
     fallback_delivery = None
     attachment_tools = {'sticker_tools': sticker_tools, 'history_image_tools': history_image_tools,
@@ -872,7 +873,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             if request is not None:
                                 from .normal_speaker import group_chat_writer_context
                                 group_chat = group_chat_writer_context(request)
-                            parsed_reply, renderer_trace = await render_semantic_reply(parsed_reply, {
+                            render_context = {
                                 **prompt_data,
                                 **(result.get('reply_renderer_context') or {}),
                                 'group_chat': group_chat,
@@ -883,7 +884,10 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 'approved_emoji_options': expressions.emoji_options,
                                 'description_kind': shortcut.description_kind if shortcut and shortcut.description else None,
                                 'delivery_attachments': staged_attachments,
-                            }, timeout_seconds=render_budget, shortcut_validator=shortcut_validator)
+                            }
+                            parsed_reply, renderer_trace = await render_semantic_reply(
+                                parsed_reply, render_context, timeout_seconds=render_budget,
+                                shortcut_validator=shortcut_validator)
                         delivery_metadata(parsed_reply)
                         preserve_text = renderer_trace.get('status') in {'rendered', 'direct_source'}
                         envelope, count = reply_envelope(parsed_reply, preserve_text=preserve_text,
@@ -903,7 +907,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 if thought_perspective_issue(
                                         envelope, self_reference=perspective.get('description_self_reference', '我'),
                                         user_reference=perspective.get('description_user_reference', '你'),
-                                        verbatim=perspective.get('verbatim', ())):
+                                        verbatim=perspective.get('verbatim', ()),
+                                        **fallback_thought_names):
                                     raise ValueError(THOUGHT_PERSPECTIVE_FEEDBACK)
                             if media_issue := staged_media_reply_issue(
                                     envelope, prompt_data.get('delivery_attachments', []),
@@ -942,9 +947,12 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                         fallback_bubble_count = semantic_plan['bubble_count']
                         fallback_delivery = {key: semantic_plan[key] for key in ('voice_reply', 'reply_language')}
                         fallback_constraints = {key: packet[key] for key in ('verbatim', 'forbidden')}
+                        if shortcut and shortcut.description_kind == 'thought':
+                            slots = [part for bubble in semantic_plan['bubbles'] for part in bubble['parts']]
+                            fallback_thought_names = thought_antecedent_names(packet, slots, render_context)
                         fallback_constraints['description_user_reference'] = description_user_reference(
                             packet.get('description_user_pronoun_evidence'), prompt_data['current_user_batch'], instruction,
-                            display_name=(prompt_data.get('user_profile') or {}).get('display_name'))
+                            display_name=(render_context.get('user_profile') or {}).get('display_name'))
                         fallback_self_reference = description_self_reference(
                             packet.get('description_self_pronoun_evidence'), prompt_data['current_user_batch'], instruction)
                         if fallback_self_reference != '我':

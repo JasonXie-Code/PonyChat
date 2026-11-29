@@ -34,7 +34,7 @@ from .WriterPrompts import (
     BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
     DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INSTANT_ANATOMY, INSTANT_WRITING, PHYSICAL_SCENE_WRITING,
     POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
-    STAGED_MEDIA_PROSE, build_writer_system_prompt,
+    STAGED_MEDIA_PROSE, THOUGHT_THIRD_PARTY_GUIDANCE, build_writer_system_prompt,
 )
 
 
@@ -50,10 +50,22 @@ _BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
 _VISUAL_THREE_PARAGRAPHS = r'''root ::= paragraph "\n\n" paragraph "\n\n" paragraph
 paragraph ::= line ("\n" line)*
 line ::= [^ \t\r\n] [^\r\n]*'''
-THOUGHT_PERSPECTIVE_FEEDBACK = ('每段保持当前角色的第一人称，角色的经历用“我”或“我的”，你和我的经历各归其主。'
-                                '材料中的人称只用于辨认归属。真正的第三者用姓名或明确称谓，引用保留原文。')
+THOUGHT_PERSPECTIVE_FEEDBACK = (
+    '每段保持当前角色的第一人称，角色的经历用“我”或“我的”，用户用本轮指定人称（默认“你”）。'
+    + THOUGHT_THIRD_PARTY_GUIDANCE + '逐字引文保留原文。'
+)
 _THOUGHT_PRONOUN = re.compile(r'她(?!们)|(?<![其利排憎厌无别任])他(?![人乡国处方者日法们])')
 _DESCRIPTION_QUOTATION = re.compile(r'(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*")')
+_THIRD_PARTY_ROLE = re.compile(
+    r'(?:姐姐|妹妹|哥哥|弟弟|[大二三四小]?[姐妹哥弟]|父亲|母亲|爸爸|妈妈|爸|妈|'
+    r'爷爷|奶奶|外公|外婆|老师|校长|店主|老板|医生|同事|同学|邻居|室友|前辈|公主|殿下|夫人|先生|小姐)'
+)
+_ADDITIONAL_THIRD_PARTY_NAMES = {'石青派', '石灰派', '玉琪派', '火岩派', '云母', '穗龙'}
+_NAMED_THIRD_PARTY = re.compile(
+    rf'(?:(?:{_THIRD_PARTY_ROLE.pattern}|朋友)\s*(?:[：:]|名叫|叫作)\s*'
+    r'|(?i:\b(?:sister|brother|mother|father|friend|teacher|classmate|neighbor|roommate)\s+(?:named\s+)?))'
+    r'[「“]?([\u3400-\u9fff·]{2,12})(?![\u3400-\u9fff·])'
+)
 _CHINESE_LANG_NAMES = frozenset({'chinese', 'zh', 'zh-cn', 'zh-tw', 'zh-hans', 'zh-hant', '中文', '简体中文', '繁体中文'})
 _ENGLISH_WORD = re.compile(r'[A-Za-z]{3,}')
 _URL_SPAN = re.compile(r'https?://\S+', re.IGNORECASE)
@@ -242,26 +254,71 @@ def reply_constraint_violation(envelope: str, constraints: dict) -> str | None:
     return None
 
 
-def thought_perspective_issue(envelope, *, self_reference, user_reference, verbatim):
+def thought_perspective_issue(envelope, *, self_reference, user_reference, verbatim, third_party_names=(),
+                              participant_names=()):
     """In first-person thoughts, ask for an explicit referent for other people."""
     if self_reference != '我':
         return False
+    names = tuple(name.casefold() for name in third_party_names if len(name) >= 2)
     for bubble in json.loads(envelope)['bubbles']:
         for part in bubble['parts']:
             if part['kind'] != 'thought':
                 continue
             prose = part['text']
             for literal in verbatim:
-                prose = prose.replace(literal, '', 1)
-            prose = _DESCRIPTION_QUOTATION.sub('', prose)
-            if any(match[0] != user_reference for match in _THOUGHT_PRONOUN.finditer(prose)):
-                return True
+                prose = prose.replace(literal, ' ', 1)
+            prose = _DESCRIPTION_QUOTATION.sub(' ', prose)
+            for match in _THOUGHT_PRONOUN.finditer(prose):
+                if match[0] == user_reference:
+                    continue
+                prefix = prose[:match.start()].casefold()
+                # A title inside a participant's name (such as 月亮公主) is not a third-party antecedent.
+                for name in participant_names:
+                    prefix = prefix.replace(name, ' ')
+                if not (_THIRD_PARTY_ROLE.search(prefix) or any(name in prefix for name in names)):
+                    return True
     return False
 
 
 def _profile_character_name(profile):
     name_line = re.search(r'^名称：[ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
     return name_line[1].strip() if name_line else ''
+
+
+def _extract_third_party_names(packet, slots, context, participants):
+    from Backend.official_characters import OFFICIAL_CHARACTER_SOURCES
+
+    known_names = OFFICIAL_CHARACTER_SOURCES.keys() | _ADDITIONAL_THIRD_PARTY_NAMES
+    evidence = {key: packet[key] for key in ('intent', 'state', 'continuity_facts') if key in packet}
+    required = [fact for slot in slots for fact in slot['required']]
+    optional = {tier: [note for slot in slots for note in slot['optional'][tier]] for tier in ('preferred', 'allowed')}
+    sources = _semantic_note_texts(evidence, required, optional)
+    if isinstance(context.get('character_profile'), str):
+        sources.append(context['character_profile'])
+    names = set()
+    for row in context.get('recent_raw_messages', []):
+        if not isinstance(row, dict) or row.get('system_instruction'):
+            continue
+        if isinstance(row.get('content'), str):
+            sources.append(row['content'])
+        if row.get('role') == 'assistant' and isinstance(row.get('speaker_name'), str):
+            names.add(row['speaker_name'].strip())
+    for source in sources:
+        names.update(name for name in known_names if name in source)
+        names.update(_NAMED_THIRD_PARTY.findall(source))
+    return {name for name in names if len(name) >= 2 and name.casefold() not in participants}
+
+
+def thought_antecedent_names(packet, slots, context):
+    group_chat = context.get('group_chat') or {}
+    character_name = (group_chat.get('current_speaker', {}).get('name')
+                      or _profile_character_name(context.get('character_profile')))
+    user_profile = context.get('user_profile')
+    user_name = user_profile.get('display_name') if isinstance(user_profile, dict) else None
+    participants = sorted({name.strip().casefold() for name in (character_name, user_name)
+                           if isinstance(name, str) and name.strip()}, key=len, reverse=True)
+    return {'participant_names': participants,
+            'third_party_names': _extract_third_party_names(packet, slots, context, participants)}
 
 
 def _transcript(rows, instruction_ids, group_chat=None):
@@ -590,6 +647,7 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     if reply_constraints:
         material['reply_constraints'] = reply_constraints
     all_required = list(dict.fromkeys(fact for slot in slots for fact in slot['required']))
+    thought_names = thought_antecedent_names(packet, slots, context) if thought_only else {}
     source_summary = context.get('overlength_source_summary')
     has_roleplay_dialogue = is_roleplay and not (is_description or describe_posture_only or source_summary)
     if has_roleplay_dialogue:
@@ -649,8 +707,6 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     system = build_writer_system_prompt(guidance, writer_punctuation_instruction(punctuation),
                                         user_reference=user_reference, self_reference=self_reference,
                                         thought_only=thought_only, instant_messaging=instant_messaging)
-    if thought_only and self_reference == '我':
-        system += '\n' + THOUGHT_PERSPECTIVE_FEEDBACK
     if not group_chat and self_reference == '我' and user_reference == '你':
         cue = attribution_prompt(history, current_batch, thought=thought_only,
                                  roleplay=uses_physical_scene and not is_description, writing=True)
@@ -762,7 +818,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
             envelope, _ = reply_envelope(raw_reply, preserve_text=True)
             phase = 'semantic_constraints'
             if thought_only and thought_perspective_issue(
-                    envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim']):
+                    envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim'],
+                    **thought_names):
                 raise SemanticRenderError('thought_perspective', THOUGHT_PERSPECTIVE_FEEDBACK)
             if leaked_en := stray_semantic_english_words(
                     envelope, reply_language=data.get('reply_language'), verbatim=packet['verbatim'],

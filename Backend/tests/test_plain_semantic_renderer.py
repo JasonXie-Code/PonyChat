@@ -527,6 +527,7 @@ def test_thought_fallback_retries_mixed_self_perspective(monkeypatch):
 
     plan = speech_plan('thought', 'thought', 'thought')
     plan['semantic_packet']['verbatim'] = []
+    plan['semantic_packet']['continuity_facts'] = ['friend 阿栗 may visit later']
     profile = '名称：柔柔'
     messages = [{'role': 'user', 'content': '请详细写出当前你的心理活动',
                  'message_id': 'u1', 'system_instruction': 'thought'}]
@@ -549,7 +550,7 @@ def test_thought_fallback_retries_mixed_self_perspective(monkeypatch):
             return harness_reply(plan)
         assert options['delivery_only'], task.get('completion_feedback')
         first = '我还想起你亲过她的脸颊。' if len(attempts) == 2 else '我还想起你亲过我的脸颊。'
-        result = direct_reply(plan, [first, '我希望你能安心。', '我想再陪你一会儿。'])
+        result = direct_reply(plan, [first, '我希望你能安心。', '我想起阿栗，她晚点可能会过来。'])
         for bubble in result['bubbles']:
             bubble['parts'][0]['kind'] = 'thought'
         return harness_reply(result)
@@ -563,6 +564,7 @@ def test_thought_fallback_retries_mixed_self_perspective(monkeypatch):
     assert result['reply_renderer']['status'] == 'agent_fallback'
     assert len(attempts) == 3
     assert '亲过我的脸颊' in result['envelope'] and '亲过她的脸颊' not in result['envelope']
+    assert '阿栗，她晚点可能会过来' in result['envelope']
 
 
 @pytest.mark.parametrize("failure,attempts", [("plain_bubble_count", 2), ("truncated_output", 2), ("ConnectError", 1)])

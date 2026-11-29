@@ -557,6 +557,86 @@ def test_thought_writer_retries_mixed_self_perspective(monkeypatch):
     assert '亲过我的脸颊' in raw and '亲过她的脸颊' not in raw
 
 
+def test_thought_writer_accepts_named_third_party_from_production_turn(monkeypatch):
+    plan = agent_plan()
+    plan['semantic_packet']['verbatim'] = []
+    plan['bubbles'][0]['parts'][1]['required'] = ['worried that 石青派 might ask about the visit']
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'character_profile': '名称：玉琪派'}
+    thought = '最让我有些不安的还是石青派，她总是那么直率，我真担心她会发问'
+
+    async def complete(request, *_):
+        assert '先在同一段前文点明其姓名或明确称谓' in request['messages'][0]['content']
+        return model_response(f'我很高兴你愿意来。\n\n我还有点紧张。\n\n{thought}')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['status'] == 'rendered' and report['attempts'] == 1
+    assert thought in raw
+
+
+def test_thought_writer_accepts_third_party_titles_in_the_same_paragraph(monkeypatch):
+    plan = agent_plan()
+    plan['semantic_packet']['verbatim'] = []
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought'}
+
+    async def complete(*_):
+        return model_response('大姐总是很严厉，我有点担心她会多问。\n\n'
+                              '妈妈要是看见了，她肯定会先愣一下。\n\n'
+                              '邻居很热心，我想他会答应。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    _, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['attempts'] == 1
+
+
+@pytest.mark.parametrize('character_name,user_name,name', [
+    ('玉琪派', '阿岚', '玉琪派'),
+    ('玉琪派', '阿岚', '阿岚'),
+    ('月亮公主', '阿岚', '月亮公主'),
+    ('玉琪派', '何老师', '何老师'),
+])
+def test_thought_writer_rejects_participant_names_as_third_party_antecedents(
+        monkeypatch, character_name, user_name, name):
+    plan = agent_plan()
+    plan['semantic_packet'].update(verbatim=[], intent=f'think about user {user_name} and character {character_name}')
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'character_profile': f'名称：{character_name}', 'user_profile': {'display_name': user_name},
+               'recent_raw_messages': [{'role': 'assistant', 'speaker_name': name, 'content': '在这儿。'}]}
+    mixed = f'{name}觉得胸口发紧，她慢慢停下脚步。'
+    outputs = iter([mixed, '我觉得胸口发紧。'])
+
+    async def complete(*_):
+        return model_response(f'{next(outputs)}\n\n我知道你就在旁边。\n\n我心里踏实了些。')
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['attempts'] == 2
+    assert '我觉得胸口发紧' in raw and mixed not in raw
+
+
+@pytest.mark.parametrize('first,second,third', [
+    ('你亲过她的脸颊。', '我有一点紧张。', '我想起石青派，她大概会问。'),
+    ('我想起石青派，她大概会问。', '你亲过她的脸颊。', '我有一点紧张。'),
+    ('你亲过她的脸颊，后来我才想起石青派。', '我有一点紧张。', '我想要你陪一会儿。'),
+    ('纸上写着「石青派」。你亲过她的脸颊。', '我有一点紧张。', '我想要你陪一会儿。'),
+])
+def test_thought_writer_requires_antecedent_in_earlier_prose_of_same_paragraph(monkeypatch, first, second, third):
+    plan = agent_plan()
+    plan['semantic_packet'].update(verbatim=[], continuity_facts=['石青派 might ask'])
+    context = {'description_shortcut_contract': '描写心理活动', 'description_kind': 'thought',
+               'character_profile': '名称：玉琪派'}
+    outputs = iter(['\n\n'.join((first, second, third)), '你亲过我的脸颊。\n\n我有一点紧张。\n\n我想起石青派，她大概会问。'])
+
+    async def complete(*_):
+        return model_response(next(outputs))
+
+    monkeypatch.setattr(renderer, '_complete', complete)
+    raw, report = asyncio.run(renderer.render_semantic_reply(json.dumps(plan), context, timeout_seconds=8))
+    assert report['attempts'] == 2
+    assert '亲过我的脸颊' in raw and '亲过她的脸颊' not in raw
+
+
 def test_thought_writer_grounds_recalled_dialogue_in_user_message(monkeypatch):
     plan = agent_plan()
     plan['semantic_packet']['verbatim'] = []

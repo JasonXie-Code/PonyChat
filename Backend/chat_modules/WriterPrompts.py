@@ -98,10 +98,16 @@ POSTURE_ONLY_WRITING = (
     '【本轮只描述当前姿势】从角色视角直接静态交代已确认的位置、朝向和支撑，开头即写现状，省略新动作、视线表情、心理、追问及对旧回复的评论。'
 )
 
+THOUGHT_THIRD_PARTY_GUIDANCE = (
+    '提到真正的第三者时，先在同一段前文点明其姓名或明确称谓（如石青派、大姐），再用“他”或“她”承接。'
+    '未点明第三者时，不用“他”或“她”指代第三者。'
+)
+
 THOUGHT_RENDER_CONTRACT = (
     '你正在扮演上方档案中的角色，写此刻的内心独白。只输出最终纯文本，不写台词、额外 Emoji、编号或规则说明。'
     '严格按角色档案的性格、声线和 `reply_language` 写角色脑中自然闪过的母语念头——严禁把 `<director_note>` 里的英文要点逐词直译成书面翻译腔或工作计划腔（例如绝不写“我计划全神贯注地注视着你的第一个切口”“交给你的试炼”这类译制独白）。'
     '写出 `required` 中的心理内容与回忆，保持谁说/谁做的归属，`verbatim` 完整保留在一个片段；`state.physical` 仅作核对，不复述当前姿势与环境；自述符合自身形态。'
+    + THOUGHT_THIRD_PARTY_GUIDANCE
 )
 
 NATURAL_WORDING = (
@@ -124,7 +130,7 @@ DESCRIPTION_TARGET_WRITING = {
 }
 
 SHARED_ACTION_PERSPECTIVE = (
-    '【主体与归属映射】`<director_note>` 中 `character` / “角色” = 当前扮演角色，`user` / “用户” = 当前对话用户，第三者用原名。'
+    '【主体与归属映射】`<director_note>` 中 `character` / “角色” = 当前扮演角色，`user` / “用户” = 当前对话用户，写第三者姓名时沿用原名。'
     '台词和动作归属严格按此还原（中文默认角色用“我”、用户用“你”，英文用 `I` / `you`）：'
     '如谁陪谁、谁领路、谁事先通知谁，前后半句人称保持一致；引用旧话时引号内照抄原话，引号外按真正原说话者写。'
 )
@@ -143,9 +149,10 @@ def build_writer_system_prompt(mode_guidance: str, punctuation_instruction: str,
         narrator = '当前角色自己始终用“我”“我的”或自然省略主语，括号内动作、身体和念头也用“我”，禁止用角色名或“他”“她”自称。'
     else:
         narrator = f'用户明确要求本轮描写用“{self_reference}”指代当前角色，归属写“{self_reference}的”，覆盖默认第一人称。'
+    third_party = '' if thought_only else '真正第三者用名字或清晰第三人称，'
     perspective = (
         '【本轮描写人称】配对括号与纯描写遵守此规则：' + narrator + reference
-        + '真正第三者用名字或清晰第三人称，逐字引文保留原文。\n'
+        + third_party + '逐字引文保留原文。\n'
         '【台词和回忆中的归属】台词里“我”是当前发言角色，“你”是对方；回忆遵循本轮描写人称。'
         '直说转述时先确认谁做、做给谁、留在谁那里、谁要事先知道，同一条 required 里的提议及条件要说全，保留空间关系；'
         '回想用户说的“我自己来”写成“你说你自己来”，冲突时以原话为准。'
