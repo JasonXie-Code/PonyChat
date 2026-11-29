@@ -38,8 +38,8 @@ android {
         applicationId = "top.ponychat.webview"
         minSdk = 24
         targetSdk = 34
-        versionCode = 463
-        versionName = "6.1.37"
+        versionCode = 464
+        versionName = "6.1.38"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         ndk {

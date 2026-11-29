@@ -3,6 +3,7 @@ package top.ponychat.webview.ui.chat
 import com.google.gson.Gson
 import org.junit.Assert.*
 import org.junit.Test
+import top.ponychat.webview.data.model.Character
 import top.ponychat.webview.data.model.ChatMessage
 import top.ponychat.webview.data.model.Message
 import top.ponychat.webview.data.model.ResetCharacterChatResponse
@@ -43,6 +44,16 @@ class NormalHistoryStateTest {
         assertEquals("pending-user", normalHistoryConversationId(null, "pending-user"))
         assertEquals("server", normalHistoryConversationId("server", "pending-user"))
         assertNull(normalHistoryConversationId(" ", ""))
+    }
+
+    @Test
+    fun canRollDuringReplyButNotWhileAnotherEventIsGenerating() {
+        val replying = ChatUiState(character = Character("test", "玉琪派"), isStreaming = true)
+        assertTrue(replying.canRollRandomEvent)
+        assertFalse(replying.copy(randomEventRoll = RandomEventRoll("test")).canRollRandomEvent)
+        assertFalse(replying.copy(isLoadingHistory = true).canRollRandomEvent)
+        assertFalse(replying.copy(quotaExceeded = true).canRollRandomEvent)
+        assertFalse(replying.copy(mode = "galgame").canRollRandomEvent)
     }
 
     @Test

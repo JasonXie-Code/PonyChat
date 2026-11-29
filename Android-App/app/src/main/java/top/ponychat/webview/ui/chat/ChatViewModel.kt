@@ -1309,12 +1309,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(quotedMessage = null)
     }
 
-    fun sendQuickMessage(text: String, systemInstruction: String) {
+    fun sendQuickMessage(text: String, systemInstruction: String, sentAtMs: Long? = null) {
         val content = text.trim()
         if (content.isBlank() || _state.value.mode != "normal") return
         clearFailedChatRoundIfNeeded()
         startUsageTracking()
-        appendUserTextMessage(content, systemInstruction)
+        appendUserTextMessage(content, systemInstruction, sentAtMs)
         scheduleNormalReplyAfterUserInterrupt()
     }
 

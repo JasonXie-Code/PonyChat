@@ -17,6 +17,7 @@ from Backend.utils import ChatMessage, ChatRequest
 
 
 def test_delivered_timestamps_interleave_user_inputs_and_survive_later_saves(database, monkeypatch):
+    from Backend.chat_modules import autonomous_prompt_skills, autonomous_service
     from Backend.chat_modules.live_reply_batch import ReplyBatch
     from Backend.chat_modules.normal_delivery import NormalDeliverySession
     from Backend.db.conversations_dao import ConversationsDAO
@@ -81,6 +82,32 @@ def test_delivered_timestamps_interleave_user_inputs_and_survive_later_saves(dat
         queued._normal_reply_batch = batch
         await service._rebuild_android_normal_request_from_server_history(queued, client_id='android')
         assert [m.message_id for m in queued.messages][-3:] == ['later', 'instruction', 'note']
+
+        # The dice event finishes generating after the previous reply has ended.
+        # Its position is still the time the user tapped, even without a predecessor.
+        event = dict(role='user', message_id='dice', content='起风了', timestamp=first['timestamp'] + 3,
+                     system_instruction='random_event')
+        assert await dao.save_conversation(req.username, req.character_id,
+                                           {'id': 'c1', 'messages': [*await stored(), event]})
+        assert [row['message_id'] for row in await stored()][-2:] == ['dice', 'later']
+        delayed = req.model_copy(update={'messages': [ChatMessage(**event)]})
+        delayed._normal_reply_batch = ReplyBatch(delayed, 'android')
+        delayed._normal_reply_batch.input_ids.add('dice')
+        await service._rebuild_android_normal_request_from_server_history(delayed, client_id='android')
+        assert [(m.message_id, m.system_instruction) for m in delayed.messages][-2:] == [
+            ('later', None), ('dice', 'random_event'),
+        ]
+
+        async def capture_agent_input(_turn, *, messages, **kwargs):
+            assert [row['message_id'] for row in messages][-2:] == ['later', 'dice']
+            assert messages[-1]['system_instruction'] == 'random_event'
+            return dict(bubble_count=0, envelope='{"bubbles":[]}', tool_trace=[], input_message_ids=['dice'])
+
+        monkeypatch.setattr(autonomous_prompt_skills, 'run_skill_turn', capture_agent_input)
+        delayed.memory_enabled = False
+        await autonomous_service.prepare_autonomous_request(
+            delayed, {}, profile='', environment='', image_urls=[],
+        )
 
     asyncio.run(scenario())
 

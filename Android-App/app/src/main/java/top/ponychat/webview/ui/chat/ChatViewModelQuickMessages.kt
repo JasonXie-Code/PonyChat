@@ -15,13 +15,17 @@ import kotlin.random.Random
 
 internal const val RANDOM_EVENT_ANIMATION_MS = 700L
 
+internal val ChatUiState.canRollRandomEvent: Boolean
+    get() = mode == "normal" && character != null && !isLoadingHistory &&
+        !quotaExceeded && randomEventRoll?.isGenerating != true
+
 internal fun ChatViewModel.rollRandomEvent() {
     val snapshot = _state.value
+    if (!snapshot.canRollRandomEvent) return
     val character = snapshot.character ?: return
     val username = prefs.username.takeIf { it.isNotBlank() } ?: return
-    if (snapshot.mode != "normal" || snapshot.isLoadingHistory || snapshot.isStreaming || snapshot.quotaExceeded) return
-    if (snapshot.randomEventRoll?.isGenerating == true) return
 
+    val sentAtMs = nextNormalUserSendTimestamp()
     val conversationId = ensureConversationId()
     val score = Random.nextInt(1, 7)
     val request = RandomEventRequest(
@@ -62,7 +66,7 @@ internal fun ChatViewModel.rollRandomEvent() {
                 }
                 event.await().getOrThrow()
             }
-            if (isCurrentConversation()) sendQuickMessage(content, "random_event")
+            if (isCurrentConversation()) sendQuickMessage(content, "random_event", sentAtMs)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

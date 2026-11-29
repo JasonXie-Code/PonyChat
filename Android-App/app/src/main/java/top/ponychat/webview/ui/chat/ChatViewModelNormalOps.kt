@@ -125,30 +125,34 @@ internal fun ChatViewModel.ensureConversationId(): String {
     return cid
 }
 
-private fun ChatViewModel.nextNormalUserSendTimestamp(): Long {
+internal fun ChatViewModel.nextNormalUserSendTimestamp(): Long {
     lastNormalUserSentAtMs = maxOf(System.currentTimeMillis(), lastNormalUserSentAtMs + 1)
     return lastNormalUserSentAtMs
 }
 
-internal fun ChatViewModel.appendUserTextMessage(text: String, systemInstruction: String? = null): Message? {
+internal fun ChatViewModel.appendUserTextMessage(
+    text: String,
+    systemInstruction: String? = null,
+    sentAtMs: Long? = null,
+): Message? {
     val quotedMessage = _state.value.quotedMessage.takeIf { systemInstruction == null }
     val conversationId = ensureConversationId()
     val messageId = UUID.randomUUID().toString()
-    val now = nextNormalUserSendTimestamp()
     val userMsg = Message(
         id = messageId,
         role = "user",
         content = text,
-        timestamp = now,
+        timestamp = sentAtMs ?: nextNormalUserSendTimestamp(),
         messageId = messageId,
         quotedMessage = quotedMessage,
         isPendingServerAccept = true,
-        pendingServerAcceptStartedAt = now,
+        pendingServerAcceptStartedAt = System.currentTimeMillis(),
         systemInstruction = systemInstruction
     )
+    val messages = _state.value.messages + userMsg
     _state.value = _state.value.copy(
         conversationId = conversationId,
-        messages = _state.value.messages + userMsg,
+        messages = if (sentAtMs == null) messages else orderedUiMessages(messages),
         inputText = if (systemInstruction == null) "" else _state.value.inputText,
         error = null,
         errorDebug = null,
@@ -164,6 +168,11 @@ internal fun ChatViewModel.appendUserTextMessage(text: String, systemInstruction
             systemInstruction = systemInstruction
         )
     )
+    if (sentAtMs != null) {
+        val ordered = orderedChatMessages(sentMessages)
+        sentMessages.clear()
+        sentMessages.addAll(ordered)
+    }
     rememberUnconfirmedNormalUser(messageId)
     return userMsg
 }

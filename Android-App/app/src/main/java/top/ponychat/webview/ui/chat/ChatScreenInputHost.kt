@@ -221,10 +221,9 @@ internal fun ChatScreenInputHost(
                     onOpenImagePreview(gallery, gallery.indexOf(imageUrl).coerceAtLeast(0), imageUrl)
                 },
                 onLoadStickers = { viewModel.loadStickers() },
-                onQuickMessageSend = viewModel::sendQuickMessage,
+                onQuickMessageSend = { text, kind -> viewModel.sendQuickMessage(text, kind) },
                 randomEventRoll = state.randomEventRoll?.takeIf { it.conversationId == state.conversationId },
-                canRollRandomEvent = state.mode == "normal" && !state.isLoadingHistory &&
-                    !state.isStreaming && !state.quotaExceeded && state.randomEventRoll?.isGenerating != true,
+                canRollRandomEvent = state.canRollRandomEvent,
                 onRandomEventClick = viewModel::rollRandomEvent,
                 onQuickMessageAdd = viewModel::addQuickMessage,
                 onQuickMessageUpdate = viewModel::updateQuickMessage,

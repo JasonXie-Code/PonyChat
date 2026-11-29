@@ -96,7 +96,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         trusted_rows = await read_history(config.DB_PATH, username=request.username,
             character_id=request.character_id, conversation_id=request.conversation_id, round_limit=31)
         history = _merge_trusted_history(visible_messages(trusted_rows), history)
-    if reply_batch is not None and reply_batch.follows_same_conversation:
+    if reply_batch is not None:
         pending = [row for row in history if row['role'] == 'user' and row.get('message_id') in reply_batch.input_ids]
         pending_ids = {row['message_id'] for row in pending}
         history = [row for row in history if row.get('message_id') not in pending_ids] + pending

@@ -13,13 +13,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import top.ponychat.webview.data.model.Character
 import top.ponychat.webview.data.model.Message
+import top.ponychat.webview.data.model.QuickMessage
 import top.ponychat.webview.debug.DialogPreviewActivity
 
 @RunWith(AndroidJUnit4::class)
 class SystemInstructionInstrumentedTest {
     @Test
-    fun cardsSendUnwrappedInstructionsAndKeepDiceScoreOnTheButton() {
+    fun cardsSendDuringAnAssistantReplyAndKeepDiceScoreOnTheButton() {
         val message = mutableStateOf<Message?>(null)
         val roll = mutableStateOf<RandomEventRoll?>(null)
         ActivityScenario.launch(DialogPreviewActivity::class.java).use { scenario ->
@@ -40,10 +42,14 @@ class SystemInstructionInstrumentedTest {
                                 )
                             }
                             QuickMessagePanel(
-                                quickMessages = emptyList(),
+                                quickMessages = listOf(QuickMessage(1, "放慢节奏", "请等一会儿")),
                                 isLoading = false,
                                 randomEventRoll = roll.value,
-                                canRollRandomEvent = true,
+                                canRollRandomEvent = ChatUiState(
+                                    character = Character("test", "玉琪派"),
+                                    isStreaming = true,
+                                    randomEventRoll = roll.value,
+                                ).canRollRandomEvent,
                                 onRandomEventClick = {
                                     roll.value = RandomEventRoll("test", score = 4, isGenerating = false)
                                     message.value = Message(
@@ -67,6 +73,16 @@ class SystemInstructionInstrumentedTest {
             val instruction = awaitText("请详细写出当前你的心理活动")
             assertTrue(instruction.text.toString().contains("请详细写出当前你的心理活动"))
             awaitText("我的指令")
+
+            for ((label, kind) in listOf(
+                "身体状态" to "body_state",
+                "环境描写" to "visual",
+                "推进剧情" to "story",
+                "放慢节奏" to "custom",
+            )) {
+                click(label)
+                assertEquals(kind, message.value?.systemInstruction)
+            }
 
             click("随机事件")
             assertEquals("random_event", message.value?.systemInstruction)
