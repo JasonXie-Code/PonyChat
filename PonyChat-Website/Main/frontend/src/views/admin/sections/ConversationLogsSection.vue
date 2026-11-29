@@ -300,22 +300,25 @@
             <div v-else ref="listViewportRef" class="log-viewport" @scroll="onListScroll">
               <div :style="{ height: totalListHeight + 'px' }" class="log-canvas">
                 <button
-                  v-for="(row, i) in visibleItems"
+                  v-for="(row, i) in visibleLogEvents"
                   :key="row.id"
                   type="button"
                   class="log-row"
                   :class="[
-                    statusTone(row.status),
+                    statusTone(row.event.status),
                     { selected: selectedId === row.id },
                   ]"
                   :style="{ transform: `translateY(${visibleOffsets[i]}px)` }"
                   @click="openDetail(row)"
                 >
                   <span class="col-status">
-                    <span class="status-dot" :class="statusClass(row.status)" />
-                    <span>{{ statusLabel(row.status) }}</span>
+                    <span class="status-dot" :class="statusClass(row.event.status)" />
+                    <span>{{ statusLabel(row.event.status) }}</span>
                   </span>
-                  <span class="col-model admin-mono" :title="row.model">{{ row.model || 'unknown' }}</span>
+                  <span class="col-model" :title="[row.event.model, row.event.listLabel].filter(Boolean).join(' · ')">
+                    <span class="admin-mono log-model-name">{{ row.event.modelLabel || 'unknown' }}</span>
+                    <small v-if="row.event.listLabel" class="log-stage-name">{{ row.event.listLabel }}</small>
+                  </span>
                   <span class="col-user" :title="row.username || row.userId">{{ row.username || row.userId || '-' }}</span>
                   <span class="col-latency admin-mono" :class="{ hot: row.latencyMs >= 5000 }">{{ fmtLatency(row.latencyMs) }}</span>
                   <span class="col-tokens admin-mono">{{ fmtTokens(row) }}</span>
@@ -341,7 +344,7 @@
       <aside class="detail-pane">
         <header class="pane-head detail-head">
           <div class="detail-title-wrap">
-            <span v-if="selectedRow || detail" class="status-dot detail-dot" :class="statusClass((detail || selectedRow).status)" />
+            <span v-if="detailEvent" class="status-dot detail-dot" :class="statusClass(detailEvent.status)" />
             <div>
               <strong>日志详情</strong>
               <span class="muted detail-subtitle">{{ detailSubtitle }}</span>
@@ -384,12 +387,12 @@
           <section class="detail-block overview-block">
             <div class="detail-block-head">
               <h3>概览</h3>
-              <span class="badge" :class="badgeClass(detail.status)">{{ statusLabel(detail.status) }}</span>
+              <span class="badge" :class="badgeClass(detailEvent.status)">{{ statusLabel(detailEvent.status) }}</span>
             </div>
             <div class="meta-grid">
               <div class="meta-item">
                 <span>模型</span>
-                <strong class="admin-mono">{{ detail.model || '-' }}</strong>
+                <strong class="admin-mono" :title="detailEvent.model">{{ detailEvent.modelLabel || '-' }}</strong>
               </div>
               <div class="meta-item">
                 <span>用户</span>
@@ -401,7 +404,7 @@
               </div>
               <div class="meta-item">
                 <span>阶段</span>
-                <strong>{{ detail.stage || '-' }}</strong>
+                <strong :title="detailEvent.stage">{{ detailEvent.listLabel || detailEvent.label || '-' }}</strong>
               </div>
               <div class="meta-item">
                 <span>延迟</span>
@@ -452,6 +455,7 @@
             </div>
           </section>
 
+          <ConversationTraceDetails :detail="detail" :trace="traceDetails" @trace="focusTrace" />
           <AgentLogDetails :key="selectedId" :detail="detail" @trace="focusTrace" />
 
           <section v-if="detail.errorCode || detail.errorMessage" class="detail-block error-block">
@@ -511,7 +515,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import { fetchLlmLogDetail, fetchLlmLogs, fetchLlmLogSummary } from '../../../api/admin'
 import { toast } from '../../../composables/useToast'
 import AgentLogDetails from './AgentLogDetails.vue'
+import ConversationTraceDetails from './ConversationTraceDetails.vue'
 import LogValue from './LogValue.vue'
+import { describeConversationLog, describeConversationTrace } from './conversationTrace.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const ROW_H = 46
@@ -674,6 +680,12 @@ const detailSubtitle = computed(() => {
   if (!row) return '固定详情区'
   return row.requestId || row.traceId || `#${row.id}`
 })
+const visibleLogEvents = computed(() => visibleItems.value.map(row => ({ ...row, event: describeConversationLog(row) })))
+const detailEvent = computed(() => {
+  const row = detail.value || selectedRow.value
+  return row ? describeConversationLog(row) : null
+})
+const traceDetails = computed(() => detail.value ? describeConversationTrace(detail.value) : null)
 
 const requestMessages = computed(() => {
   const req = detail.value?.request
@@ -1054,7 +1066,7 @@ function badgeClass(status) {
 }
 
 function statusLabel(status) {
-  const map = { success: '成功', error: '失败', timeout: '超时', interrupted: '流式中断' }
+  const map = { success: '成功', error: '失败', timeout: '超时', interrupted: '流式中断', dispatching: '已发起' }
   return map[status] || (status ? String(status) : '未知')
 }
 

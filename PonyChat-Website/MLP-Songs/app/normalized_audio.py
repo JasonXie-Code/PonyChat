@@ -37,7 +37,7 @@ def is_audio_asset(path):
 
 
 class CatalogPlaybackOnly:
-    """Keep static evidence audio off the public playback surface."""
+    """Keep original audio and private score diffs off the public surface."""
 
     def __init__(self, app):
         self.app = app
@@ -45,6 +45,11 @@ class CatalogPlaybackOnly:
     async def __call__(self, scope, receive, send):
         if scope['type'] == 'http':
             path = scope['path']
+            if (path.startswith('/follow-media/generated/') and '/acceptance-evidence/' in path
+                    and PurePosixPath(path).suffix.lower() == '.diff'):
+                response = JSONResponse({'detail': 'Score evidence unavailable'}, status_code=404)
+                await response(scope, receive, send)
+                return
             if not path.startswith('/audio/') and is_audio_asset(path):
                 response = JSONResponse({'detail': 'Audio recording unavailable'}, status_code=404)
                 await response(scope, receive, send)
@@ -93,12 +98,24 @@ def deployed_recording_binding(path):
     if row is None:
         return None
     try:
-        clock = _clock(row['path'])
-        if clock != row['clock'] or _output_sha256(row['path'], clock) != row['output_sha256']:
+        clock = _verified_deployed_clock(row)
+        if clock is None:
             return None
         return row['source_sha256'], row['output_sha256'], clock
-    except OSError:
+    except (OSError, ValueError):
         return None
+
+
+def _verified_deployed_clock(row):
+    path = row['path']
+    if _contained(row['root'], row['normalized_relative_path']) != path:
+        return None
+    clock = _clock(path)
+    # Hardlinking a byte-identical object into another release changes its
+    # inode ctime. Verify the manifest digest under the current file clock.
+    if clock[1] != row['output_size_bytes'] or _output_sha256(path, clock) != row['output_sha256']:
+        return None
+    return clock if _clock(path) == clock else None
 
 
 def _clock(path):
@@ -245,14 +262,15 @@ def audio_response(audio_path, media_root, *, opus_only=False):
                           or not -.104 <= row['output_peak_dbfs'] <= -.1):
             raise FileNotFoundError
         if row is not None:
-            if _contained(row['root'], row['normalized_relative_path']) != row['path'] \
-                    or _clock(row['path']) != row['clock']:
-                raise ValueError('Verified normalized output changed')
             if deployed_opus_only():
-                if deployed_recording_binding(original) is None:
+                if original != row['source_path'] or _verified_deployed_clock(row) is None:
                     raise ValueError('Deployed Opus recording changed')
-            elif original != row['source_path'] or _clock(original) != row['source_clock']:
-                raise ValueError('Original recording changed after normalization')
+            else:
+                if _contained(row['root'], row['normalized_relative_path']) != row['path'] \
+                        or _clock(row['path']) != row['clock']:
+                    raise ValueError('Verified normalized output changed')
+                if original != row['source_path'] or _clock(original) != row['source_clock']:
+                    raise ValueError('Original recording changed after normalization')
             normalization = ('opus-320kbps' if row['content_type'] == 'audio/ogg'
                              else 'peak-minus-0.1dbfs')
             return FileResponse(row['path'], media_type=row['content_type'], headers={

@@ -13,6 +13,15 @@
         occurrenceId:e.occurrenceId, mappedDurationSeconds:e.endTime-e.time, skipCursorHighlight:false}];
     });
   }
+  function legacyToken(event, tokens) {
+    const measure = event.measureNo ?? event.measure;
+    const part = event.partId ?? event.sourcePart;
+    if (measure == null || !part || !Number.isFinite(event.beatInMeasure)) return null;
+    const matches = tokens.filter(token => token.time === event.time && token.pitch === event.pitch &&
+      !!token.isRest === !!event.isRest && String(token.measure) === String(measure) &&
+      (token.sourcePart ?? token.partId) === part && (token.beatInMeasure ?? token.beat) === event.beatInMeasure);
+    return matches.length === 1 ? matches[0] : null;
+  }
   root.MusicFollowPolicy = {...base,
     capabilities(data) {
       const result = base.capabilities(data);
@@ -23,8 +32,13 @@
     tokenInstances:instances,
     cursorPair(events, tokens, time) {
       const event = base.eventAt(events,time,false,true);
-      const token = event ? tokens.find(t => t.eventIndex === event.eventIndex) ||
-        tokens.find(t => id(t) === id(event) && t.time <= time && time < t.endTime) : null;
+      if (!event) return {event, token:null};
+      const sourceId = id(event);
+      if (event.eventIndex == null && sourceId === "undefined") {
+        return {event, token:legacyToken(event, tokens)};
+      }
+      const token = (event.eventIndex != null && tokens.find(t => t.eventIndex === event.eventIndex)) ||
+        tokens.find(t => id(t) === sourceId && t.time <= time && time < t.endTime);
       return {event,token};
     },
     tokenAtSource(n,sync,key,time) {

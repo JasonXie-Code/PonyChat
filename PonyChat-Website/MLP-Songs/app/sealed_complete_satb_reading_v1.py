@@ -12,12 +12,16 @@ import weakref
 try:
     from . import complete_satb_normal_context_v1 as context
     from . import complete_satb_normal_ui_v1 as ui
-    from .follow_acceptance import binding_path,bindings_match,file_sha256
+    from .follow_acceptance import (binding_path,bindings_match,binding_match_without_bytes,
+        file_sha256,offline_native_windows)
+    from .bounded_original_validation_v1 import prefer_original_binding
     from .follow_frontend_tempo import frontend_assets
 except ImportError:
     import complete_satb_normal_context_v1 as context
     import complete_satb_normal_ui_v1 as ui
-    from follow_acceptance import binding_path,bindings_match,file_sha256
+    from follow_acceptance import (binding_path,bindings_match,binding_match_without_bytes,
+        file_sha256,offline_native_windows)
+    from bounded_original_validation_v1 import prefer_original_binding
     from follow_frontend_tempo import frontend_assets
 
 source,clock=context.source,context.clock
@@ -74,13 +78,27 @@ def metadata_lifecycle_matches(candidate,current):
 
 class CertificateResolver:
     closed=False
-    def __init__(self,rows,follow,media):
+    def __init__(self,rows,follow,media,certificate_sha256=None):
         require(bindings_match(rows,follow,media),'Actual normal original certificate binding changed')
-        self.paths={}
+        self.paths={};self.bindings={}
+        self.follow=follow;self.media=media;self.certificate_sha256=certificate_sha256
         for row in rows:
             path=binding_path(row,follow,media);h=row['sha256']
-            if h in self.paths:require(self.paths[h].read_bytes()==path.read_bytes(),'Ambiguous original normal body')
-            self.paths[h]=path
+            if h not in self.paths or prefer_original_binding(self.paths[h],path)==path:
+                self.paths[h]=path;self.bindings[h]=row
+
+    def verify_bound(self,digest):
+        row=self.bindings.get(digest)
+        if row is None or not binding_match_without_bytes(row,self.follow,self.media):
+            self.resolve(digest,raw_bytes=True)
+
+    def native_windows(self,wav_digest,sample_digest,native_digest):
+        row=self.bindings.get(wav_digest)
+        if (row is None or row['kind']!='follow' or Path(row['path']).suffix.lower()!='.wav'
+                or not binding_match_without_bytes(row,self.follow,self.media)):
+            return None
+        return offline_native_windows(self.follow,self.certificate_sha256,wav_digest,sample_digest,native_digest)
+
     def resolve(self,digest,raw_bytes=False):
         require(digest in self.paths,'Normal original SHA is not certificate-bound')
         raw=self.paths[digest].read_bytes()
@@ -105,7 +123,7 @@ def checked_result(value):
     require(type(value) is SealedCompleteSATBReading and value._token is _TOKEN and entry is not None and entry[0]() is value and
         not value.resolver.closed and entry[1]==source.digest(dict(identity=value.identity,result=value.result,authority=value.authority,certificateSha256=value.certificateSha256)),
         'Actual typed normal sealed graph was invented or mutated')
-    for h in value.resolver.paths:value.resolver.resolve(h,raw_bytes=True)
+    for h in value.resolver.paths:value.resolver.verify_bound(h)
     return copy.deepcopy(value.result)
 
 
@@ -123,7 +141,7 @@ def validate_sealed(meta,report,notation,sync,follow,media):
         cert.get('followId')==fid and cert.get('sourceSongId')==meta['sourceSongId'] and cert.get('sourceScoreId')==meta['sourceScoreId'] and
         cert.get('reasons')==[] and set(cert.get('gates',{}))=={'machine','sourceScore','audioIndependent','visual'} and
         all(v is True for v in cert['gates'].values()),'Genuine full normal certificate is pending')
-    resolver=CertificateResolver(cert['bindings'],follow,media)
+    resolver=CertificateResolver(cert['bindings'],follow,media,pointer['sha256'])
     resolver.paths[pointer['sha256']]=cp;hashes=set(resolver.paths)
     required={('follow',f'generated/{fid}/{n}') for n in ('candidate.json','sync.json','notation.json','jianpu.json','report.json','analysis.json','source-provenance.json')}
     required|={('media',meta[k].lstrip('/')) for k in ('audio','scorePdf')}
@@ -157,9 +175,10 @@ def validate_sealed(meta,report,notation,sync,follow,media):
     require(set(cs)=={'kind',*context.REFS} and set(us)=={'kind',*ui.REFS} and all(us[k]==cs[k] for k in context.REFS),
         'Normal context/UI original typed graph differs')
     st=source.validate_source(cs['sourceAuditSha256'],cs['sourceDecisionSha256'],canonical,fid,hashes,resolver.resolve)
-    ct=clock.validate_clock(cs['clockDecisionSha256'],candidate,sync_raw,notation_raw,canonical,st,hashes,resolver.resolve)
-    vc=context.validate_context(cs,candidate,sync_raw,notation_raw,canonical,hashes,resolver.resolve,source_result=st,clock_result=ct)
-    vu=ui.validate_ui(us,candidate,sync_raw,notation_raw,canonical,hashes,resolver.resolve,context_result=vc)
+    clock_evidence=dict(verify_evidence=resolver.verify_bound,offline_windows=resolver.native_windows)
+    ct=clock.validate_clock(cs['clockDecisionSha256'],candidate,sync_raw,notation_raw,canonical,st,hashes,resolver.resolve,**clock_evidence)
+    vc=context.validate_context(cs,candidate,sync_raw,notation_raw,canonical,hashes,resolver.resolve,source_result=st,clock_result=ct,**clock_evidence)
+    vu=ui.validate_ui(us,candidate,sync_raw,notation_raw,canonical,hashes,resolver.resolve,context_result=vc,verify_evidence=resolver.verify_bound)
     authority=dict(mode='normal-sealed',profile=PROFILE)
     for name,key in [('sourceDecision','sourceDecisionSha256'),('clockDecision','clockDecisionSha256'),('capability','capabilitySha256')]:
         raw=resolver.resolve(us[key],raw_bytes=True);authority[name]=dict(sha256=us[key],rawUtf8=raw.decode('utf8'))

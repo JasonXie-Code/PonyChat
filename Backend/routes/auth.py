@@ -2,6 +2,7 @@ import json
 import time
 import asyncio
 import hmac
+from secrets import token_hex
 import base64
 from fastapi import APIRouter, HTTPException, Request, Header
 from pydantic import BaseModel
@@ -160,7 +161,7 @@ async def register_user(auth: AuthRequest):
 
             header, encoded = auth.avatar.split(",", 1)
             data = base64.b64decode(encoded)
-            filename = f"avatar_{int(time.time())}.jpg"
+            filename = f"avatar_{token_hex(16)}.jpg"
             with Image.open(BytesIO(data)) as img:
                 img = pil_image_to_rgb_on_white(img)
                 buf = BytesIO()
@@ -329,13 +330,12 @@ async def update_profile(request: ProfileUpdateRequest):
         def process_avatar():
             try:
                 import base64
-                import time
                 from io import BytesIO
                 from PIL import Image
                 
                 header, encoded = avatar_url.split(",", 1)
                 data = base64.b64decode(encoded)
-                filename = f"avatar_{int(time.time())}.jpg"
+                filename = f"avatar_{token_hex(16)}.jpg"
                 
                 with Image.open(BytesIO(data)) as img:
                     img = pil_image_to_rgb_on_white(img)

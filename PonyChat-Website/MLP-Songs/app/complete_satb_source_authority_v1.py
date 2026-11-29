@@ -123,6 +123,14 @@ def bound(digest_value, hashes, resolve, *, binary=False):
     return raw if binary else json.loads(raw)
 
 
+def verify_bound_evidence(digest_value, hashes, resolve, verify_evidence=None):
+    require(is_sha(digest_value) and digest_value in hashes, 'Actual complete-source original evidence is unbound')
+    if verify_evidence is None:
+        bound(digest_value, hashes, resolve, binary=True)
+    else:
+        verify_evidence(digest_value)
+
+
 @dataclass(frozen=True)
 class ValidatedCompleteSATBSource:
     _token: object

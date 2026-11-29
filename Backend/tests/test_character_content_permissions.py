@@ -81,7 +81,7 @@ async def _run_renamed_user_loads_owned_character_as_editable(tmp_path):
 
     users = UsersDAO(db)
     chars = CharactersDAO(db)
-    assert await users.create_user("991406477", "pw")
+    assert await users.create_user("991406477", "pw", avatar="user_data/991406477/avatars/avatar_1.jpg")
     assert await chars.save_characters(
         "991406477",
         [
@@ -99,6 +99,7 @@ async def _run_renamed_user_loads_owned_character_as_editable(tmp_path):
     )
 
     assert await users.rename_user("991406477", "安")
+    assert (await users.get_user("安"))["avatar"] == "user_data/安/avatars/avatar_1.jpg"
 
     loaded = await chars.load_characters("安")
     assert len(loaded) == 1

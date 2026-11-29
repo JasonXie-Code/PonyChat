@@ -5,19 +5,19 @@ from pathlib import Path
 
 try:
     from . import typed_unpitched_normal_v1 as context
-    from .follow_acceptance import binding_path, bindings_match, file_sha256
+    from .follow_acceptance import binding_path, bindings_match, binding_match_without_bytes, file_sha256
     from .follow_frontend import frontend_assets
 except ImportError:
     import typed_unpitched_normal_v1 as context
-    from follow_acceptance import binding_path, bindings_match, file_sha256
+    from follow_acceptance import binding_path, bindings_match, binding_match_without_bytes, file_sha256
     from follow_frontend import frontend_assets
 
 try:
     from .bounded_original_validation_v1 import (initialize_raw_budget,
-        budgeted_original_bytes, close_raw_budget, serialized_original_validation, same_original_bytes)
+        budgeted_original_bytes, close_raw_budget, serialized_original_validation, prefer_original_binding)
 except ImportError:
     from bounded_original_validation_v1 import (initialize_raw_budget,
-        budgeted_original_bytes, close_raw_budget, serialized_original_validation, same_original_bytes)
+        budgeted_original_bytes, close_raw_budget, serialized_original_validation, prefer_original_binding)
 
 source = context.source
 PROFILE = context.PROFILE
@@ -37,12 +37,19 @@ class CertificateResolver:
     def __init__(self, rows, follow, media):
         require(bindings_match(rows, follow, media), 'Actual normal ensemble certificate binding changed')
         self.paths = {}; self.closed = False
+        self.bindings = {}; self.follow = follow; self.media = media
         initialize_raw_budget(self)
         for row in rows:
             path = binding_path(row, follow, media); digest = row['sha256']
-            if digest in self.paths:
-                require(same_original_bytes(self.paths[digest], path), 'Ambiguous original certificate body')
-            self.paths[digest] = path
+            if digest not in self.paths or prefer_original_binding(self.paths[digest], path) == path:
+                self.paths[digest] = path
+                self.bindings[digest] = row
+
+    def verify_bound(self, digest):
+        require(not self.closed, 'Normal ensemble original resolver is closed')
+        row = self.bindings.get(digest)
+        if row is None or not binding_match_without_bytes(row, self.follow, self.media):
+            self.resolve(digest, raw_bytes=True)
 
     def resolve(self, digest, raw_bytes=False):
         require(not self.closed, 'Normal ensemble original resolver is closed')
@@ -131,7 +138,8 @@ def validate_graph(meta, report, notation, sync, follow, media):
         cs, us = proof['qualifiedContextInputs'], proof['sourceReadingCursorCapability']
         require(set(cs) == {'kind', *context.REFS} and set(us) == {'kind', *context.UI_REFS}
                 and all(us[k] == cs[k] for k in context.REFS), 'Normal original context/UI graph differs')
-        checked = context.validate_context(cs, candidate, sr, nr, canonical, hashes, resolver.resolve)
+        checked = context.validate_context(cs, candidate, sr, nr, canonical, hashes, resolver.resolve,
+                                           verify_index_evidence=resolver.verify_bound)
         ui = context.validate_ui(us, candidate, sr, nr, canonical, hashes, resolver.resolve, checked)
         structural = source.strict_json(checked.structureJSON)
         require(proof.get('physicalEntities') == structural['descriptor']['physicalCounts']['physical']

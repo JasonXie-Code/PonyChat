@@ -343,15 +343,16 @@
     }
     const deadline = Date.now() + 20 * 60 * 1000;
     while (token === followValidationRequest && Date.now() < deadline) {
+      let result;
       try {
-        const result = await request("/api/songs");
+        result = await request("/api/songs");
         if (!Array.isArray(result?.songs)) throw new Error("Invalid songs validation response");
-        if (token === followValidationRequest && Date.now() < deadline) applyFollowAvailability(songs, result.songs);
-        return;
       } catch (error) {
         if (token !== followValidationRequest) return;
         applyFollowAvailability(songs, []);
-        if (error?.status !== 503 || error?.warming !== true) return;
+        const retryable = error?.name === "TypeError" || [502, 504].includes(error?.status) ||
+          (error?.status === 503 && error?.warming === true);
+        if (!retryable) return;
         const remaining = deadline - Date.now();
         if (remaining <= 0) return;
         const delay = Math.min(remaining, Math.max(1000, Math.min(30000, Number(error.retryAfterMs) || 3000)));
@@ -363,7 +364,10 @@
           followValidationWait = wait;
         });
         if (!active) return;
+        continue;
       }
+      if (token === followValidationRequest && Date.now() < deadline) applyFollowAvailability(songs, result.songs);
+      return;
     }
   }
   function selectPane(name) {

@@ -177,10 +177,10 @@ def check_ui_result(result,spec,candidate,sync_raw,notation_raw,canonical,resolv
     return True
 
 
-def validate_ui(spec,candidate,sync_raw,notation_raw,canonical,hashes,resolve,*,context_result):
+def validate_ui(spec,candidate,sync_raw,notation_raw,canonical,hashes,resolve,*,context_result,verify_evidence=None):
     require(type(spec) is dict and set(spec)=={'kind',*REFS} and spec['kind']==KIND,'Explicit complete normal SATB UI spec required')
     cs={k:spec[k] for k in context.REFS};cs['kind']=context.KIND
-    context.check_context_result(context_result,cs,candidate,sync_raw,notation_raw,canonical,resolve)
+    context.check_context_result(context_result,cs,candidate,sync_raw,notation_raw,canonical,resolve,verify_evidence=verify_evidence)
     for k in REFS:require(source.is_sha(spec[k]),'Normal UI original reference missing')
     browser=context.body(spec['browserAuditSha256'],hashes,resolve);validate_browser(browser,candidate,sync_raw,notation_raw,canonical,hashes,resolve)
     expected=context.identity(candidate,sync_raw,notation_raw,canonical)

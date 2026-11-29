@@ -373,7 +373,7 @@ class UsersDAO:
                 await conn.execute("BEGIN")
                 # 获取旧用户的 id
                 async with conn.execute(
-                    "SELECT id FROM users WHERE username = ?", (old_username,)
+                    "SELECT id, avatar FROM users WHERE username = ?", (old_username,)
                 ) as cursor:
                     row = await cursor.fetchone()
                     if not row:
@@ -390,10 +390,15 @@ class UsersDAO:
                         await conn.rollback()
                         return False
 
-                # 更新 username
+                user_id, avatar = row
+                if avatar:
+                    leading_slash = "/" if avatar.startswith("/") else ""
+                    avatar_prefix = f"{leading_slash}user_data/{old_username}/avatars/"
+                    if avatar.startswith(avatar_prefix):
+                        avatar = f"{leading_slash}user_data/{new_username}/avatars/" + avatar[len(avatar_prefix):]
                 await conn.execute(
-                    "UPDATE users SET username = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?",
-                    (new_username, old_username)
+                    "UPDATE users SET username = ?, avatar = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                    (new_username, avatar, user_id)
                 )
                 for table in (
                     "normal_chat_memory",

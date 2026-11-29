@@ -57,6 +57,15 @@ def same_original_bytes(first, second):
                 return True
 
 
+def prefer_original_binding(existing, candidate):
+    """Select a byte source after every certificate binding has been verified."""
+    if not existing.is_file():
+        return candidate
+    if candidate.is_file() and not existing.samefile(candidate) and not same_original_bytes(existing, candidate):
+        raise ValueError('Ambiguous original certificate body')
+    return existing
+
+
 def streamed_original_sha(path):
     """Uncached post-validation hash without a second whole-file allocation."""
     digest = hashlib.sha256()

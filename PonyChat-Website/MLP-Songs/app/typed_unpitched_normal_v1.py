@@ -180,7 +180,8 @@ def validate_unpitched_playback(rows, candidate, sync, structural, hashes, resol
     return True
 
 
-def validate_context(spec, candidate, sync_raw, notation_raw, canonical, hashes, resolve):
+def validate_context(spec, candidate, sync_raw, notation_raw, canonical, hashes, resolve,
+                     *, verify_index_evidence=None):
     require(type(spec) is dict and set(spec) == {'kind', *REFS} and spec.get('kind') == KIND,
             'Explicit normal ensemble original-evidence context required')
     require(opted(candidate), 'Independent ensemble profile required, never an existing song/profile alias')
@@ -216,7 +217,10 @@ def validate_context(spec, candidate, sync_raw, notation_raw, canonical, hashes,
             'Actual full original ensemble evidence index is incomplete')
     # Touch each indexed original; a hash named in a JSON file is insufficient.
     for digest in indexed:
-        bound(digest, hashes, resolve, True)
+        if verify_index_evidence is None:
+            bound(digest, hashes, resolve, True)
+        else:
+            verify_index_evidence(digest)
     audit = bound(spec['sourceAuditSha256'], hashes, resolve)
     st = source.validate_source(spec['sourceDecisionSha256'], audit, canonical, hashes, resolve)
     descriptor = json.loads(st.descriptorJSON)

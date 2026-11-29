@@ -187,7 +187,19 @@ def float_wave_data(raw, native):
     return data, block
 
 
-def validate_clock(clock_sha, candidate, sync_raw, notation_raw, canonical, source_result, hashes, resolve):
+def native_pcm_window_hashes(raw, native, samples):
+    pcm, block = float_wave_data(raw, native)
+    hashes = {}
+    for window in samples['samples']:
+        sid, start, end = window['sourcePhysicalId'], window['startFrame'], window['endFrameExclusive']
+        require(isinstance(sid, str) and sid and sid not in hashes and type(start) is int and type(end) is int
+                and 0 <= start < end <= native['nativeDecodedFrames'], 'Invalid or duplicate native PCM window')
+        hashes[sid] = sha(pcm[start * block:end * block])
+    return hashes
+
+
+def validate_clock(clock_sha, candidate, sync_raw, notation_raw, canonical, source_result, hashes, resolve,
+                   *, verify_evidence=None, offline_windows=None):
     clock = bound(clock_sha, hashes, resolve)
     ids, original, reps, references, rests = reading_projection(candidate, sync_raw, notation_raw, canonical)
     source.check_source_result(source_result, follow_id=candidate['id'], canonical=canonical,
@@ -218,18 +230,26 @@ def validate_clock(clock_sha, candidate, sync_raw, notation_raw, canonical, sour
     require(native.get('schema') == 'actual-native-decoder-clock-review/v1' and native.get('sourceAudioSha256') == ids['sourceAudioSha256']
         and native.get('independentNativeCountEqual') is True and native.get('nativeSamplesBitExactEqual') is True and
         native.get('pyavNativePCMFloat32Sha256') == native.get('ffmpegNativePCMFloat32Sha256'), 'Actual dual native clock missing')
-    for row in native['evidence']: bound(row['sha256'], hashes, resolve, binary=True)
+    for row in native['evidence']:
+        source.verify_bound_evidence(row['sha256'], hashes, resolve, verify_evidence)
     nohint = bound(clock.get('independentNoHintEvidenceSha256'), hashes, resolve)
     qualification = nohint_qualification(nohint, native, ids)
     require(same(clock.get('recordingEvidenceQualification'), qualification), 'Sparse recognition cannot be promoted to complete sung coverage')
-    for key in ('resourcePreflight', 'rawSegmentLog'): bound(nohint[key]['sha256'], hashes, resolve, binary=True)
+    for key in ('resourcePreflight', 'rawSegmentLog'):
+        source.verify_bound_evidence(nohint[key]['sha256'], hashes, resolve, verify_evidence)
     samples = bound(clock.get('sampleEvidenceSha256'), hashes, resolve)
     require(samples.get('fullNativeFloat32Sha256') == native['pyavNativePCMFloat32Sha256'] and
         samples.get('sampleRate') == native['nativeSampleRate'] and samples.get('frames') == native['nativeDecodedFrames'] and
         samples.get('channels') == native['nativeChannels'], 'Source-known windows do not belong to the native recording')
     windows = {w['sourcePhysicalId']: w for w in samples['samples']}
-    require(len(windows) == len(references) and set(windows) == {r['sourcePhysicalId'] for r in references}, 'All actual 222 context windows required')
-    pcm, block = float_wave_data(bound(samples['decodedNativePCM']['sha256'], hashes, resolve, binary=True), native)
+    require(len(windows) == len(samples['samples']) == len(references)
+            and set(windows) == {r['sourcePhysicalId'] for r in references}, 'All actual 222 context windows required')
+    wav_digest = samples['decodedNativePCM']['sha256']
+    observed = (offline_windows(wav_digest, clock['sampleEvidenceSha256'], clock['nativeClockEvidenceSha256'])
+                if offline_windows is not None and wav_digest in hashes else None)
+    if observed is None:
+        observed = native_pcm_window_hashes(bound(wav_digest, hashes, resolve, binary=True), native, samples)
+    require(type(observed) is dict and observed.keys() == windows.keys(), 'Native PCM window receipts are incomplete')
     for ref in references:
         w = windows[ref['sourcePhysicalId']]
         require(type(w['startFrame']) is int and type(w['endFrameExclusive']) is int and
@@ -237,7 +257,7 @@ def validate_clock(clock_sha, candidate, sync_raw, notation_raw, canonical, sour
             w.get('sourceKnownQuery') is True and all(w.get(k) is False for k in
             ('independentPitchGold', 'independentVoiceIdentityGold', 'timeGold')),
             'Actual source-known window cannot become independent singer evidence')
-        require(sha(pcm[w['startFrame']*block:w['endFrameExclusive']*block]) == w['exactWindowFloat32Sha256'],
+        require(observed[ref['sourcePhysicalId']] == w['exactWindowFloat32Sha256'],
             'Actual sample window does not match the native original recording')
         require(w.get('sourceMidi') == token_ids[ref['sourcePhysicalId']]['midi'] and
             w['startFrame'] / native['nativeSampleRate'] <= ref['time'] <= w['endFrameExclusive'] / native['nativeSampleRate'],

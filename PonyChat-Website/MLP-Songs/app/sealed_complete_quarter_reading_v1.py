@@ -10,7 +10,8 @@ import math
 from pathlib import Path
 from fractions import Fraction
 from urllib.parse import unquote, urlparse
-from follow_acceptance import file_sha256, binding_path, bindings_match
+from follow_acceptance import file_sha256, binding_path, bindings_match, binding_match_without_bytes
+from bounded_original_validation_v1 import prefer_original_binding
 from source_reading_source_v1 import read_source
 
 PROFILE='one-more-day-complete-quarter-typed-source-reference/v1'
@@ -149,10 +150,18 @@ def validate(meta,report,notation,sync,follow,media):
         and all(v is True for v in cert['gates'].values()) and proof.get('schema')=='validated-source-reading-machine/v1',
         'Actual complete normal certificate is pending')
     require(bindings_match(cert['bindings'],follow,media),'Original normal certificate binding changed/missing')
-    bindings={r['sha256']:binding_path(r,follow,media) for r in cert['bindings']}
+    bindings={}; binding_rows={}
+    for row in cert['bindings']:
+        digest=row['sha256'];path=binding_path(row,follow,media)
+        if digest not in bindings or prefer_original_binding(bindings[digest],path)==path:
+            bindings[digest]=path;binding_rows[digest]=row
     def raw(digest):
         require(digest in bindings and file_sha256(bindings[digest])==digest,'Normal original body unbound or changed')
         return bindings[digest].read_bytes()
+    def verify_bound(digest):
+        require(digest in binding_rows,'Normal original evidence is unbound')
+        if not binding_match_without_bytes(binding_rows[digest],follow,media):
+            raw(digest)
     def body(digest):
         value=strict_json(raw(digest));require(type(value) is dict,'Normal original JSON must be an object');return value
     context=proof['qualifiedContextInputs'];ui_spec=proof['sourceReadingCursorCapability']
@@ -171,7 +180,7 @@ def validate(meta,report,notation,sync,follow,media):
         and version['evidenceIndexSha256']==decision['evidenceIndexSha256']==context['originalIndexSha256']==ui_spec['originalVersionIndexSha256']
         and context['versionAuditSha256']==ui_spec['versionAuditSha256'],'Normal original V6 graph changed')
     require(index['entries'] and {context[k] for k in ('sampleEvidenceSha256','sourceAuditSha256','audioAuditSha256')}<={r['sha256'] for r in index['entries']},'Normal indexed sample/source/audio incomplete')
-    for row in index['entries']:raw(row['sha256'])
+    for row in index['entries']:verify_bound(row['sha256'])
     for key,value in original.items():
         if key in ('schema','status'):continue
         current=copy.deepcopy(version.get(key))

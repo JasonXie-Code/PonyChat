@@ -255,9 +255,15 @@
     const id = window.MusicUnifiedModel.id;
     const finalId = id(last);
     const matchingTokens = data.jianpu.tokens.filter(token => id(token) === finalId);
-    const allEndsKnown = events.every(event => Number.isFinite(event.endTime) && event.endTime > event.time);
+    // An explicit final release can end a legacy timeline with open-ended earlier notes.
+    const time = Number.isFinite(last.endTime) && last.endTime > last.time
+      ? events.reduce((end, event) => {
+          const valid = Number.isFinite(event.endTime) && event.endTime > event.time;
+          return valid ? Math.max(end, event.endTime) : end;
+        }, last.endTime)
+      : null;
     return {
-      time: allEndsKnown ? events.reduce((end, event) => Math.max(end, event.endTime), 0) : null,
+      time,
       staffEvent: events.reduce((lastVisual, event) => event.visual ? event : lastVisual, null),
       jianpuToken: matchingTokens.length === 1 ? matchingTokens[0] : tokens.at(-1)
     };
@@ -323,8 +329,11 @@
     let position = window.MusicFollowPolicy.position(label, capabilities.section, time, events);
     if (tail) position = "尾声";
     else if (reference) position = `第 ${reference.measure} 小节 · 音符参考`;
-    else if (range) position = `第 ${range.firstMeasure}–${range.lastMeasure} 小节 · 段落`;
-    else if (numberedSection && staffEvent) position = "简谱节选以外";
+    else if (range) {
+      const { firstMeasure, lastMeasure } = range;
+      const span = firstMeasure === lastMeasure ? firstMeasure : `${firstMeasure}–${lastMeasure}`;
+      position = `第 ${span} 小节 · 段落`;
+    } else if (numberedSection && staffEvent) position = "简谱节选以外";
     else if (preview && !label) {
       if (sectionPreview && time > 0) position = "未定位谱行";
       else if (time > (events[0]?.time ?? Infinity)) position = "未定位音符";

@@ -1,0 +1,34 @@
+Server-USA 音乐站正式发布
+
+本机保留制作环境、原录音、目录和发布备份。Server-USA 直接运行正式后端、网页、乐谱及播放用 Opus。
+发布程序只从现行 Opus 清单取得音频，按文件哈希上传差量，逐批核对后装入独立版本目录。
+源录音、无损与旧版音频都保留在本机。原谱、歌词、封面、目录及当前正式跟谱需要的资料随版本发布。
+原有跟谱证书维持原录音身份。播放清单记录该身份与已验证 Opus 的对应关系，USA 以实际 Opus 的
+SHA256 和实时文件状态检查绑定。原谱、谱面和证明文件继续走原有校验。
+
+首次切换或手动发布当前本机备份版本：
+  .venv/Scripts/python.exe PonyChat-Website/MLP-Songs/scripts/ops/publish_usa.py --execute --output var/music-site/usa-release-版本
+
+使用 --stage 仅上传并核验，省略 --stage/--execute 只生成本机清单。
+美国服务器先在独立端口预热。目录、全部 Opus 分段和正式跟谱 ID 核对通过后，更新音乐站 Nginx。
+公网确认 server-usa 响应头、目录、就绪状态和实际 Opus 分段字节后，保存 active.json。
+切换失败时按切换前的 Nginx 配置回退，先前版本仍用于校验和恢复。
+
+统计数据库在两个 USA 服务端口之间共用，路径为 /data/mlp-music-usa/runtime/analytics.sqlite3。
+两个服务通过 systemd LoadCredential 读取 Server-USA 的 /etc/mlp-music/analytics-token。
+令牌文件由 root 私有保管。版本切换前用带代理头的请求验证日汇总，确认有效令牌可读取统计，缺少令牌时返回 403。
+统计的首次采集日期是 2026-10-07。本机源站的访客、播放和收听记录已合并至 USA 数据库，
+交接日的同一播放按标识去重。两个源站采集的是同一份 Nginx 流量日志，11 月 17 日起使用 USA 统计。
+
+
+后续音频及目录发布仍使用 scripts/ops/publish_playback.py --execute --output <目录>。
+正式跟谱沿用 scripts/ops/import_local_follow.py，保持原有逐首审批与验证。
+两者在 USA 主站标记启用后，先准备本机备份，再通过同一个 USA 发布程序上传及核验。
+歌词、封面等更新可从完成准备的本机备份调用 publish_usa.py。网页资源保存在当前
+var/music-site/config.json 的 web_root 中，正式发布前先准备需要发布的文件。
+
+启用「均衡音量」的网页版本会在发布时用本机 FFmpeg 和 Node.js 按播放文件哈希补算增益，复用已有结果。
+目标为 −11 LUFS，处理后的真峰值至少保留 1 dB 余量。逐曲增益随目录发布，使用原有 Opus 和播放地址。
+
+var/music-site/usa-origin.json 只在首次切换通过公网验收后写入。目录、媒体和运行依赖
+都可从本机备份重建。LOCAL_ORIGIN_DEPLOYMENT.txt 的 SSH 配置作为历史及回退参考。

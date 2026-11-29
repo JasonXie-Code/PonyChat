@@ -180,7 +180,7 @@ class ValidatedCompleteSATBNormalContext:
     physicalPerformanceGold:bool=False
 
 
-def check_context_result(result,spec,candidate,sync_raw,notation_raw,canonical,resolve):
+def check_context_result(result,spec,candidate,sync_raw,notation_raw,canonical,resolve,*,verify_evidence=None):
     entry=_LIVE.get(id(result));owner=getattr(resolve,'__self__',resolve)
     require(type(result) is ValidatedCompleteSATBNormalContext and result._token is _TOKEN and entry is not None
         and entry[0]() is result and entry[1]==source.digest({k:v for k,v in vars(result).items() if k not in ('_token','_owner')})
@@ -193,11 +193,13 @@ def check_context_result(result,spec,candidate,sync_raw,notation_raw,canonical,r
     require(proposal.get('musicProjectionSha256')==music_projection(candidate,sync_raw,notation_raw),
         'Live normal V6 context cannot authorize changed song/source music')
     index=body(result.references['originalIndexSha256'],set(result.references.values()),resolve)
-    for row in index['entries']:source.bound(row['sha256'],{row['sha256']},resolve,binary=True)
+    for row in index['entries']:
+        source.verify_bound_evidence(row['sha256'],{row['sha256']},resolve,verify_evidence)
     return True
 
 
-def validate_context(spec,candidate,sync_raw,notation_raw,canonical,hashes,resolve,*,source_result,clock_result):
+def validate_context(spec,candidate,sync_raw,notation_raw,canonical,hashes,resolve,*,source_result,clock_result,
+                     verify_evidence=None,offline_windows=None):
     require(type(spec) is dict and set(spec)=={'kind',*REFS} and spec['kind']==KIND,'Explicit complete normal SATB context spec required')
     require(all(source.is_sha(spec[k]) for k in REFS),'Complete normal original context references required')
     source.check_source_result(source_result,follow_id=candidate['id'],canonical=canonical,
@@ -207,7 +209,8 @@ def validate_context(spec,candidate,sync_raw,notation_raw,canonical,hashes,resol
     # Reconstruct original approved source and native/sample clock bodies at this
     # boundary. A registered data token alone cannot bypass current raw files.
     actual_source=source.validate_source(spec['sourceAuditSha256'],spec['sourceDecisionSha256'],canonical,candidate['id'],hashes,resolve)
-    clock.validate_clock(spec['clockDecisionSha256'],candidate,sync_raw,notation_raw,canonical,actual_source,hashes,resolve)
+    clock.validate_clock(spec['clockDecisionSha256'],candidate,sync_raw,notation_raw,canonical,actual_source,hashes,resolve,
+        verify_evidence=verify_evidence,offline_windows=offline_windows)
     actual_clock=body(spec['clockDecisionSha256'],hashes,resolve)
     require(spec['actualGeometryEvidenceSha256']==actual_clock['actualGeometryEvidenceSha256'],'Actual full-original geometry differs')
     expected=identity(candidate,sync_raw,notation_raw,canonical)
@@ -252,8 +255,8 @@ def validate_context(spec,candidate,sync_raw,notation_raw,canonical,hashes,resol
     indexed={r['sha256'] for r in entries}
     needed=complete_original_bindings(actual_clock,candidate,hashes,resolve)|{spec['clockDecisionSha256']}
     require(needed.issubset(indexed),'Complete actual SATB source/clock/native/model original-byte context missing from index')
-    for h in indexed:source.bound(h,hashes,resolve,binary=True)
-    for h in facts['completeSATBEvidence'].values():source.bound(h,hashes,resolve,binary=True)
+    for h in indexed:source.verify_bound_evidence(h,hashes,resolve,verify_evidence)
+    for h in facts['completeSATBEvidence'].values():source.verify_bound_evidence(h,hashes,resolve,verify_evidence)
     # Issuance is deliberately local to this completed original-graph check;
     # no registration API can bless a reconstructed dataclass/private token.
     result=ValidatedCompleteSATBNormalContext(_TOKEN,getattr(resolve,'__self__',resolve),candidate['id'],expected,

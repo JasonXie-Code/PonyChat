@@ -24,7 +24,9 @@ def signature(path):
         return None
 
 
-@lru_cache(maxsize=16384)
+# A complete signed release can bind more than 45,000 proof assets. Keep a
+# full admission sweep warm across startup and the subsequent reader checks.
+@lru_cache(maxsize=65536)
 def cached_sha256(path, stamp):
     try:
         return streamed_sha256(path) if stamp else ""
@@ -88,7 +90,7 @@ def deployed_offline_evidence_pin():
     return None
 
 
-def offline_evidence_receipt(follow):
+def _offline_evidence_document(follow):
     expected = deployed_offline_evidence_pin()
     if not expected:
         return {}
@@ -101,8 +103,47 @@ def offline_evidence_receipt(follow):
         return {}
     if (isinstance(body, dict) and body.get("schema") == "follow-offline-evidence/v1"
             and isinstance(body.get("certificates"), dict)):
-        return body["certificates"]
+        return body
     return {}
+
+
+def offline_evidence_receipt(follow):
+    return _offline_evidence_document(follow).get("certificates", {})
+
+
+def offline_native_windows(follow, certificate, wav_digest, sample_digest, native_digest):
+    native = _offline_evidence_document(follow).get("nativeWindows", {})
+    receipt = native.get(certificate) if isinstance(native, dict) else None
+    if (not isinstance(receipt, dict) or receipt.get("wavSha256") != wav_digest
+            or receipt.get("sampleEvidenceSha256") != sample_digest
+            or receipt.get("nativeClockEvidenceSha256") != native_digest):
+        return None
+    windows = receipt.get("windows")
+    if not isinstance(windows, dict) or not windows or not all(
+            isinstance(value, str) and SHA256.fullmatch(value) for value in windows.values()):
+        return None
+    return windows
+
+
+def _matches_missing_audit(binding, path, follow, receipt):
+    owner = offline_evidence_owner(binding)
+    if owner is None or path.exists():
+        return False
+    certificate = follow / "generated" / owner / "acceptance.json"
+    attested = receipt.get(file_sha256(certificate))
+    return isinstance(attested, dict) and attested.get(binding["path"]) == binding["sha256"]
+
+
+def binding_match_without_bytes(binding, follow, media):
+    """Prove an absent original by an exact deployed binding, without synthesizing bytes."""
+    path, digest = binding_path(binding, follow, media), binding.get("sha256", "")
+    if (path is None or path.exists() or not isinstance(digest, str) or not SHA256.fullmatch(digest)):
+        return False
+    if binding.get("kind") == "media":
+        from normalized_audio import deployed_recording_binding
+        current = deployed_recording_binding(path)
+        return current is not None and current[0] == digest
+    return _matches_missing_audit(binding, path, follow, offline_evidence_receipt(follow))
 
 
 def bindings_match(bindings, follow, media):
@@ -116,18 +157,9 @@ def bindings_match(bindings, follow, media):
             return False
         if file_sha256(path) == digest:
             continue
-        # The release records verification of audit-only source files kept
-        # on the owner machine. Present files and playback assets remain strict.
-        follow_id = offline_evidence_owner(item)
-        if follow_id is None or path.exists():
-            return False
         if receipt is None:
             receipt = offline_evidence_receipt(follow)
-        if not receipt:
-            return False
-        certificate = follow / "generated" / follow_id / "acceptance.json"
-        attested = receipt.get(file_sha256(certificate))
-        if not isinstance(attested, dict) or attested.get(item["path"]) != digest:
+        if not _matches_missing_audit(item, path, follow, receipt):
             return False
     return True
 

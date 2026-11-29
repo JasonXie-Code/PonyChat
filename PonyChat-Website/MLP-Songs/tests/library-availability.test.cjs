@@ -150,7 +150,7 @@ test('an older response cannot re-admit a recording after a newer validation res
   assert.equal(song.followId, undefined); assert.equal(h.get('#followTab').hidden, true);
 });
 
-test('search rendered before validation keeps the canonical recording reference for later clicks', async () => {
+test('a search result selected before validation receives the exact recording follow', async () => {
   const h = harness(), song = {id: 'one', title: 'Base', albumTitle: '', characters: []};
   const rows = [], source = fs.readFileSync(require.resolve('../web/library.js'), 'utf8');
   const start = source.indexOf('  async function search(q) {'), end = source.indexOf('  function albumSongs', start);
@@ -158,14 +158,17 @@ test('search rendered before validation keeps the canonical recording reference 
   for (const selector of ['#panelMusic', '#albumGrid', '#trackPanel', '#searchResults']) {
     h.get(selector).classList.add = () => {}; h.get(selector).classList.remove = () => {};
   }
-  const context = {data: {songs: [song]}, searchRequest: 0, $: h.get, credits: {searchTerms: () => []},
-    showVersions: () => false, visible: songs => songs, rowList: (_, songs) => rows.push(songs),
+  const context = {data: {songs: [song]}, searchRequest: 0, $: h.get,
+    credits: {searchTerms: () => []}, showVersions: () => false, visible: songs => songs,
+    rowList: (_, songs) => rows.push(songs),
     fetch: async () => ({ok: true, json: async () => ({songs: [{id: 'one', lyricSnippet: 'result lyric'}]})})};
   await vm.runInNewContext(source.slice(start, end) + '\nsearch("Base");', context);
-  assert.strictEqual(rows[rows.length - 1][0], song);
+  assert.strictEqual(rows[0][0], song);
+  const selectedResult = rows.at(-1)[0];
+  h.select(selectedResult);
   h.library.applyFollowAvailability([song], [accepted]);
-  assert.equal(rows[rows.length - 1][0].followId, 'one-score');
-  assert.equal(song.lyricSnippet, 'result lyric');
+  assert.equal(selectedResult.followId, 'one-score');
+  assert.equal(selectedResult.lyricSnippet, 'result lyric');
 });
 
 const warming = () => Object.assign(Error('warming'), {status: 503, warming: true, retryAfterMs: 3000});
@@ -185,6 +188,29 @@ test('explicit reader warming retries in the background then admits the current 
   assert.equal(calls, 2); assert.equal(song.followId, 'one-score');
   assert.equal(h.get('#audio').currentTime, 44); assert.equal(h.get('#audio').paused, false);
   assert.match(h.get('#followFrame').src, /^\/follow\/unified\/index\.html\?v=[\d-]+&song=one-score$/);
+});
+
+test('network and gateway failures retry strict validation without trusting cached badges', async () => {
+  for (const failure of [new TypeError('Failed to fetch'), ...[502, 504].map(status => Object.assign(Error('gateway'), {status}))]) {
+    const h = harness(), song = {...accepted};
+    h.select(song);
+    Object.assign(h.get('#audio'), {currentTime: 41, paused: false});
+    let calls = 0;
+    const validation = h.library.validateFollows([song], async () => {
+      if (++calls === 1) throw failure;
+      return {songs: [accepted]};
+    });
+    await settle();
+    assert.equal(song.followId, undefined);
+    assert.equal(h.get('#followTab').hidden, true);
+    assert.equal(h.timerCount(), 1);
+    h.advance(3000); h.flush(); await validation; h.flush();
+    assert.equal(calls, 2);
+    assert.equal(song.followId, accepted.followId);
+    assert.equal(h.get('#followTab').hidden, false);
+    assert.equal(h.get('#audio').currentTime, 41);
+    assert.equal(h.get('#audio').paused, false);
+  }
 });
 
 test('switching or clearing during reader warming only prepares the latest selection', async () => {

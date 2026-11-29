@@ -56,3 +56,33 @@ def test_resolve_native_harness_image_blocks_without_visual_model(tmp_path):
     assert blocks[0]['type'] == 'image'
     assert blocks[0]['mimeType'] == 'image/jpeg'
     assert base64.b64decode(blocks[0]['data']).startswith(b'\xff\xd8\xff')
+
+
+def test_user_avatar_resolves_current_account_original_and_rejects_other_references(tmp_path):
+    path = tmp_path / "avatar.db"
+    image = BytesIO()
+    Image.new("RGB", (800, 600), "purple").save(image, format="JPEG")
+    original = image.getvalue()
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE users(id INTEGER, username TEXT, avatar TEXT)")
+        conn.execute("CREATE TABLE avatars(filename TEXT, data BLOB, mime_type TEXT)")
+        conn.executemany("INSERT INTO users VALUES(?,?,?)", [
+            (1, "owner", "user_data/owner/avatars/avatar_12345.jpg"),
+            (2, "other", ""),
+            (3, "external", "https://example.invalid/avatar_x.jpg"),
+        ])
+        conn.execute("INSERT INTO avatars VALUES(?, ?, ?)",
+                     ("avatar_12345.jpg", original, "image/jpeg"))
+
+    result = asyncio.run(images.read_user_avatar(str(path), "owner"))
+    assert result["content"][1] == {
+        "type": "image", "mimeType": "image/jpeg",
+        "data": base64.b64encode(original).decode("ascii"),
+    }
+    assert asyncio.run(images.read_user_avatar(str(path), "visitor"))["status"] == "unavailable"
+    assert asyncio.run(images.read_user_avatar(str(path), "external"))["status"] == "unavailable"
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE users SET avatar=? WHERE username='other'",
+                     ("user_data/owner/avatars/avatar_12345.jpg",))
+    assert asyncio.run(images.read_user_avatar(str(path), "other"))["status"] == "unavailable"
+    assert asyncio.run(images.read_user_avatar(str(path), "owner"))["status"] == "unavailable"

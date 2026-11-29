@@ -4,10 +4,16 @@
   "use strict";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const isGrace = t => t.isGrace === true && t.durationBeats === 0;
+  const accidentalGlyph = {
+    "#": "♯", "##": "𝄪", "♯": "♯", "♯♯": "𝄪", "𝄪": "𝄪",
+    b: "♭", bb: "𝄫", "♭": "♭", "♭♭": "𝄫", "𝄫": "𝄫",
+    sharp: "♯", flat: "♭", "double-sharp": "𝄪", "flat-flat": "𝄫",
+    natural: "♮", "♮": "♮"
+  };
   function parse(token) {
     if (["×","⊗","/","◇"].includes(token)) return {acc:"",num:token,octave:0};
-    const m = String(token || "0").match(/^(#{1,2}|b{1,2})?([0-7])([',]*)$/);
-    return m ? {acc: ({"#":"♯","##":"𝄪",b:"♭",bb:"𝄫"})[m[1]] || "", num: m[2], octave: [...m[3]].reduce((n, c) => n + (c === "'" ? 1 : -1), 0)} : {acc: "", num: "?", octave: 0};
+    const m = String(token || "0").match(/^(#{1,2}|b{1,2}|♯{1,2}|♭{1,2}|𝄪|𝄫|sharp|flat|double-sharp|flat-flat|natural|♮)?([0-7])([',]*)$/u);
+    return m ? {acc: accidentalGlyph[m[1]] || "", num: m[2], octave: [...m[3]].reduce((n, c) => n + (c === "'" ? 1 : -1), 0)} : {acc: "", num: "?", octave: 0};
   }
   function rhythm(t) {
     const d = Number(t.durationBeats) || 1;
