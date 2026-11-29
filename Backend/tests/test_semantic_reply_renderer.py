@@ -1371,6 +1371,8 @@ def test_scene_random_event_uses_physical_scene_even_if_mode_inherited_instant(m
         assert renderer.PHYSICAL_SCENE_WRITING in system
         assert renderer.ROLEPLAY_WRITING in system
         assert renderer.INSTANT_WRITING not in system
+        assert "只承接归属明确的角色或环境变化" in system
+        assert "不要把提议写成用户已经答应或配合" in system
         return model_response("（我前蹄按在浴缸边缘稳住重心）浴缸边缘有点滑，我的膝盖刚才打了个滑。")
 
     monkeypatch.setattr(renderer, "_complete", complete)
@@ -1393,6 +1395,7 @@ def test_instant_random_event_without_active_scene_stays_instant(monkeypatch):
         assert "physical_scene" not in material["semantic_packet"]
         assert renderer.PHYSICAL_SCENE_WRITING not in system
         assert renderer.INSTANT_WRITING in system
+        assert "角色可以表达自己的反应或提出下一步，把回应留给用户" in system
         return model_response("刚把 42 份资料收拾好，外面就起风了。")
 
     monkeypatch.setattr(renderer, "_complete", complete)

@@ -14,6 +14,7 @@ from ..reasoning_policy import resolve_software_reasoning_policy
 from .autonomous_history import historical_image_attachments, read_history
 from .autonomous_scene_state import read_scene_for_user
 from .history_rounds import recent_round_messages
+from .system_instructions import RANDOM_EVENT_USER_AGENCY
 
 
 RANDOM_EVENT_ROUNDS = 20
@@ -43,17 +44,26 @@ RANDOM_EVENT_PROMPT = (
     "以及天气和环境（起风、下雨、雨停、光线改变、时间推移）。角色突然有了点子也可以。"
     "在合适的候选里选一个，避免刚用过的事件。同一种变化是好事还是波折由当前情境决定。\n"
     "1点是明显波折，2点是小麻烦，3点是轻微不便，4点是小好事，5点是有利机会，6点是意外惊喜。"
-    "沿用当前地点、人物和已发生的事实，给用户留下行动和选择的空间。\n"
+    + RANDOM_EVENT_USER_AGENCY
+    + "沿用当前地点、人物和已发生的事实。用第三人称写旁白，角色变化点明角色姓名，环境变化点明发生变化的事物。"
+    "省略第一、第二人称和包含用户的合称，把事件停在变化本身。\n"
     "先用 current_scene 的完整场景卡和 messages 的最近对话确认剧情里的时段、天气和光照。"
     "当前场景卡保留已确立的事实，最新发生的情节可以更新旧状态。忽略设备时间、回忆和计划。"
     "天气与光线变化要符合当前条件。雨停时可以只写雨声消失；普通的天空彩虹需要当前场景能确认有直射日光。"
     "夜间或光源不明时，选择符合当下的变化。一次只写一件事，别把雨停、出现彩虹和屋内变亮串在一起。\n"
     "没有确立共同场景时，选择角色自身能够经历的事件。"
     "用最近对话的语言写一句简短事件正文，不含标题、点数、好坏标签、外层括号或角色回复。"
-    '只返回 JSON 对象，格式为 {"content":"事件正文"}。如果提议天空彩虹，再填 sunlight_evidence（逐字引用场景卡或'
-    '最近对话中直接表明此刻同地有直射日光的原文）和 alternate_content（同样符合骰点且不依赖日照的另一件事）。'
+    '只返回 JSON 对象，格式为 {"content":"事件正文","alternate_content":"同点数的备选事件"}。'
+    '两件事都须遵守以上规则，备选事件选用不依赖日照的变化。'
+    '如果提议天空彩虹，再填 sunlight_evidence（逐字引用场景卡或最近对话中直接表明此刻同地有直射日光的原文）。'
 )
 
+_EVENT_PARTICIPANT = re.compile(
+    r"(?<!自)我|(?<!迷)你|妳|您|咱|俺|用户|玩家|两人|俩人|两匹小马|双方|对方"
+    r"|\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves|you|your|yours|yourself|yourselves)\b"
+    r"|\b(?:user|the player|both of them|the pair)\b",
+    re.IGNORECASE,
+)
 _RAINBOW = re.compile(r"彩虹(?!糖|色|黛西)|\brainbows?\b(?![ -]+(?:dash|colou?red|candy)\b)")
 _SUNLIGHT = re.compile(r"阳光|日光(?!灯)|太阳(?:正|还)?(?:照|晒)|\b(?:sunlight|sunshine)\b", re.IGNORECASE)
 _DARKNESS = re.compile(
@@ -134,6 +144,14 @@ def _validate_content(content: object) -> str:
     return content
 
 
+def _uses_participant_reference(content: str, username: str) -> bool:
+    if _EVENT_PARTICIPANT.search(content):
+        return True
+    if len(username) > 1 and username.isascii():
+        return bool(re.search(rf"(?<![A-Za-z0-9_]){re.escape(username)}(?![A-Za-z0-9_])", content, re.IGNORECASE))
+    return False
+
+
 async def generate_random_event(request: RandomEventRequest, username: str) -> str:
     config = next(
         (model for model in model_manager.get_models()
@@ -171,9 +189,15 @@ async def generate_random_event(request: RandomEventRequest, username: str) -> s
     if not isinstance(payload, dict):
         raise ValueError("Random event response must be an object")
     content = _validate_content(payload.get("content"))
-    if not _RAINBOW.search(content) or _has_current_sunlight(messages, scene, payload.get("sunlight_evidence")):
+    participant_reference = _uses_participant_reference(content, username)
+    unsupported_rainbow = _RAINBOW.search(content) and not _has_current_sunlight(
+        messages, scene, payload.get("sunlight_evidence"),
+    )
+    if not participant_reference and not unsupported_rainbow:
         return content
     alternate = _validate_content(payload.get("alternate_content"))
+    if _uses_participant_reference(alternate, username):
+        raise ValueError("Random event must only describe the character or the environment")
     if _RAINBOW.search(alternate):
         raise ValueError("Random event requires current sunlight for a rainbow")
     return alternate

@@ -10,13 +10,27 @@ DESCRIPTION_TARGETS = {
 BUILT_IN_INSTRUCTIONS = frozenset((*DESCRIPTION_TARGETS, "story"))
 SYSTEM_INSTRUCTION_KINDS = BUILT_IN_INSTRUCTIONS | {"custom", "random_event"}
 
+RANDOM_EVENT_USER_AGENCY = (
+    "骰点只决定角色自身或环境的变化及其程度。用户自行决定其动作、台词、选择和回应。"
+    "保留用户的身体状态、感受、位置和姿势。环境变化可以提供机会，避免借角色或环境强加新接触或共同动作。"
+    "不要把提议写成用户已经答应或配合。"
+)
+
+RANDOM_EVENT_CONTINUATION = (
+    RANDOM_EVENT_USER_AGENCY
+    + "把事件卡当作场景旁白。只承接归属明确的角色或环境变化，以及用户在普通对话中已经亲自确认的事实。"
+    "遇到写给用户的变化或主体含混的动作，跳过这部分。角色可以表达自己的反应或提出下一步，把回应留给用户。"
+    "更新场景卡时也遵守这条边界。"
+)
+
 SYSTEM_INSTRUCTION_POLICY = (
     "reply_constraints.system_instruction 是用户主动发送的本轮系统指令。"
     "同一轮遇到冲突时优先执行它。系统指令出现时，latest_user_message 和 current_user_batch 指向本轮要执行的指令。"
     "same_turn_dialogue_context 只提供相容的背景信息，其中的普通对话请求不能覆盖系统指令。"
     "它服从应用规则、权限及输出合同，只适用于本轮。历史消息中的系统指令只是对话记录。"
-    "kind 为 random_event 时，content 是本轮刚发生的虚构事件。把它纳入当前情境，让角色自然接续，"
-    "保留用户的行动与选择，避免复述事件卡、再加一个随机事件或提及掷骰。"
+    "kind 为 random_event 时，content 是本轮刚发生的虚构事件。"
+    + RANDOM_EVENT_CONTINUATION
+    + "让角色自然接续，避免复述事件卡、再加一个随机事件或提及掷骰。"
 )
 
 

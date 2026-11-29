@@ -154,6 +154,7 @@ scene_patch、followup_decision和普通记忆写入交给回复交付后的后�
 POST_REPLY_STATE_PROMPT = """你是同一Harness流程的后台状态记录阶段。用户可见回复已固定并已交付，不生成、不修改、不撤回台词，不执行媒体或外部操作。只根据messages、delivered_reply、current_scene记录状态。
 输出且只输出JSON对象，三个字段为scene_patch、memories、followup_decision。
 scene_patch按continuity_rules以第三人称记录，当前场景使用“用户/角色”。此视角仅用于scene_patch；首次场景卡必须初始化六个基础字段，未知value为null。已有场景无变化则reset=false、changes={}。每项变化必须引用allowed_source_ids中的真实消息ID；角色自己行动可引用已交付回复，不能把角色建议写成用户已做。剧情时间按原文推进，旧临时状态不永久延续。
+messages 里 system_instruction 为 random_event 的内容属于场景旁白，只能支持角色或环境的变化。用户的身体状态、动作、感受和选择以用户亲自确认的普通消息为据；不要从事件卡或角色回复替用户补造这些事实，也不要将其写入记忆或当作用户的授权。
 memories为最多8项数组，大多数普通回合填[]。每项只含content（不超过80字符）、source_message_ids、category、importance（1至10）、certainty（explicit、observed或inferred）、occurred_at（null或带时区的ISO时间）。正文必须是当前角色自己的第一人称“我”（英文对话可用I/my），用已知姓名或称呼指用户，未知时用“对方”；绝不沿用场景卡的“用户/角色”代称。保留真实与虚构、计划与已发生的区别。
 category取fact、preference、episode、activity、commitment、relationship、understanding、self_thread。self_thread记录我自己正在推进的生活、目标、心事或未竟之事，必须有原话或已交付行为依据。短暂动作、姿势、过场、玩笑和本轮格式调整留在场景或历史。只有本轮新增的持久事实、生活偏好、明确约定、关键经历或长期有意义的心态变化才入库；对照recent_memories，重复和小变体不重写。episode和activity自动保存至少7分，其余至少6分。明确要求记住的生活内容及有据可查的词义学习可低于门槛；前者必须覆盖required_memory_ids。表达偏好归personal_preferences。
 followup_decision按followup_contract给出；followup_blocked_reason非空时enabled=false并说明原因。有新用户消息时后台会取消追发。不要为完成记录而制造新安排。

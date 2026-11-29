@@ -29,7 +29,7 @@ from .semantic_delivery import (
     conflicting_image_delivery_claim, conflicting_sticker_delivery_claim, has_unprovided_image_link,
     is_sticker_delivery,
 )
-from .system_instructions import description_self_reference, description_user_reference
+from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
     BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
@@ -577,9 +577,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     constraints = context.get('reply_constraints') or {}
     instruction = constraints.get('system_instruction')
     fallback_scene = _fallback_physical_scene(context)
+    is_random_event = isinstance(instruction, dict) and instruction.get('kind') == 'random_event'
     is_scene_random_event = (
-        isinstance(instruction, dict)
-        and instruction.get('kind') == 'random_event'
+        is_random_event
         and bool(fallback_scene.get('location'))
         and any(fallback_scene.get(key) for key in ('character_position', 'user_position', 'contact'))
     )
@@ -799,6 +799,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         system = STAGED_MEDIA_PROSE + '\n\n' + system
     if reacting_to_sticker:
         system = STICKER_REACTION_GUIDANCE + '\n\n' + system
+    if is_random_event:
+        system += '\n\n' + RANDOM_EVENT_CONTINUATION
     writer_messages = _build_writer_messages(
         system, material,
         recent_messages=recent_messages,

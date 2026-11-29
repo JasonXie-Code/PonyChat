@@ -52,6 +52,40 @@ async def test_random_event_uses_deepseek_score_and_dialogue(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("score", "candidate", "alternate", "expected"), [
+    (1, "我正想站起来，后腿突然一软。", "玉琪派的后腿一时有些发软。", "玉琪派的后腿一时有些发软。"),
+    (2, "你被风吹得站不稳。", "窗外的竹帘被风掀起。", "窗外的竹帘被风掀起。"),
+    (3, "玉琪派脚下一滑，两人险些跌倒。", "玉琪派的蹄子在湿地板上打了个滑。", "玉琪派的蹄子在湿地板上打了个滑。"),
+    (4, "窗边的灯亮了，Jason决定再等一会儿。", "窗边的灯亮了。", "窗边的灯亮了。"),
+    (5, "You agree to stay a little longer.", "The rain lets up.", "The rain lets up."),
+    (6, "门外的灯忽然亮了。", None, "门外的灯忽然亮了。"),
+    (2, "The record player falls silent.", None, "The record player falls silent."),
+    (6, "你开心地答应下来。", "我们决定现在出发。", None),
+])
+async def test_dice_rejects_candidates_that_take_control_of_the_user(monkeypatch, score, candidate, alternate, expected):
+    monkeypatch.setattr(random_event.model_manager, "get_models", lambda: [
+        {"id": "deepseek-flash", "model_name": "deepseek-flash", "api_key": "test-key"},
+    ])
+
+    async def model(messages, config, **kwargs):
+        assert "骰点只决定角色自身或环境的变化" in messages[0]["content"]
+        assert "用第三人称写旁白" in messages[0]["content"]
+        assert json.loads(messages[1]["content"])["score"] == score
+        return SimpleNamespace(text=json.dumps({"content": candidate, "alternate_content": alternate}))
+
+    monkeypatch.setattr(random_event, "call_llm", model)
+    request = random_event.RandomEventRequest(score=score, character_name="玉琪派", messages=[
+        {"role": "assistant", "content": "还要继续等一会儿吗？"},
+    ])
+
+    if expected is None:
+        with pytest.raises(ValueError, match="only describe the character or the environment"):
+            await random_event.generate_random_event(request, "jason")
+    else:
+        assert await random_event.generate_random_event(request, "jason") == expected
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("dialogue", "evidence", "shows_rainbow"), [
     (["窗外的雨势小了，水珠在微弱的光线下闪烁。"], None, False),
     (["阳光透过云缝直照农场。", "入夜后我们回到屋里，听见雨势渐小。"], "阳光透过云缝", False),
