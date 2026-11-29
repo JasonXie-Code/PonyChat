@@ -43,6 +43,7 @@ class NormalDeliverySession:
     def __init__(self):
         self.pending: dict[str, PendingMessage] = {}
         self.sources: dict[str, object] = {}
+        self.deferred_state_requests: dict[int, object] = {}
         self.last_sent: float | None = None
         self.last_message_timestamp = 0
         self.cancelled = False
@@ -53,6 +54,12 @@ class NormalDeliverySession:
         for mid in ids:
             self.pending[mid] = PendingMessage(request, request.conversation_id, str(db_path))
             self.sources[mid] = request
+
+    def defer_post_reply_state(self, request) -> bool:
+        if not any(item.request is request for item in self.pending.values()):
+            return False
+        self.deferred_state_requests[id(request)] = request
+        return True
 
     @staticmethod
     def message_id(event) -> str:
@@ -96,11 +103,10 @@ class NormalDeliverySession:
                 raise DeliveryCancelled('message_or_conversation_was_removed')
             self.check_current(request)
             if display_at_ms is not None:
+                from .post_reply_state import retime_reply
                 display_at_ms = max(display_at_ms or int(time.time() * 1000), self.last_message_timestamp + 1)
-                await conn.execute(
-                    'UPDATE messages SET timestamp=? WHERE conversation_id=? AND message_id=?',
-                    (display_at_ms, item.conversation_id, mid),
-                )
+                await conn._execute(retime_reply, conn._conn, getattr(request, '_post_reply_job_id', None),
+                                    item.conversation_id, mid, display_at_ms)
             await conn.commit()
             return display_at_ms
 
@@ -194,7 +200,16 @@ class NormalDeliverySession:
                 self.background_task = create_tracked_task(self.retry_cancelled_cleanup(),
                     job_id=f'normal_delivery_cleanup:{id(self)}', kind='normal_delivery_cleanup')
                 return
+        await self.finish_state_jobs()
+
+    async def finish_state_jobs(self) -> None:
+        from .post_reply_state import finish_delivery
+
+        requests = tuple(self.deferred_state_requests.values())
+        self.deferred_state_requests.clear()
         self.clear()
+        for request in requests:
+            await finish_delivery(request)
 
     def clear(self) -> None:
         self.pending.clear()
@@ -220,7 +235,7 @@ class NormalDeliverySession:
             except Exception:
                 delay = min(5.0, delay * 2)
                 continue
-        self.clear()
+        await self.finish_state_jobs()
 
     def dispatch_json(self, events: list[dict], request) -> None:
         """Return a fresh client schedule; publish the same plan asynchronously."""

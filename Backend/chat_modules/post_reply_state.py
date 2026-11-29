@@ -67,6 +67,30 @@ def activate(path, job_id):
                      "WHERE id=? AND status='waiting_delivery'", (int(time.time()*1000), job_id))
 
 
+def retime_reply(conn, job_id, conversation_id, message_id, timestamp):
+    """Advance a queued reply's fingerprint with its server-assigned delivery time."""
+    from ..agent_memory.evidence import matches, resolve
+
+    factory = conn.row_factory
+    conn.row_factory = sqlite3.Row
+    try:
+        job = conn.execute(
+            "SELECT username,character_id,payload FROM normal_post_reply_jobs "
+            "WHERE id=? AND conversation_id=? AND status='waiting_delivery'",
+            (job_id, conversation_id)).fetchone() if job_id else None
+        payload = json.loads(job['payload']) if job else None
+        expected = payload['evidence'].get(message_id) if payload and message_id in payload['reply_ids'] else None
+        can_refresh = expected and matches(conn, job['username'], job['character_id'], message_id, expected)
+        conn.execute('UPDATE messages SET timestamp=? WHERE conversation_id=? AND message_id=?',
+                     (timestamp, conversation_id, message_id))
+        if can_refresh:
+            payload['evidence'][message_id] = resolve(conn, job['username'], job['character_id'], message_id)
+            conn.execute('UPDATE normal_post_reply_jobs SET payload=? WHERE id=?',
+                         (json.dumps(payload, ensure_ascii=False), job_id))
+    finally:
+        conn.row_factory = factory
+
+
 def pending(path, username=None, conversation_id=None):
     with closing(connect(path)) as conn:
         sql = "SELECT * FROM normal_post_reply_jobs WHERE status NOT IN ('done','cancelled','exhausted')"
@@ -154,6 +178,9 @@ def launch(path, username, conversation_id):
 async def finish_delivery(request):
     job_id = getattr(request, '_post_reply_job_id', None)
     if not job_id:
+        return
+    delivery = getattr(request, '_normal_delivery_session', None)
+    if delivery is not None and delivery.defer_post_reply_state(request):
         return
     from .. import config
     await asyncio.to_thread(activate, config.DB_PATH, job_id)

@@ -30,14 +30,14 @@ def isolated_progress(monkeypatch, tmp_path):
     monkeypatch.setenv('PONYCHAT_AGENT_STATUS_DB_PATH', str(tmp_path / 'progress.sqlite'))
 
 
-def enqueue(database, content='请记住我喜欢绿茶'):
+def enqueue(database, content='请记住我喜欢绿茶', *, mode='instant_messaging'):
     jobs.configure(database.db_path, 'alice', 'twilight', True)
     store = AgentMemoryStore(database.db_path, username='alice', character_id='twilight',
                             conversation_id='c1', allowed_sources=['m1'])
     req = request()
     req._post_reply_state_payload = {'messages': [{'role': 'user', 'message_id': 'm1',
         'content': content}], 'profile': '暮光是独角兽',
-        'interaction_mode': 'instant_messaging', 'required_memory_ids': ['m1']}
+        'interaction_mode': mode, 'required_memory_ids': ['m1']}
     install_memory_transaction(req, store)
     assert asyncio.run(save(database, req))
     return req, store
@@ -123,6 +123,53 @@ def test_state_model_receives_explicit_relative_position_dependencies(database, 
     asyncio.run(worker.process(database.db_path, queue.pending(database.db_path)[0],
                               harness_runner=runner, model_config={}))
     assert queue.pending(database.db_path) == []
+
+
+@pytest.mark.parametrize('edited_reply', [False, True])
+def test_delivery_retimes_reply_evidence_without_accepting_edits(database, monkeypatch, edited_reply):
+    from Backend import config
+    from Backend.chat_modules.normal_delivery import NormalDeliverySession
+
+    req, store = enqueue(database, mode='virtual_roleplay')
+    monkeypatch.setattr(config, 'DB_PATH', database.db_path)
+    launched = []
+    monkeypatch.setattr(queue, 'launch', lambda *args: launched.append(args))
+
+    async def scenario():
+        session = NormalDeliverySession()
+        req._normal_delivery_session = session
+        session.register(req, ['a1'], database.db_path)
+
+        async def notify(*args):
+            pass
+
+        monkeypatch.setattr(session, 'notify', notify)
+        await queue.finish_delivery(req)
+        assert not launched
+        assert queue.pending(database.db_path)[0]['status'] == 'waiting_delivery'
+        if edited_reply:
+            with sqlite3.connect(database.db_path) as conn:
+                conn.execute("UPDATE messages SET content='编辑过的回复' WHERE message_id='a1'")
+        event = {'type': 'assistant_paragraph', 'id': 'a1'}
+        await session.release(event, req, delay_seconds=0, display_at_ms=123456)
+        assert event['timestamp'] == 123456
+        await session.finish()
+        assert len(launched) == 1
+        assert queue.pending(database.db_path)[0]['status'] == 'pending'
+
+        async def runner(*args, **kwargs):
+            assert not edited_reply
+            return {'finish_reason': 'completed', 'final_response': json.dumps(state_result())}
+
+        await worker.process(database.db_path, queue.pending(database.db_path)[0],
+                             harness_runner=runner, model_config={})
+
+    asyncio.run(scenario())
+    assert load_scene(store)['fields'].get('interaction_mode', {}).get('value') == (
+        None if edited_reply else 'virtual_roleplay')
+    with sqlite3.connect(database.db_path) as conn:
+        assert conn.execute('SELECT status FROM normal_post_reply_jobs').fetchone()[0] == (
+            'cancelled' if edited_reply else 'done')
 
 
 @pytest.mark.parametrize('certainty', ['explicit', 'observed', 'inferred'])
