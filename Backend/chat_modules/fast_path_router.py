@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 import json
+import logging
 import os
 import re
 import time
@@ -16,12 +17,20 @@ from .autonomous_reply import reply_envelope
 from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
 from .reply_language_state import infer_legacy_language
 from .semantic_reply_renderer import (
-    DEFAULT_MIN_P, DEFAULT_REPEAT_PENALTY, ENDPOINT, MODEL, _extract_overused_action_cues,
-    _profile_name_sources, _sanitize_profile_for_expression, _with_model_text,
-    pony_hand_anatomy_violation, stray_semantic_english_words,
+    _CHINESE_LANG_NAMES, DEFAULT_MIN_P, DEFAULT_REPEAT_PENALTY, ENDPOINT, MODEL,
+    _extract_overused_action_cues, _profile_character_name, _profile_name_sources,
+    _sanitize_profile_for_expression, _with_model_text, pony_hand_anatomy_violation,
+    stray_semantic_english_words,
 )
 
+_logger = logging.getLogger(__name__)
 DEFAULT_THINKING_BUDGET = 120
+_MIN_REPLY_TOKENS = 320
+_USER_PROFILE_BASIC_KEYS = ('display_name', 'gender', 'species', 'age')
+_UNTAGGED_COT_MARKER = re.compile(
+    r'\b(?:Final\s+Polish|Option\s+[12]|Draft|Thinking|Reasoning|Analysis)\b\*{0,2}\s*:',
+    re.I,
+)
 _REQUEST_TIMEOUT = 6.0
 _MAX_PROFILE_CHARS = 12000
 _ESCALATE = 'escalate_to_deepseek'
@@ -88,10 +97,23 @@ def thinking_request_options() -> dict:
         except ValueError:
             budget = DEFAULT_THINKING_BUDGET
         budget = min(512, max(1, budget))
-        options.update(reasoning_budget_tokens=budget, max_tokens=budget + 192)
+        options.update(reasoning_budget_tokens=budget, max_tokens=budget + _MIN_REPLY_TOKENS)
     else:
-        options['max_tokens'] = 192
+        options['max_tokens'] = _MIN_REPLY_TOKENS
     return options
+
+
+def _compact_user_profile(context: dict) -> dict:
+    raw = context.get('user_profile')
+    if not isinstance(raw, dict):
+        return {}
+    return {key: raw[key] for key in _USER_PROFILE_BASIC_KEYS if raw.get(key)}
+
+
+def _looks_like_untagged_english_cot(output: str, stray_words) -> bool:
+    if len(stray_words or ()) >= 6:
+        return True
+    return bool(isinstance(output, str) and _UNTAGGED_COT_MARKER.search(output))
 
 
 def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=None,
@@ -157,8 +179,17 @@ def _build_request(context, profile, text, delivery, preferences):
     # Stick to an established output language. On a fresh dialogue infer it from the user's text.
     language = (delivery.get('previous_reply_language') if delivery.get('has_language_history')
                 else infer_legacy_language(text)) or 'Chinese'
+    user_profile = _compact_user_profile(context)
+    character_name = _profile_character_name(context.get('character_profile'))
+    user_name = user_profile.get('display_name')
+    participants = {
+        'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
+        'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
+    }
     material = {
         '角色资料': profile,
+        **({'用户资料': user_profile} if user_profile else {}),
+        '参与者': participants,
         '用户偏好': preferences,
         '角色所处环境': context.get('environment'),
         '语言': language,
@@ -182,20 +213,21 @@ def _build_request(context, profile, text, delivery, preferences):
     return payload, mode, language
 
 
-async def _thinking_tokens(client, reply, reasoning):
+def _thinking_tokens(reply: dict, reasoning: str) -> int:
     if not reasoning:
         return 0
-    details = (reply.get('usage') or {}).get('completion_tokens_details') or {}
-    count = details.get('reasoning_tokens')
-    if type(count) is int:
-        return count
-    try:
-        response = await client.post(ENDPOINT.rsplit('/v1/', 1)[0] + '/tokenize',
-                                     json={'content': reasoning, 'add_special': False}, timeout=0.35)
-        response.raise_for_status()
-        return len(response.json()['tokens'])
-    except (httpx.HTTPError, ValueError, KeyError, TypeError):
-        return None
+    usage = reply.get('usage') or {}
+    details = usage.get('completion_tokens_details') or {}
+    timings = reply.get('timings') or {}
+    for candidate in (
+        details.get('reasoning_tokens'),
+        usage.get('reasoning_tokens'),
+        timings.get('reasoning_n'),
+        timings.get('reasoning_tokens'),
+    ):
+        if type(candidate) is int and candidate >= 0:
+            return candidate
+    return max(1, round(len(reasoning) / 3.5))
 
 
 def _tool_need(calls: list) -> str:
@@ -231,7 +263,7 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
             message = choice['message']
             reasoning = message.get('reasoning_content') or ''
             trace.update(thinking_chars=len(reasoning),
-                         thinking_tokens=await _thinking_tokens(client, reply, reasoning),
+                         thinking_tokens=_thinking_tokens(reply, reasoning),
                          gemma_perf=reply.get('timings') or {},
                          usage={key: value for key, value in (reply.get('usage') or {}).items()
                                 if key in {'prompt_tokens', 'completion_tokens'} and type(value) is int})
@@ -254,15 +286,29 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
         if not 1 <= count <= 2 or len(output) > 600:
             trace['fallback_reason'] = 'outside_reply_scope'
             return None
+        user_profile = _compact_user_profile(context)
+        words = stray_semantic_english_words(
+            envelope, reply_language=data['reply_language'], verbatim=(),
+            allowed_sources=(
+                *_profile_name_sources(context['character_profile']),
+                *(str(v) for v in user_profile.values()),
+                text,
+            ),
+        )
+        if str(language or '').strip().lower() in _CHINESE_LANG_NAMES and _looks_like_untagged_english_cot(output, words):
+            _logger.warning(
+                'Fast path 12B output triggered untagged_cot_leak fallback (stray_words=%d): %r',
+                len(words), words[:8],
+            )
+            trace['fallback_reason'] = 'untagged_cot_leak'
+            return None
         batch = context.get('current_user_batch') or []
         if pony_hand_anatomy_violation(envelope, character_profile=context['character_profile'],
                                         verbatim=(), user_rows=batch):
             await write('GEMMA_RENDER_NOTICE', {
                 'kind': 'gemma_render_notice', 'reason': 'pony_hand_anatomy', 'model': MODEL, 'attempt': 1,
             })
-        if words := stray_semantic_english_words(
-                envelope, reply_language=data['reply_language'], verbatim=(),
-                allowed_sources=(*_profile_name_sources(context['character_profile']), text)):
+        if words:
             await write('GEMMA_RENDER_NOTICE', {
                 'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english', 'model': MODEL,
                 'attempt': 1, 'words': words[:8],

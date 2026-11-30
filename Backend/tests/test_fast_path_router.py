@@ -65,11 +65,11 @@ def completion(monkeypatch):
                 raise result['raises']
             request = httpx.Request('POST', url)
             if url.endswith('/tokenize'):
-                return httpx.Response(200, request=request, json={'tokens': [1, 2, 3]})
+                raise AssertionError('fast path must not call blocking /tokenize')
             return httpx.Response(200, request=request, json={
                 'choices': [result['choice']],
-                'usage': {'prompt_tokens': 20, 'completion_tokens': 10},
-                'timings': {'predicted_n': 10},
+                'usage': result.get('usage', {'prompt_tokens': 20, 'completion_tokens': 10}),
+                'timings': result.get('timings', {'predicted_n': 10}),
             })
 
     monkeypatch.setattr(router.httpx, 'AsyncClient', Client)
@@ -82,16 +82,16 @@ def model_choice(content, *, finish='stop', calls=None, reasoning=''):
     }}
 
 
-async def local_reply():
-    context = {'character_profile': '# 星光\n说话温和。', 'recent_raw_messages': [],
-               'current_user_batch': [{'role': 'user', 'content': '早上好。'}]}
+async def local_reply(*, text='早上好。', context_extra=None, delivery=None):
+    context = {'character_profile': '名称：星光\n说话温和。', 'recent_raw_messages': [],
+               'current_user_batch': [{'role': 'user', 'content': text}], **(context_extra or {})}
     trace = {}
     notices = []
 
     async def write(stage, payload):
         notices.append((stage, payload))
 
-    reply = await router.run_fast_reply(context, '早上好。', delivery={}, preferences='', trace=trace, write=write)
+    reply = await router.run_fast_reply(context, text, delivery=delivery or {}, preferences='', trace=trace, write=write)
     return reply, trace, notices
 
 
@@ -105,15 +105,152 @@ async def test_direct_uses_existing_envelope_and_keeps_reasoning_private(complet
     assert '内部思考' not in reply.envelope
     assert '来坐一会儿吧' in render_envelope(json.loads(reply.envelope))
     assert trace['route_path'] == 'fast_path_12b'
-    assert trace['thinking_tokens'] == 3
+    assert trace['thinking_tokens'] == 1
     assert trace['thinking_chars'] == 4
     assert trace['gemma_perf'] == {'predicted_n': 10}
     assert not notices
+    assert len(requests) == 1
+    assert not any(url.endswith('/tokenize') for url, _ in requests)
     _, request = requests[0]
     assert request['chat_template_kwargs'] == {'enable_thinking': True}
     assert request['reasoning_budget_tokens'] == 125
+    assert request['max_tokens'] == 125 + 320
     assert request['min_p'] == 0.05
     assert 'repeat_penalty' not in request
+
+
+def test_thinking_request_options_max_tokens_headroom(monkeypatch):
+    monkeypatch.delenv('PONYCHAT_12B_FAST_PATH_THINKING', raising=False)
+    monkeypatch.delenv('PONYCHAT_12B_FAST_PATH_THINKING_BUDGET', raising=False)
+    opts = router.thinking_request_options()
+    assert opts['reasoning_budget_tokens'] == 120
+    assert opts['max_tokens'] == 440
+    monkeypatch.setenv('PONYCHAT_12B_FAST_PATH_THINKING', '0')
+    opts_off = router.thinking_request_options()
+    assert opts_off['chat_template_kwargs'] == {'enable_thinking': False}
+    assert opts_off['max_tokens'] >= 320
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('leaked_output', [
+    '*Final Polish:* 早上好呀，今天天气真不错。',
+    'Option 1: 早上好呀。\n\nOption 2: 早安。',
+    'Draft: 早上好呀，今天感觉怎么样？',
+    'Thinking: Check user tone and respond warmly.\n\n早上好。',
+    'Reasoning: keep reply concise and warm.\n\n早上好。',
+    'Analysis: friendly greeting turn.\n\n早上好。',
+    'Actually think this should sound much warmer today，早上好呀。',
+])
+async def test_untagged_english_cot_leak_triggers_fallback_on_chinese_turn(completion, leaked_output):
+    _, result = completion
+    result['choice'] = model_choice(leaked_output)
+    reply, trace, notices = await local_reply()
+    assert reply is None
+    assert trace['route_path'] == 'fallback_dual'
+    assert trace['fallback_reason'] == 'untagged_cot_leak'
+    assert not notices
+
+
+@pytest.mark.asyncio
+async def test_few_stray_english_words_still_deliver_and_log_notice(completion):
+    _, result = completion
+    result['choice'] = model_choice('早安呀，今天感觉 super cozy 呢。')
+    reply, trace, notices = await local_reply()
+    assert reply is not None
+    assert trace['route_path'] == 'fast_path_12b'
+    assert [(event, data['reason']) for event, data in notices] == [
+        ('GEMMA_RENDER_NOTICE', 'stray_semantic_english'),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_english_turn_is_not_rejected_as_untagged_cot(completion):
+    _, result = completion
+    result['choice'] = model_choice('Good morning! Everything looks calm and bright outside today.')
+    reply, trace, notices = await local_reply(text='Hello, how are you?')
+    assert reply is not None
+    assert trace['route_path'] == 'fast_path_12b'
+    assert not notices
+
+
+@pytest.mark.asyncio
+async def test_compact_user_profile_and_participants_forwarded(completion):
+    requests, result = completion
+    result['choice'] = model_choice('早安，Jason！今天想做什么？')
+    reply, trace, notices = await local_reply(context_extra={
+        'user_profile': {
+            'display_name': 'Jason', 'gender': '男', 'species': '人类', 'age': 24,
+            'bio': '不应塞入快速通道的长简介', 'personal_setting': '额外长设定',
+        },
+    })
+    assert reply is not None
+    assert trace['route_path'] == 'fast_path_12b'
+    assert not notices
+    material = json.loads(requests[0][1]['messages'][1]['content'])
+    assert material['用户资料'] == {'display_name': 'Jason', 'gender': '男', 'species': '人类', 'age': 24}
+    assert material['参与者'] == {
+        'user': {'reference': '用户', 'display_name': 'Jason'},
+        'assistant': {'reference': '角色', 'display_name': '星光'},
+    }
+
+
+@pytest.mark.asyncio
+async def test_thinking_tokens_uses_usage_or_timings_or_local_estimate_without_tokenize(completion):
+    requests, result = completion
+    # Case 1: absent from usage & timings -> local estimate, zero /tokenize calls
+    result['choice'] = model_choice('早安。', reasoning='Check mood and reply warmly in Chinese.')
+    result['usage'] = {'prompt_tokens': 20, 'completion_tokens': 10}
+    result['timings'] = {'predicted_n': 10}
+    reply, trace, _ = await local_reply()
+    assert reply is not None
+    assert trace['thinking_tokens'] == round(len('Check mood and reply warmly in Chinese.') / 3.5)
+    assert len(requests) == 1
+
+    # Case 2: usage.completion_tokens_details.reasoning_tokens present
+    requests.clear()
+    result['usage'] = {
+        'prompt_tokens': 20, 'completion_tokens': 50,
+        'completion_tokens_details': {'reasoning_tokens': 37},
+    }
+    reply, trace, _ = await local_reply()
+    assert reply is not None
+    assert trace['thinking_tokens'] == 37
+    assert len(requests) == 1
+
+    # Case 3: timings.reasoning_n present
+    requests.clear()
+    result['usage'] = {'prompt_tokens': 20, 'completion_tokens': 50}
+    result['timings'] = {'predicted_n': 50, 'reasoning_n': 29}
+    reply, trace, _ = await local_reply()
+    assert reply is not None
+    assert trace['thinking_tokens'] == 29
+    assert len(requests) == 1
+
+
+@pytest.mark.asyncio
+async def test_autonomous_normal_wires_request_user_profile_into_fast_path(monkeypatch, completion):
+    from Backend.chat_modules import semantic_reply_renderer
+    monkeypatch.setenv('PONYCHAT_12B_FAST_PATH_ENABLED', '1')
+    requests, result = completion
+    result['choice'] = model_choice('早上好，小林！')
+    channel = SimpleNamespace(prepare_input=None, try_seal=lambda: True)
+    business = SimpleNamespace(
+        request=SimpleNamespace(_normal_user_background={'display_name': '小林', 'species': '陆马', 'bio': '忽略'}),
+        register=lambda cap: None,
+    )
+    turn = await run_autonomous_turn(
+        messages=[{'role': 'user', 'content': '早上好。', 'message_id': 'u1'}],
+        character_profile='名称：紫悦\n性格认真。', environment='', defer_state=True, allow_fast_path=True,
+        input_channel=channel, business_tools=business,
+        model_config={semantic_reply_renderer.RENDERER_CONFIG_KEY: router.MODEL},
+    )
+    assert turn['fast_path']['route_path'] == 'fast_path_12b'
+    material = json.loads(requests[0][1]['messages'][1]['content'])
+    assert material['用户资料'] == {'display_name': '小林', 'species': '陆马'}
+    assert material['参与者'] == {
+        'user': {'reference': '用户', 'display_name': '小林'},
+        'assistant': {'reference': '角色', 'display_name': '紫悦'},
+    }
 
 
 @pytest.mark.asyncio

@@ -311,7 +311,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                               web_image_tools=None, group_history_reader=None, voice_available=None,
                               business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
                               personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None,
-                              defer_state=False, allow_fast_path=False):
+                              defer_state=False, allow_fast_path=False, user_profile=None):
     # Every repair/recovery shares the same finite budget. A model-level output
     # capacity must never become an effectively unlimited chat reply budget.
     started = time.monotonic()
@@ -693,8 +693,13 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                 fast_trace = {'route_path': 'pre_escalate:' + (reason or 'special_turn'),
                               'thinking_tokens': 0, 'thinking_chars': 0, 'elapsed_ms': 0, 'gemma_perf': {}}
             else:
+                fast_context = prompt_data
+                raw_user_profile = (user_profile if isinstance(user_profile, dict)
+                                    else getattr(request, '_normal_user_background', None))
+                if isinstance(raw_user_profile, dict) and raw_user_profile:
+                    fast_context = {**prompt_data, 'user_profile': raw_user_profile}
                 local = await fast_path_router.run_fast_reply(
-                    prompt_data, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
+                    fast_context, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
                     timeout_seconds=delivery_deadline - time.monotonic())
                 if local is not None and hasattr(business_tools, 'finalize_delivery'):
                     try:
@@ -1200,11 +1205,12 @@ async def run_autonomous_turn(*, messages, character_profile, environment, model
                               web_image_tools=None, group_history_reader=None, voice_available=None,
                               business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
                               personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None,
-                              defer_state=False, allow_fast_path=False):
+                              defer_state=False, allow_fast_path=False, user_profile=None):
     """Produce a reply and drafts; only the successful-delivery layer may commit."""
     try:
         return await _run_autonomous_turn(
-            scene_state=scene_state, internal_task=internal_task, defer_state=defer_state, allow_fast_path=allow_fast_path,
+            scene_state=scene_state, internal_task=internal_task, defer_state=defer_state,
+            allow_fast_path=allow_fast_path, user_profile=user_profile,
             recent_emotional_carryover=recent_emotional_carryover,
             character_cognitive_meta=character_cognitive_meta,
             messages=messages, character_profile=character_profile, environment=environment,
