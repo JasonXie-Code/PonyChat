@@ -76,6 +76,57 @@ def test_longer_idle_and_two_configurations_keep_primary_runtime(monkeypatch):
     assert all(h.closed for h in FakeHarness.instances)
 
 
+def test_turn_guidance_changes_reuse_the_actual_runtime(monkeypatch):
+    from test_autonomous_prompt_skills import normal, payload, session, skills
+
+    observed = []
+
+    class CaptureHarness(FakeHarness):
+        def run(self, prompt, **kwargs):
+            observed.append(json.loads(prompt))
+            return super().run(prompt, **kwargs)
+
+    monkeypatch.setattr(skills, 'HarnessTool', runtime.HarnessTool)
+    monkeypatch.setitem(sys.modules, 'deepseek_harness', types.SimpleNamespace(DeepSeekHarness=CaptureHarness))
+
+    async def scenario():
+        async def callback():
+            return 'example'
+        zh = session(preference='记住称呼青竹')
+        en = session(preference='Call me Green Bamboo')
+        a = await zh.runner(runtime.run_harness_turn)(payload('我们去镇上转一圈吧。',
+            reply_composition='semantic_packet', required_tools_before_reply=['read_value']),
+            {}, {'read_value': callback}, system_prompt=normal.SYSTEM)
+        b = await en.runner(runtime.run_harness_turn)(payload('Hey, how was your afternoon today?',
+            reply_composition='semantic_packet', completion_feedback='上次格式需要修订'),
+            {}, {'read_value': callback}, system_prompt=normal.SYSTEM)
+
+        assert not a['runtime_reused'] and b['runtime_reused']
+        assert len(FakeHarness.instances) == 1
+        assert observed[0]['saved_custom_preferences'] == '记住称呼青竹'
+        assert observed[1]['saved_custom_preferences'] == 'Call me Green Bamboo'
+        assert 'read_value' in observed[0]['required_tools_before_reply']
+        assert 'read_value' not in observed[1]['required_tools_before_reply']
+        assert any('本轮目标回复语言非 English' in line for line in observed[0]['server_turn_guidance'])
+        assert any('本轮目标回复语言为 English' in line for line in observed[1]['server_turn_guidance'])
+
+    asyncio.run(scenario())
+
+
+def test_default_pool_keeps_four_idle_processes(monkeypatch):
+    monkeypatch.delenv('PONYCHAT_HARNESS_MAX_IDLE')
+
+    async def scenario():
+        owner = pool.Pool()
+        try:
+            assert owner.max_idle == 4
+        finally:
+            owner.reaper.cancel()
+            await asyncio.gather(owner.reaper, return_exceptions=True)
+
+    asyncio.run(scenario())
+
+
 def test_fresh_session_and_callback_on_reuse():
     async def scenario():
         async def first(): return 'first-account'

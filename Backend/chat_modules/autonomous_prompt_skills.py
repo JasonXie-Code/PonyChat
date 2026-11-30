@@ -18,9 +18,11 @@ import re
 import time
 from copy import deepcopy
 
+from .expression_core_bootstrap import conditional_core_names
 from .harness_runtime import HarnessTool
 from .prompt_surface_rules import dash_allowed, dash_policy
 from .autonomous_direct import direct_system, expression_manual
+from .autonomous_wire_format import compact_task_data
 from . import interaction_modes
 from .autonomous_prompt_rules import (
     character_body, reply_language, followup, followup_summary, speech,
@@ -96,6 +98,7 @@ class PromptSkills:
         self.profile = profile
         self.realtime_environment = realtime_environment
         self.tool_call_limit = normal_module.NORMAL_TOOL_CALL_LIMIT
+        self.turn_task_policy = normal_module.TURN_TASK_POLICY
         self.card = character_card(home_profile, profile)
         self.has_intro = bool(re.search(r"(?m)^简介：[ \t]*\S", home_profile))
         self.reference_searched = False
@@ -105,6 +108,7 @@ class PromptSkills:
         self.gate_rejections = 0
         self.allow_dash = False
         self.server_core_manuals = []
+        self.server_core_bootstrapped = False
         self.server_perspective = ''
         self.semantic_planning = False
         self.voice_unavailable_compact = False
@@ -154,6 +158,26 @@ class PromptSkills:
         self.catalog['reply_language'] = (SKILL_WHEN['reply_language'], reply_language)
         self.catalog['voice_reply'] = (SKILL_WHEN['voice_reply'], CHAT_SKILL_TEXTS['voice_reply'])
 
+    def _discard_conditional_skill(self, name):
+        self.loaded.discard(name)
+        self.server_core_manuals = [item for item in self.server_core_manuals if item['skill'] != name]
+
+    def _preload_conditional_skills(self, data, names):
+        if not self.server_core_bootstrapped:
+            return []
+        added = []
+        for name in names:
+            if name not in self.loaded:
+                self.loaded.add(name)
+                self.reads.append({'type': 'skill', 'name': name, 'executor': 'server_preload'})
+                added.append({'skill': name, 'instructions': self.skill_instructions(name),
+                              'scope': 'current_turn_only'})
+        self.server_core_manuals.extend(added)
+        for key in ('description_shortcut_contract', 'story_shortcut_contract'):
+            if data.get(key) and 'shortcut' in self.loaded:
+                data[key] = 'server_loaded_core_manuals:shortcut'
+        return added
+
     def prepare_task_manuals(self, data):
         """Keep live contracts discoverable, without repeating their full manuals."""
         if not data.get("task_update") or "reply_composition" in data:
@@ -169,28 +193,28 @@ class PromptSkills:
             data.pop('description_shortcut_contract', None)
             data.pop('story_shortcut_contract', None)
             self.catalog.pop('shortcut', None)
-            self.loaded.discard('shortcut')
-        relationship_context = data.get('relationship_context') or {}
+            self._discard_conditional_skill('shortcut')
+        relationship_context = data.get('relationship_context', self.task_snapshot.get('relationship_context')) or {}
         mode = relationship_context.get('relationship_mode') if isinstance(relationship_context, dict) else None
         mode = 'manual' if mode == 'manual' else 'auto'
         relationship_manual = CHAT_SKILL_TEXTS['relationship'] + '\n' + RELATIONSHIP_MODE_TEXT[mode]
         if self.catalog['relationship'][1] != relationship_manual:
-            self.loaded.discard('relationship')
+            self._discard_conditional_skill('relationship')
             self.catalog['relationship'] = (SKILL_WHEN['relationship'], relationship_manual)
         if data.get('followup_contract'):
             data['followup_contract'] = followup_summary
         shortcut_manual = data.get('description_shortcut_contract') or data.get('story_shortcut_contract')
         if shortcut_manual:
             manual = shortcut_manual
-            if manual != 'load_chat_skill:shortcut':
+            if manual not in {'load_chat_skill:shortcut', 'server_loaded_core_manuals:shortcut'}:
                 if self.catalog.get('shortcut', ('', None))[1] != manual:
-                    self.loaded.discard('shortcut')
+                    self._discard_conditional_skill('shortcut')
                 self.catalog['shortcut'] = (SKILL_WHEN['shortcut'], manual)
             key = 'description_shortcut_contract' if data.get('description_shortcut_contract') else 'story_shortcut_contract'
             data[key] = 'load_chat_skill:shortcut'
         elif 'description_shortcut_contract' in data or 'story_shortcut_contract' in data:
             self.catalog.pop('shortcut', None)
-            self.loaded.discard('shortcut')
+            self._discard_conditional_skill('shortcut')
         data['available_skills'] = [{'name': name, 'when': pair[0]} for name, pair in self.catalog.items()]
 
     def _apply_lifecycle_context(self, data, *, live_update=False):
@@ -249,7 +273,23 @@ class PromptSkills:
                     data = json.loads(block['text'])
                     self.prepare_task_manuals(data)
                     self._apply_lifecycle_context(data, live_update=True)
-                    self.set_interaction_context(data, {**self.task_snapshot, **data}, allow_tools=True)
+                    evidence = {**self.task_snapshot, **data}
+                    batch = data.get('current_user_batch', [])
+                    self.current_text = "\n".join(str(row.get('content') or '') for row in batch if isinstance(row, dict))
+                    names = conditional_core_names(evidence, self.current_text, mode=self.interaction_mode)
+                    if 'shortcut' in names:
+                        names.append('continuity')
+                    added = self._preload_conditional_skills(data, names)
+                    if added:
+                        data.setdefault('server_loaded_core_manuals', []).extend(added)
+                        data['loaded_skills'] = sorted(self.loaded)
+                    self.set_interaction_context(data, evidence, allow_tools=True)
+                    if self.semantic_planning:
+                        data['server_turn_guidance'] = self._semantic_turn_guidance(evidence)
+                    for meta in (data.get('source_message_times') or {}).values():
+                        if isinstance(meta, dict):
+                            meta.pop('meaning', None)
+                    compact_task_data(data)
                     self.task_snapshot.update(deepcopy(data))
                     block['text'] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
                     break
@@ -407,8 +447,12 @@ class PromptSkills:
             data.pop("server_time", None)
         self.prepare_task_manuals(data)
         self._apply_lifecycle_context(data)
-        for name in ('continuity', 'followup'):
-            needed = data.get('current_scene') is not None if name == 'continuity' else bool(data.get('followup_contract'))
+        shortcut_needs_continuity = self.server_core_bootstrapped and (
+            data.get('description_shortcut_contract') or data.get('story_shortcut_contract'))
+        for name, needed in (
+            ('continuity', data.get('current_scene') is not None or shortcut_needs_continuity),
+            ('followup', data.get('followup_contract')),
+        ):
             if needed and name not in self.loaded:
                 self.loaded.add(name)
                 self.reads.append({'type': 'skill', 'name': name, 'executor': 'server_material'})
@@ -425,21 +469,15 @@ class PromptSkills:
         # system on retries; this keeps the task prompt stable and avoids copies.
         from .AgentPrompts import AGENT_LANGUAGE_STYLE_POLICY, EMOJI_REPLY_POLICY
         from .system_instructions import SYSTEM_INSTRUCTION_POLICY
-        new_system = "\n".join((direct_system(COGNITION_CORE), SYSTEM_INSTRUCTION_POLICY, EMOJI_REPLY_POLICY))
-        if data.get("response_style_guidance"):
-            new_system += "\n" + AGENT_LANGUAGE_STYLE_POLICY
+        new_system = "\n".join((direct_system(COGNITION_CORE), SYSTEM_INSTRUCTION_POLICY, EMOJI_REPLY_POLICY,
+                                self.turn_task_policy, EXPRESSION_MATERIAL_ROUTING, AGENT_LANGUAGE_STYLE_POLICY))
         if data.get("defer_reply_state"):
             from .Prompts import FOREGROUND_REPLY_STATE_PROMPT
             new_system += "\n\n" + FOREGROUND_REPLY_STATE_PROMPT
+        conditional = conditional_core_names(data, self.current_text, mode=self.interaction_mode)
+        self._preload_conditional_skills(data, conditional)
         required_skills = ['evidence']
-        relationship_state = data.get('relationship_state') or data.get('relationship_context') or {}
-        relationship_stage = relationship_state.get('relationship_stage') if isinstance(relationship_state, dict) else None
-        if relationship_stage in {'flirting', 'committed_partner', 'intimate_partner', 'broken_up', 'in_conflict',
-                                  'mutual_dislike', 'hurtful_dynamic'} or re.search(
-                r'恋爱|交往|暧昧|约会|好感|伴侣|确定关系|分手|伤害|推倒|堵住|威胁|道歉|'
-                r'亲吻|吻你|吻我|亲你|亲我|拥抱|抱抱|牵手|牵.{0,3}蹄|挨近|靠近|不只是.{0,8}朋友|喜欢你|喜欢我',
-                self.current_text):
-            # This is part of the existing batch read, before expression work.
+        if 'relationship' in conditional:
             required_skills.append('relationship')
         required_skills.extend(['reply_expression', 'reply_language',
                                 'voice_reply', 'delivery', 'character_body'])
@@ -491,7 +529,6 @@ class PromptSkills:
         if allow_tools and (self.interaction_mode is None or self.mode_review_pending or data['required_skills_before_reply']):
             if 'load_chat_skill' not in pending:
                 pending.append('load_chat_skill')
-            new_system += '\n' + EXPRESSION_MATERIAL_ROUTING
         if allow_tools and ((not self.reference_searched and not self.full_reference_supplied) or self.keyword_retry_required):
             pending.append("read_character_reference")
         data["required_tools_before_reply"] = pending
@@ -513,15 +550,19 @@ class PromptSkills:
             data['non_speech_perspective_contract'] = (
                 SEMANTIC_PLANNING_SKILLS['reply_perspective'] if self.semantic_planning else self.server_perspective
             )
-        if pending:
-            new_system += AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_4'] + ", ".join(pending) + AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_3']
+        guidance = []
         if data.get("completion_feedback"):
-            new_system += AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_2']
+            guidance.append(AUTONOMOUS_PROMPT_SKILLS_TEXT['transform_2'].strip())
+        if self.semantic_planning:
+            from .AgentPlanPrompts import PLAN_CONTRACT_CORE
+            new_system += '\n' + PLAN_CONTRACT_CORE
+            guidance.extend(self._semantic_turn_guidance(data))
+        if guidance:
+            data['server_turn_guidance'] = guidance
         data["visible_punctuation_policy"] = dash_policy(data, self.preferences)
         for meta in (data.get("source_message_times") or {}).values():
             if isinstance(meta, dict):
                 meta.pop("meaning", None)
-        from .autonomous_wire_format import compact_task_data
         compact_task_data(data)
         # Keep stable rule/profile bytes before changing state for prefix caching.
         # Reorder only: never cache a response or omit fresh per-turn data.
@@ -545,6 +586,32 @@ class PromptSkills:
                               "loaded_skills": sorted(self.loaded)})
         return blocks if blocks is not None else encoded, new_system
 
+    def _semantic_turn_guidance(self, data):
+        from .AgentPlanPrompts import (
+            PLAN_MAMMARY_RULES, PLAN_ROLEPLAY_SCENE_RULES, PLAN_THOUGHT_RULES,
+            attribution_prompt, has_mammary_topic, semantic_language_cue,
+        )
+        history = data.get('recent_raw_messages') or []
+        batch = data.get('current_user_batch') or []
+        instruction = (data.get('reply_constraints') or {}).get('system_instruction') or {}
+        thought = instruction.get('kind') == 'thought'
+        roleplay = self.interaction_mode == 'virtual_roleplay'
+        scene = data.get('current_scene')
+        guidance = []
+        if roleplay or scene is not None:
+            guidance.append(PLAN_ROLEPLAY_SCENE_RULES)
+        if thought:
+            guidance.append(PLAN_THOUGHT_RULES)
+        mammary_parts = [self.current_text,
+            *(str(row.get('content') or '') for row in history[-8:] if isinstance(row, dict)),
+            json.dumps(scene, ensure_ascii=False) if scene is not None else '']
+        if has_mammary_topic('\n'.join(mammary_parts)):
+            guidance.append(PLAN_MAMMARY_RULES)
+        if cue := attribution_prompt(history, batch, thought=thought, roleplay=roleplay and not instruction):
+            guidance.append(cue)
+        guidance.append(semantic_language_cue(batch, history))
+        return guidance
+
     def runner(self, base_runner):
         async def call(prompt, config, tools, **options):
             force_no_tools = bool(options.pop('force_no_tools', False))
@@ -566,10 +633,11 @@ class PromptSkills:
                     "type": "object", "properties": {"query": {"type": "string", "maxLength": 100},
                     "offset": {"type": "integer", "minimum": 0}}, "additionalProperties": False}),
             }
+            guidance = []
             if delivery_only:
                 tools = {k: v for k, v in tools.items() if k in options.get('delivery_tool_names', ())}
                 extra = {}
-                options['system_prompt'] += AUTONOMOUS_PROMPT_SKILLS_TEXT['call_1']
+                guidance.append(AUTONOMOUS_PROMPT_SKILLS_TEXT['call_1'].strip())
             if options.get('max_tool_calls') == 0 and not force_no_tools and not delivery_only and (
                     self.mode_review_pending or self.interaction_mode is None or
                     (not self.reference_searched and not self.full_reference_supplied) or self.keyword_retry_required):
@@ -578,7 +646,14 @@ class PromptSkills:
                 options['max_tool_calls'] = self.tool_call_limit
             if options.get('max_tool_calls') == 0:
                 tools, extra = {}, {}
-                options['system_prompt'] += AUTONOMOUS_PROMPT_SKILLS_TEXT['call_2']
+                guidance.append(AUTONOMOUS_PROMPT_SKILLS_TEXT['call_2'].strip())
+            if guidance:
+                self.task_snapshot.setdefault('server_turn_guidance', []).extend(guidance)
+                encoded = json.dumps(self.task_snapshot, ensure_ascii=False, separators=(',', ':'))
+                if isinstance(prompt, list):
+                    next(block for block in prompt if block.get('type') == 'text')['text'] = encoded
+                else:
+                    prompt = encoded
             tools = dict(tools)
             if 'calculate_math' in tools:
                 original_calculator = tools['calculate_math']
@@ -599,36 +674,6 @@ class PromptSkills:
                     return await original.callback(interaction_modes.scope_memory(arguments, self.interaction_mode))
 
                 tools['stage_memory'] = HarnessTool(scoped_memory, original.description, original.parameters)
-            if (self.task_snapshot or {}).get('reply_composition') == 'semantic_packet':
-                from .AgentPlanPrompts import (
-                    attribution_prompt, build_plan_contract, has_mammary_topic, semantic_language_cue,
-                )
-                task = self.task_snapshot
-                instruction = (task.get('reply_constraints') or {}).get('system_instruction') or {}
-                is_thought = instruction.get('kind') == 'thought'
-                scene = task.get('current_scene')
-                has_scene = scene is not None
-                is_scene_event = instruction.get('kind') == 'random_event' and bool(isinstance(scene, dict) and scene.get('fields'))
-                is_roleplay = (self.interaction_mode == 'virtual_roleplay') or has_scene or is_scene_event
-                mammary_parts = [
-                    self.current_text,
-                    *(str(r.get('content') or '') for r in (task.get('recent_raw_messages') or [])[-8:] if isinstance(r, dict)),
-                    json.dumps(scene, ensure_ascii=False) if has_scene else '',
-                ]
-                include_mammary = has_mammary_topic('\n'.join(mammary_parts))
-                options['system_prompt'] += '\n' + build_plan_contract(
-                    roleplay=is_roleplay,
-                    thought=is_thought,
-                    include_mammary=include_mammary,
-                )
-                cue = attribution_prompt(task.get('recent_raw_messages', []), task.get('current_user_batch', []),
-                                         thought=is_thought,
-                                         roleplay=self.interaction_mode == 'virtual_roleplay' and not instruction)
-                if cue:
-                    options['system_prompt'] += '\n' + cue
-                lang_cue = semantic_language_cue(task.get('current_user_batch', []), task.get('recent_raw_messages', []))
-                if lang_cue:
-                    options['system_prompt'] += '\n' + lang_cue
             result = await base_runner(prompt, config, {**tools, **extra}, **options)
             if result.get('finish_reason') == 'completed' and (
                     self.interaction_mode is None or ('load_chat_skill' in extra and self.mode_review_pending)):
@@ -663,12 +708,15 @@ async def run_skill_turn(actual_turn, *, home_profile="", reference_guidance="",
     result = await actual_turn(**args)
     expression_review = {'status': 'disabled', 'executor': 'main_agent',
                          'independent_review_calls': 0}
-    interaction_modes.attach_mode(result, session.interaction_mode)
+    interaction_modes.attach_mode(result, session.interaction_mode or result.get("interaction_mode"))
     renderer = result.get('reply_renderer') or {}
     composer = renderer['model'] if renderer.get('status') == 'rendered' else 'agent'
     result["prompt_skills"] = {"version": "agent-scoped-skills-v4-role-led", "reply_composer": composer, "expression_review": expression_review, "dash_allowed": session.allow_dash, "has_homepage_intro": session.has_intro, "searched_this_turn": session.reference_searched, "gate_rejections": session.gate_rejections, "attempts": session.attempts, "reads": session.reads,
-                               "interaction_mode": session.interaction_mode,
+                               "interaction_mode": result.get("interaction_mode"),
                                "profile_before": len(session.profile), "profile_after": len(session.profile or session.card),
                                "profile_sha256": hashlib.sha256(session.profile.encode()).hexdigest()}
+    if bootstrap is not None:
+        bootstrap['manuals'].extend(item['name'] for item in session.reads if item.get('executor') == 'server_preload'
+                                    and item['name'] not in bootstrap['manuals'])
     result['prompt_skills']['core_bootstrap'] = bootstrap
     return result

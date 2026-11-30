@@ -116,3 +116,24 @@ def test_fragments_reach_normal_prompt_and_survive_degraded_delivery(db):
         character_profile='温和', environment='', model_config={},
         memory_fragments=fragments, harness_runner=runner))
     assert observed == [fragments]
+
+
+@pytest.mark.parametrize(('user_text', 'memory_phrase'), [
+    ('傍晚散步又走回碧水湖边了，水面起风挺凉快的。', '碧水湖'),
+    ('今天清理衣柜，又翻到那条旧围巾了。', '旧围巾'),
+    ('楼下桂花开了，想出门走一走。', None),
+])
+def test_fast_path_gate_uses_authorized_older_memories(db, user_text, memory_phrase):
+    from Backend.chat_modules.fast_path_router import pre_escalation_reason
+    from test_autonomous_normal import normal, run
+
+    add(db, '我和用户在碧水湖一起划小木船，船桨溅起的水花把我们逗笑了。', category='episode', age=300)
+    add(db, '我陪用户去集市买过一条浅灰色针织旧围巾。', category='episode', age=240)
+    context = run(normal._continuity_context(store(db), user_text, []))
+    reason = pre_escalation_reason(context, user_text, delivery={})
+    if memory_phrase is None:
+        assert not context['continuity_memory_matches'] and not context['continuity_history_matches']
+        assert reason is None
+    else:
+        assert any(memory_phrase in row['content'] for row in context['continuity_memory_matches'])
+        assert reason == 'memory_hit'

@@ -262,7 +262,7 @@ def test_empty_reply_skips_local_model_and_keeps_delivery_metadata(monkeypatch, 
 
 @pytest.mark.parametrize("bad_field", [
     "missing_intent", "mixed_final_text", "missing_required", "blank_fact", "non_string_note",
-    "legacy_optional_list", "missing_forbidden", "invalid_forbidden", "non_boolean_anatomy",
+    "legacy_optional_list", "invalid_forbidden", "non_boolean_anatomy",
 ])
 def test_invalid_agent_plan_is_rejected_before_local_generation(monkeypatch, bad_field):
     async def complete(*args, **kwargs):
@@ -283,8 +283,6 @@ def test_invalid_agent_plan_is_rejected_before_local_generation(monkeypatch, bad
         first_part["optional"]["preferred"] = [False]
     elif bad_field == "legacy_optional_list":
         first_part["optional"] = []
-    elif bad_field == "missing_forbidden":
-        original["semantic_packet"].pop("forbidden")
     elif bad_field == "invalid_forbidden":
         original["semantic_packet"]["forbidden"]["semantic"] = "禁止捏造"
     elif bad_field == "non_boolean_anatomy":
@@ -1046,7 +1044,7 @@ def test_writer_rejects_source_text_in_the_semantic_packet(monkeypatch):
         pytest.fail("原文不应进入 12B")
 
     monkeypatch.setattr(renderer, "_complete", complete)
-    with pytest.raises(ValueError, match="语义包必须包含"):
+    with pytest.raises(ValueError, match="语义包不能直接携带未经核验的原文"):
         asyncio.run(renderer.render_semantic_reply(json.dumps(data), {}, timeout_seconds=8))
 
 

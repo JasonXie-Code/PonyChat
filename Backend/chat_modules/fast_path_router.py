@@ -1,0 +1,276 @@
+"""Narrow local reply path for ordinary solo chat and short roleplay."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+import json
+import os
+import re
+import time
+
+import httpx
+
+from . import interaction_modes
+from .autonomous_contracts import delivery_metadata, explicit_search
+from .autonomous_reply import reply_envelope
+from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
+from .reply_language_state import infer_legacy_language
+from .semantic_reply_renderer import (
+    DEFAULT_MIN_P, DEFAULT_REPEAT_PENALTY, ENDPOINT, MODEL, _extract_overused_action_cues,
+    _profile_name_sources, _sanitize_profile_for_expression, _with_model_text,
+    pony_hand_anatomy_violation, stray_semantic_english_words,
+)
+
+DEFAULT_THINKING_BUDGET = 120
+_REQUEST_TIMEOUT = 6.0
+_MAX_PROFILE_CHARS = 12000
+_ESCALATE = 'escalate_to_deepseek'
+_NEED_TYPES = ('memory', 'emotion', 'relationship', 'schedule', 'search', 'fact', 'math',
+               'media', 'voice', 'scene_transition', 'long_text', 'instruction', 'other')
+_TOOLS = [{
+    'type': 'function',
+    'function': {
+        'name': _ESCALATE,
+        'description': '请求需要资料、回忆、关系或情绪判断、真实动作、长文或外部工具时，调用此工具并省略正文。',
+        'parameters': {'type': 'object', 'properties': {
+            'need_type': {'type': 'string', 'enum': list(_NEED_TYPES)},
+        }, 'required': ['need_type'], 'additionalProperties': False},
+    },
+}]
+_CONFLICT_STAGES = {'broken_up', 'in_conflict', 'mutual_dislike', 'hurtful_dynamic'}
+_ROUTE_RULES = {
+    'schedule': r'提醒我|提醒一下我|闹钟|定时(?:发|提醒)|(?:到时|等会|记得).{0,10}(?:叫我|发消息|提醒)|\b(?:remind me|set (?:an? )?alarm|schedule (?:a )?reminder)\b',
+    'live_fact': r'天气|气温|下雨|带伞|实时|今天.{0,8}(?:新闻|汇率|股价)|\b(?:weather|forecast|stock price|exchange rate|latest news)\b',
+    'source': r'维基|小马百科|原著|官方设定|原版|原文|原句|歌词|逐字|一字不差|原封不动|\b(?:wiki|lyrics|canon|verbatim)\b',
+    'precision': r'算一下|算一算|算出来|验算|精确计算|别估算|\d+(?:\.\d+)?\s*[+*/×÷−\-]\s*\d+|\b(?:calculate|compute|arithmetic)\b',
+    'media': r'(?:发|给|找|搜|画|看|生成).{0,12}(?:图片|照片|图|壁纸|表情包|贴纸|自拍)|(?:图片|照片|表情包).{0,8}(?:发|找|搜)|\b(?:send|show|find|generate|draw)\b.{0,20}\b(?:image|picture|photo|sticker|gif|meme)\b',
+    'voice': r'语音|录音|声音读|念给我听|读给我听|\b(?:voice (?:only|message|note)|audio|read (?:it )?aloud)\b',
+    'lifecycle': r'复活|重生|灵魂|幽灵|(?:死|杀)(?:了|掉|你|我|亡)|自尽|自杀|\b(?:death|dead|died|kill|resurrect|ghost|spirit)\b',
+    'random_event': r'骰[子盅点]|掷骰|随机|掷硬币|\b(?:roll|throw) (?:the |a )?(?:d\d+|dice|die)\b|\broll for\b',
+    'memory_request': r'记住我|请记住|记下来|记一下|你还记得|以前那次|我们上次|我们以前|\b(?:do you remember|remember (?:that|this|when)|last time we)\b',
+    'relationship_signal': r'同时欣赏好几个|排在.{0,6}后面|(?:一开始|本来|最初)最喜欢你.{0,28}(?:现在|后来|仔细想想).{0,14}最喜欢|忘了跟你说.{0,12}陪别人|临时陪别人|爽约|放我鸽子|鸽了你|别生气了|别在意了.{0,10}总行了吧|画大饼|能者多劳|荣誉称号|太[“"][^”"\n]{1,8}[”"]了|\b(?:second choice|you stood me up|favorite partner)\b',
+    'delivery_request': r'不用回(?:复|我)?|别回(?:复|我)?|不许说话|保持沉默|闭嘴|停一下|结束聊天|写.{0,10}(?:长文|故事|文章|小说|剧本|报告|代码)|(?:换|改|用|说).{0,5}(?:英文|英语|日语|法语|中文)|\b(?:don.t reply|stop replying|switch to|write me a story|in English please)\b',
+    'group': r'(?:叫|让).{0,15}(?:一起来|来接话|也说|也回答)|你们几个|你俩|回复.{0,12}和.{0,12}两(?:个|位)',
+}
+_COMPILED_RULES = {key: re.compile(pattern, re.I) for key, pattern in _ROUTE_RULES.items()}
+_PROTOCOL = re.compile(r'<\s*/?\s*(?:[|｜]\s*)?(?:thought|think(?:ing)?|analysis|channel|tool[_. -]?(?:call|response)|(?:start|end)_of_turn)\b'
+                       r'|[|｜]tool_call[|｜]|\bescalate_to_deepseek\b', re.I)
+_FOREIGN_SCRIPT = re.compile(r'[\u3040-\u30ff\u0400-\u04ff\uac00-\ud7af\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]')
+_SYSTEM = (
+    '你扮演资料中指定的角色，用该角色的第一人称与用户聊天。优先遵守当前关系边界、对话世界与用户偏好。'
+    '分清说话者、动作执行者和物品归属，角色是“我”，用户是“你”，第三者用其名字。'
+    '沿用已确认的场景和动作，不擅自切换，避免复用提示中的动作。即时聊天一般只给台词，虚拟场景可写符合角色身体的简短动作。'
+    '即时聊天只回应用户所描述的场景。材料未确认角色在场或亲历时，不声称自己也看见、听见或参与了。'
+    '普通日常直接给一段简短可见回复，必要时再加一段，段间空一行。根据指定语言写，不要输出标题或 JSON。'
+    '陌生概念不硬扯，允许自然询问。不编造旧事、事实、工具结果或真实动作。'
+    '涉及回忆核验、关系转折、未消退情绪、外部资料或动作、图片、语音、多角色、指令、场景切换、长文，'
+    '或当前材料无法稳妥完成时，只调用 escalate_to_deepseek，正文留空。'
+)
+
+
+@dataclass(frozen=True)
+class FastPathResult:
+    envelope: str
+    bubble_count: int
+    interaction_mode: str
+
+
+def enabled() -> bool:
+    return os.getenv('PONYCHAT_12B_FAST_PATH_ENABLED', '1') == '1'
+
+
+def thinking_request_options() -> dict:
+    thinking = os.getenv('PONYCHAT_12B_FAST_PATH_THINKING', '1') == '1'
+    options = {'chat_template_kwargs': {'enable_thinking': thinking}}
+    if thinking:
+        try:
+            budget = int(os.getenv('PONYCHAT_12B_FAST_PATH_THINKING_BUDGET', str(DEFAULT_THINKING_BUDGET)))
+        except ValueError:
+            budget = DEFAULT_THINKING_BUDGET
+        budget = min(512, max(1, budget))
+        options.update(reasoning_budget_tokens=budget, max_tokens=budget + 192)
+    else:
+        options['max_tokens'] = 192
+    return options
+
+
+def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=None,
+                          business_tools=None, source_copy=False, speaker=None) -> str | None:
+    if context.get('continuity_memory_matches') or context.get('continuity_history_matches'):
+        return 'memory_hit'
+    if (context.get('recent_emotional_carryover') or {}).get('unresolved') is True:
+        # autonomous_service already filters this record against its age window.
+        return 'emotion_carryover'
+    state = context.get('relationship_state') or context.get('relationship_context') or {}
+    if state.get('relationship_stage') in _CONFLICT_STAGES or state.get('user_pressure_level') == 'high':
+        return 'relationship_state'
+    from .expression_core_bootstrap import conditional_core_names, relationship_skill_needed
+    if relationship_skill_needed(text, {}):
+        return 'relationship_signal'
+    skills = conditional_core_names(context, text, mode=interaction_modes.previous_mode(context))
+    if 'intimacy_expression' in skills or 'speech' in skills:
+        return 'expression_constraint'
+    constraints = context.get('reply_constraints') or {}
+    if (constraints.get('system_instruction') or context.get('description_shortcut_contract')
+            or context.get('story_shortcut_contract') or context.get('internal_task')):
+        return 'instruction'
+    if (getattr(business_tools, 'death_expected', False) or getattr(request, '_normal_dead_spirit_reply', False)
+            or getattr(request, '_normal_internal_proactive_trigger', False)):
+        return 'lifecycle'
+    if (getattr(request, '_normal_speaker_is_guest', False) or getattr(request, 'reply_character_ids', None)
+            or getattr(request, 'reply_character_id', None) or context.get('group_chat')
+            or any(row.get('speaker_character_id') not in (None, '', speaker)
+                   for row in context.get('recent_raw_messages', []) if row.get('role') == 'assistant')):
+        return 'group'
+    batch = context.get('current_user_batch') or []
+    if context.get('current_images_available') or any(row.get('attachments') for row in batch):
+        return 'media'
+    if any(row.get('quoted_message') for row in batch):
+        return 'quoted_message'
+    if delivery.get('voice_reply') or getattr(business_tools, 'reminder_expected', False):
+        return 'voice' if delivery.get('voice_reply') else 'schedule'
+    if source_copy:
+        return 'source'
+    if explicit_search(text):
+        return 'search'
+    for reason, pattern in _COMPILED_RULES.items():
+        if pattern.search(text):
+            return reason
+    if constraints.get('required_bubble_count') is not None or constraints.get('required_sentence_count'):
+        return 'format'
+    if not text.strip() or len(text) > 360 or len(batch) > 2 or (context.get('expression_context') or {}).get('user_sticker_reaction'):
+        return 'complex_input'
+    if (_FOREIGN_SCRIPT.search(text) or delivery.get('previous_reply_language') not in (None, 'Chinese', 'English')
+            or (not delivery.get('has_language_history') and re.search(r'[A-Za-z]', text)
+                and not re.search(r'[\u3400-\u9fff]', text) and infer_legacy_language(text) is None)):
+        return 'language'
+    return None
+
+
+def _build_request(context, profile, text, delivery, preferences):
+    options = thinking_request_options()
+    system = _SYSTEM
+    if options['chat_template_kwargs']['enable_thinking']:
+        system += '内部思考最多两句，简短确认情绪、主客体和边界后立即作答。'
+    system += writer_punctuation_instruction(dash_policy(context, preferences))
+    mode = interaction_modes.previous_mode(context)
+    # Stick to an established output language. On a fresh dialogue infer it from the user's text.
+    language = (delivery.get('previous_reply_language') if delivery.get('has_language_history')
+                else infer_legacy_language(text)) or 'Chinese'
+    material = {
+        '角色资料': profile,
+        '用户偏好': preferences,
+        '角色所处环境': context.get('environment'),
+        '语言': language,
+        '语言风格': context.get('response_style_guidance'),
+        '对话世界': mode,
+        '关系边界': context.get('relationship_execution_contract'),
+        '已确认场景': context.get('current_scene'),
+        '避免重复的动作': _extract_overused_action_cues(context),
+        '近期对话': [{'role': row['role'], 'content': str(row.get('content') or '')[:700]}
+                    for row in context['recent_raw_messages'][-12:]],
+        '当前用户消息': text,
+    }
+    payload = {
+        'model': MODEL, 'messages': [{'role': 'system', 'content': system},
+            {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
+        'tools': _TOOLS, 'tool_choice': 'auto',
+        'temperature': 0.55, 'top_p': 0.92, 'top_k': 40, **options,
+        **({'min_p': DEFAULT_MIN_P} if DEFAULT_MIN_P is not None else {}),
+        **({'repeat_penalty': DEFAULT_REPEAT_PENALTY} if DEFAULT_REPEAT_PENALTY is not None else {}),
+    }
+    return payload, mode, language
+
+
+async def _thinking_tokens(client, reply, reasoning):
+    if not reasoning:
+        return 0
+    details = (reply.get('usage') or {}).get('completion_tokens_details') or {}
+    count = details.get('reasoning_tokens')
+    if type(count) is int:
+        return count
+    try:
+        response = await client.post(ENDPOINT.rsplit('/v1/', 1)[0] + '/tokenize',
+                                     json={'content': reasoning, 'add_special': False}, timeout=0.35)
+        response.raise_for_status()
+        return len(response.json()['tokens'])
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _tool_need(calls: list) -> str:
+    try:
+        function = calls[0]['function']
+        need = json.loads(function['arguments']).get('need_type')
+        if function['name'] == _ESCALATE and need in _NEED_TYPES:
+            return need
+    except (IndexError, KeyError, TypeError, ValueError, AttributeError):
+        pass
+    return 'other'
+
+
+async def run_fast_reply(context, text, *, delivery, preferences, trace, write, timeout_seconds=None):
+    """Return a validated envelope or leave the ordinary chain to handle delivery."""
+    started = time.monotonic()
+    trace.update(route_path='fallback_dual', thinking_tokens=0, thinking_chars=0, gemma_perf={})
+    profile = _sanitize_profile_for_expression(context['character_profile']) or ''
+    try:
+        if len(profile) > _MAX_PROFILE_CHARS:
+            trace.update(route_path='pre_escalate:profile_size')
+            return None
+        payload, mode, language = _build_request(context, profile, text, delivery, preferences)
+        timeout = min(_REQUEST_TIMEOUT, timeout_seconds) if timeout_seconds is not None else _REQUEST_TIMEOUT
+        if timeout <= 0:
+            raise asyncio.TimeoutError
+        trace['attempted'] = True
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+            response = await asyncio.wait_for(client.post(ENDPOINT, json=payload), timeout)
+            response.raise_for_status()
+            reply = response.json()
+            choice = reply['choices'][0]
+            message = choice['message']
+            reasoning = message.get('reasoning_content') or ''
+            trace.update(thinking_chars=len(reasoning),
+                         thinking_tokens=await _thinking_tokens(client, reply, reasoning),
+                         gemma_perf=reply.get('timings') or {},
+                         usage={key: value for key, value in (reply.get('usage') or {}).items()
+                                if key in {'prompt_tokens', 'completion_tokens'} and type(value) is int})
+        output = message.get('content') or ''
+        calls = message.get('tool_calls')
+        if calls or choice.get('finish_reason') == 'tool_calls':
+            trace.update(route_path=f'tool_escalate:{_tool_need(calls or [])}', tool_body_present=bool(isinstance(output, str) and output.strip()))
+            return None
+        if (choice.get('finish_reason') != 'stop' or not isinstance(output, str) or not output.strip()
+                or _PROTOCOL.search(output) or re.search(r'https?://', output, re.I)):
+            trace['fallback_reason'] = 'invalid_model_output'
+            return None
+        data, _ = _with_model_text({
+            'voice_reply': {'enabled': False, 'continuation_enabled': False, 'reason': 'ordinary_text'},
+            'reply_language': {'language': language, 'continuation_language': language, 'reason': 'conversation_language'},
+        }, output, kind='speech', expected_count=None, ascii_action_suffixes=(), verbatim=())
+        raw = json.dumps(data, ensure_ascii=False)
+        delivery_metadata(raw)
+        envelope, count = reply_envelope(raw, preserve_text=True)
+        if not 1 <= count <= 2 or len(output) > 600:
+            trace['fallback_reason'] = 'outside_reply_scope'
+            return None
+        batch = context.get('current_user_batch') or []
+        if pony_hand_anatomy_violation(envelope, character_profile=context['character_profile'],
+                                        verbatim=(), user_rows=batch):
+            await write('GEMMA_RENDER_NOTICE', {
+                'kind': 'gemma_render_notice', 'reason': 'pony_hand_anatomy', 'model': MODEL, 'attempt': 1,
+            })
+        if words := stray_semantic_english_words(
+                envelope, reply_language=data['reply_language'], verbatim=(),
+                allowed_sources=(*_profile_name_sources(context['character_profile']), text)):
+            await write('GEMMA_RENDER_NOTICE', {
+                'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english', 'model': MODEL,
+                'attempt': 1, 'words': words[:8],
+            })
+        trace['route_path'] = 'fast_path_12b'
+        return FastPathResult(envelope, count, mode)
+    except (httpx.HTTPError, asyncio.TimeoutError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+        trace.update(fallback_reason=type(exc).__name__)
+        return None
+    finally:
+        trace['elapsed_ms'] = round((time.monotonic() - started) * 1000)

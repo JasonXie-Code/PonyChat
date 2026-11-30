@@ -1,6 +1,6 @@
 """One real Harness agent owns retrieval, reply generation and staged memory writes."""
 from __future__ import annotations
-from .Prompts import AUTONOMOUS_NORMAL_TEXT
+from .Prompts import AUTONOMOUS_NORMAL_TEXT, TURN_TASK_POLICY
 
 from .Prompts import (
     AGENT_LANGUAGE_STYLE_GUIDANCE, COGNITION_CORE, EMOJI_REPLY_POLICY, SKILL_CALL_CHECKS, WORKFLOW_GENERATION,
@@ -35,7 +35,8 @@ from .character_reply_prompt import DEFAULT_CHARACTER_REPLY_STYLE_PROMPT
 from .reply_json import close_complete_json
 from .memory_content import contains_expression_directive, only_expression_directive
 from .memory_importance import IMPORTANCE_SCHEMA, require_importance
-from .autonomous_delivery import keep_text_delivery
+from .autonomous_delivery import delivery_state, keep_text_delivery
+from .semantic_reply_plan import normalize_semantic_plan
 from .slow_reply import (
     FACT_RETRIEVAL_GUIDANCE, FACT_RETRIEVAL_TOOLS, RETRIEVAL_TOOLS,
     WORKING_REPLY_FIELD, WORKING_REPLY_GUIDANCE, working_reply_text,
@@ -144,7 +145,8 @@ def _relationship_execution_contract(decision) -> dict:
 
 
 
-SYSTEM = '\n'.join((COGNITION_CORE, WORKFLOW_GENERATION, SKILL_CALL_CHECKS, EMOJI_REPLY_POLICY))
+SYSTEM = '\n'.join((COGNITION_CORE, WORKFLOW_GENERATION, SKILL_CALL_CHECKS, EMOJI_REPLY_POLICY, TURN_TASK_POLICY))
+NORMAL_RECENT_ROUNDS = 20
 
 
 def visible_messages(messages) -> list[dict]:
@@ -239,7 +241,7 @@ def _source_message_times(messages) -> dict[str, dict[str, str]]:
 _DEGRADED_KEEP_KEYS = (
     # Task and current request.
     "character_profile", "environment", "participants", "server_time", "memory_enabled", "response_style_guidance",
-    "latest_user_message", "current_user_batch", "source_message_times",
+    "latest_user_message", "current_user_batch", "source_message_times", "saved_custom_preferences",
     "interaction_context", "reply_constraints", "required_bubble_count",
     # Necessary facts and the operations already executed.
     "verified_observations", "previous_attempt", "character_reference_evidence",
@@ -275,6 +277,9 @@ def _degraded_prompt_data(prompt_data: dict, rounds: int = 6) -> dict:
     per-turn skill manuals are reduced. Nothing here re-runs a tool.
     """
     keep = {key: prompt_data[key] for key in _DEGRADED_KEEP_KEYS if key in prompt_data}
+    instruction = (prompt_data.get('reply_constraints') or {}).get('system_instruction') or {}
+    if instruction.get('kind') == 'random_event':
+        rounds = NORMAL_RECENT_ROUNDS
     window = prompt_data.get("recent_raw_messages") or []
     keep["recent_raw_messages"] = recent_round_messages(window, rounds) if window else []
     previous = prompt_data.get("previous_attempt")
@@ -305,7 +310,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                               source_reader=None, prior_image_reader=None, user_avatar_reader=None, history_image_tools=None,
                               web_image_tools=None, group_history_reader=None, voice_available=None,
                               business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
-                              personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None, defer_state=False):
+                              personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None,
+                              defer_state=False, allow_fast_path=False):
     # Every repair/recovery shares the same finite budget. A model-level output
     # capacity must never become an effectively unlimited chat reply budget.
     started = time.monotonic()
@@ -321,9 +327,9 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
         raise NormalAgentError("Autonomous chat requires a visible user message")
     latest = recent[latest_index] if latest_index is not None else {}
     batch = user_batch(recent)
-    # Thirty complete exchanges; the current user batch is supplied separately.
+    # Twenty complete exchanges for chat and dice; the current batch is separate.
     batch_start = latest_index - len(batch) + 1 if latest_index is not None else 0
-    window = recent_round_messages(recent[:batch_start] + recent[latest_index+1:], 30) if latest_index is not None else []
+    window = recent_round_messages(recent[:batch_start] + recent[latest_index+1:], NORMAL_RECENT_ROUNDS) if latest_index is not None else []
     instruction = current_system_instruction(recent)
     batch_text = instruction["content"] if instruction else "\n".join(str(m.get("content") or "") for m in batch)
     source_times = _source_message_times(window + batch)
@@ -601,6 +607,8 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                **user_expression},
         "reply_repetition_context": build_reply_repetition_context(recent[:latest_index], speaker_character_id=speaker_character_id),
         "reply_constraints": _reply_constraints(batch_text, expected_count, description=is_description, instruction=instruction)}
+    if personal_preferences:
+        prompt_data["saved_custom_preferences"] = personal_preferences
     if isinstance(recent_emotional_carryover, dict) and recent_emotional_carryover:
         prompt_data["recent_emotional_carryover"] = recent_emotional_carryover
     if isinstance(character_cognitive_meta, dict) and character_cognitive_meta:
@@ -667,6 +675,54 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
     tools_exhausted = False
     tool_budget_state = {}
     delivery_reasons: list[str] = []
+    fast_trace = {}
+
+    if allow_fast_path and defer_state and model_config.get(RENDERER_CONFIG_KEY) == REPLY_RENDERER_MODEL:
+        from . import fast_path_router
+        from .agent_logging import write
+        if fast_path_router.enabled():
+            delivery = delivery_state(window, speaker=speaker_character_id,
+                                      main=getattr(request, 'character_id', speaker_character_id))
+            reason = fast_path_router.pre_escalation_reason(
+                prompt_data, batch_text, delivery=delivery, request=request, business_tools=business_tools,
+                source_copy=bool(source_copy and source_copy.requested), speaker=speaker_character_id)
+            seal_input = getattr(input_channel, 'try_seal', None)
+            if input_channel is not None and not callable(seal_input):
+                reason = reason or 'live_input_unsealable'
+            if reason or not uses_renderer:
+                fast_trace = {'route_path': 'pre_escalate:' + (reason or 'special_turn'),
+                              'thinking_tokens': 0, 'thinking_chars': 0, 'elapsed_ms': 0, 'gemma_perf': {}}
+            else:
+                local = await fast_path_router.run_fast_reply(
+                    prompt_data, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
+                    timeout_seconds=delivery_deadline - time.monotonic())
+                if local is not None and hasattr(business_tools, 'finalize_delivery'):
+                    try:
+                        business_tools.finalize_delivery(json.loads(local.envelope))
+                    except ValueError:
+                        fast_trace.update(route_path='fallback_dual', fallback_reason='delivery_validation')
+                        local = None
+                if local is not None and seal_input is not None and not seal_input():
+                    # The live Harness will drain the pending rows and reply to the full batch.
+                    fast_trace.update(route_path='fallback_dual', fallback_reason='supplemental_input')
+                    local = None
+                if local is not None:
+                    counters = {'usage': fast_trace.get('usage', {}), 'llm_api_calls': 1, 'tool_call_count': 0,
+                                'tool_trace': trace, 'automatic_retries': 0}
+                    if usage_sink is not None:
+                        usage_sink({**counters, 'incomplete': False})
+                    await write('NORMAL_12B_FAST_PATH', fast_trace)
+                    return {**counters, 'finish_reason': 'completed',
+                            'final_response': local.envelope, 'envelope': local.envelope,
+                            'bubble_count': local.bubble_count, 'required_bubble_count': expected_count,
+                            'input_message_ids': [m.get('message_id') for m in window + batch],
+                            'memory_store': memory_store, 'scene_patch': None,
+                            'interaction_mode': local.interaction_mode,
+                            'reply_renderer': {'status': 'rendered', 'model': REPLY_RENDERER_MODEL,
+                                               'fast_path': True, 'attempts': 1,
+                                               'elapsed_ms': fast_trace['elapsed_ms'], 'usage': counters['usage']},
+                            'fast_path': fast_trace}
+            await write('NORMAL_12B_FAST_PATH', fast_trace)
 
     if input_channel is not None:
         prepare_input = input_channel.prepare_input
@@ -788,8 +844,6 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             and not any(e['tool'] == 'decide_chat_expression' and e['success'] for e in trace)):
                         pending_tools.append('decide_chat_expression')
                     prompt_data['required_tools_before_reply'] = pending_tools
-                    tool_gate = (AUTONOMOUS_NORMAL_TEXT['tool_gate_2'] + ', '.join(pending_tools) +
-                                 AUTONOMOUS_NORMAL_TEXT['tool_gate_1']) if pending_tools else ''
                     trace_before = len(trace)
                     attempt_usage = {}
                     async def capture_attempt(awaitable):
@@ -797,17 +851,14 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                         try:
                             return await awaitable
                         except BaseException as exc:
-                            # wait_for replaces a child's CancelledError with TimeoutError.
-                            # Preserve its usage before that replacement loses the counters.
+                            # Preserve usage before the stage timer converts cancellation into a timeout.
                             attempt_usage = getattr(exc, 'harness_usage', {})
                             raise
                     model_task = sticker_reaction_task(system_instruction_model_task(prompt_data))
+                    if attempt:
+                        model_task = {**model_task, 'output_repair_instruction': AUTONOMOUS_NORMAL_TEXT['result_2'].strip()}
                     text_input = json.dumps(model_task, ensure_ascii=False)
-                    system_prompt = (SYSTEM + "\n\n" + SYSTEM_INSTRUCTION_POLICY
-                                     + ("\n\n" + personal_preferences if personal_preferences else "")
-                                     + tool_gate + (AUTONOMOUS_NORMAL_TEXT['result_2'] if attempt else ""))
-                    if guidance := model_task.get('user_sticker_reaction'):
-                        system_prompt = guidance + '\n\n' + system_prompt
+                    system_prompt = SYSTEM + "\n\n" + SYSTEM_INSTRUCTION_POLICY
                     if uses_renderer:
                         system_prompt += "\n\n" + PLAN_CONTRACT
                     if source_copy is not None:
@@ -821,34 +872,35 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                      if image_blocks else text_input)
                     remaining = max(0.001, delivery_deadline - time.monotonic())
                     attempt_timeout = remaining if tools_exhausted else min(remaining, max(0.001, exploration_deadline - time.monotonic()))
+                    attempt_timer = asyncio.timeout(attempt_timeout)
                     try:
-                        result = await asyncio.wait_for(
-                            capture_attempt(harness_runner(harness_input, model_config,
-                                           {k: v for k, v in tools.items() if not tools_exhausted or
-                                            (image_delivery_available and k == 'stage_web_image')},
-                                           system_prompt=system_prompt,
-                                           timeout_seconds=attempt_timeout,
-                                           model_call_timeout_seconds=NORMAL_MODEL_CALL_LIMIT_SECONDS,
-                                           max_tokens=min(int(model_config.get("options", {}).get("max_tokens", 8192)),
-                                                          NORMAL_DELIVERY_MAX_TOKENS),
-                                           delivery_reasoning_effort=NORMAL_DELIVERY_REASONING_EFFORT,
-                                           max_tool_calls=None if tools_exhausted and image_delivery_available else 0 if (tools_exhausted or repairing_output) and not pending_tools
-                                           else NORMAL_TOOL_CALL_LIMIT,
-                                           stop_on_tool_budget=not tools_exhausted,
-                                           tool_timeout_seconds=attempt_timeout,
-                                           force_no_tools=tools_exhausted and not image_delivery_available,
-                                           delivery_only=tools_exhausted,
-                                           delivery_tool_names=('stage_web_image',) if image_delivery_available else (),
-                                           delivery_timeout_seconds=remaining,
-                                           tool_budget_state=tool_budget_state,
-                                           **({'input_channel': input_channel} if input_channel is not None else {}))),
-                            timeout=attempt_timeout,
-                        )
+                        async with attempt_timer:
+                            result = await capture_attempt(harness_runner(
+                                harness_input, model_config,
+                                {k: v for k, v in tools.items() if not tools_exhausted or
+                                 (image_delivery_available and k == 'stage_web_image')},
+                                system_prompt=system_prompt,
+                                timeout_seconds=attempt_timeout,
+                                model_call_timeout_seconds=NORMAL_MODEL_CALL_LIMIT_SECONDS,
+                                max_tokens=min(int(model_config.get("options", {}).get("max_tokens", 8192)),
+                                               NORMAL_DELIVERY_MAX_TOKENS),
+                                delivery_reasoning_effort=NORMAL_DELIVERY_REASONING_EFFORT,
+                                max_tool_calls=None if tools_exhausted and image_delivery_available else
+                                0 if (tools_exhausted or repairing_output) and not pending_tools else NORMAL_TOOL_CALL_LIMIT,
+                                stop_on_tool_budget=not tools_exhausted,
+                                tool_timeout_seconds=attempt_timeout,
+                                force_no_tools=tools_exhausted and not image_delivery_available,
+                                delivery_only=tools_exhausted,
+                                delivery_tool_names=('stage_web_image',) if image_delivery_available else (),
+                                delivery_timeout_seconds=remaining,
+                                tool_budget_state=tool_budget_state,
+                                **({'input_channel': input_channel} if input_channel is not None else {}),
+                            ))
                     except asyncio.TimeoutError:
-                        if time.monotonic() >= delivery_deadline:
+                        if time.monotonic() >= delivery_deadline or (tools_exhausted and attempt_timer.expired()):
                             raise NormalAgentDeadlineError('本次模型回复超时，消息已保留，请稍后重试。') from None
-                        if tools_exhausted or time.monotonic() < exploration_deadline:
-                            raise  # An actual model/transport failure, not our exploration switch.
+                        if not attempt_timer.expired() and (tools_exhausted or time.monotonic() < exploration_deadline):
+                            raise  # The provider or transport timed out before our stage deadline.
                         for key, value in attempt_usage.get('usage', {}).items():
                             totals[key] = totals.get(key, 0) + value
                         llm_api_calls += attempt_usage.get('llm_api_calls', 0)
@@ -903,7 +955,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                                   'source_url': source_copy.source,
                                                   'source_characters': len(source_verbatim)}
                         if uses_renderer and source_verbatim is None:
-                            semantic_plan = json.loads(parsed_reply)
+                            semantic_plan = normalize_semantic_plan(json.loads(parsed_reply))
                             packet_obj = semantic_plan.get('semantic_packet') if isinstance(semantic_plan, dict) else None
                             packet_state = packet_obj.get('state') if isinstance(packet_obj, dict) else None
                             extracted_emotion = _extract_emotional_carryover_state(packet_state)
@@ -1068,6 +1120,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 "reply_dedup_report": {"status": "agent_owned"}, "reply_dedup_repairs": 0,
                                 "json_closers_recovered": json_closers_recovered,
                                 "reply_renderer": renderer_trace,
+                                **({"fast_path": fast_trace} if fast_trace else {}),
                                 "followup_decision": getattr(business_tools, 'followup_decision', None),
                                 "memory_completion_repairs": 0,
                                 "output_format_repairs": format_repairs, "sticker_completion_repairs": 0,
@@ -1146,11 +1199,12 @@ async def run_autonomous_turn(*, messages, character_profile, environment, model
                               source_reader=None, prior_image_reader=None, user_avatar_reader=None, history_image_tools=None,
                               web_image_tools=None, group_history_reader=None, voice_available=None,
                               business_tools=None, usage_sink=None, input_channel=None, retrieval_progress=None,
-                              personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None, defer_state=False):
+                              personal_preferences="", agent_language_style=None, harness_runner=run_harness_turn, deadline=None, internal_task=None,
+                              defer_state=False, allow_fast_path=False):
     """Produce a reply and drafts; only the successful-delivery layer may commit."""
     try:
         return await _run_autonomous_turn(
-            scene_state=scene_state, internal_task=internal_task, defer_state=defer_state,
+            scene_state=scene_state, internal_task=internal_task, defer_state=defer_state, allow_fast_path=allow_fast_path,
             recent_emotional_carryover=recent_emotional_carryover,
             character_cognitive_meta=character_cognitive_meta,
             messages=messages, character_profile=character_profile, environment=environment,

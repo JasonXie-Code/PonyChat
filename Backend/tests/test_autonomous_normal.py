@@ -118,21 +118,25 @@ def test_missing_final_container_closer_does_not_call_model_again():
     assert json.loads(result['envelope'])['bubbles'][0]['parts'][0]['text'] == '我望着你。'
 
 
-def test_personal_preferences_are_appended_without_style_rules_in_system(monkeypatch):
+def test_personal_preferences_travel_in_the_turn_task():
     captured = {}
 
-    async def runner(_prompt, _config, _tools, **kwargs):
+    async def runner(prompt, _config, _tools, **kwargs):
         captured.update(kwargs)
+        captured['task'] = json.loads(prompt)
         return model_result()
 
+    preference = '用户偏好：使用第三人称括号描写。'
     result = asyncio.run(normal.run_autonomous_turn(
         messages=[{'role': 'user', 'content': '你好', 'message_id': 'u1'}],
         character_profile='角色', environment='环境', model_config={},
-        personal_preferences='用户偏好：使用第三人称括号描写。', harness_runner=runner))
+        personal_preferences=preference, harness_runner=runner))
 
     assert result['bubble_count'] == 1
     system = captured['system_prompt']
-    assert system.endswith('用户偏好：使用第三人称括号描写。')
+    assert captured['task']['saved_custom_preferences'] == preference
+    assert preference not in system
+    assert 'saved_custom_preferences' in system
     assert '默认不要使用破折号' not in system
 
 

@@ -3,11 +3,14 @@ import asyncio
 import json
 from types import SimpleNamespace
 
+from test_autonomous_normal import model_result
+
 import pytest
 
 from test_autonomous_prompt_skills import normal, payload, session, skills
 from Backend.chat_modules.autonomous_shortcuts import ShortcutContract
 from prompt_skills_under_test.chat_modules.autonomous_expression_paths import serial_session_class
+from prompt_skills_under_test.chat_modules.expression_core_bootstrap import bootstrap_core
 
 
 def test_manual_transfer_preserves_constraints_and_scoped_tool_access():
@@ -43,6 +46,59 @@ def test_manual_transfer_preserves_constraints_and_scoped_tool_access():
     # Re-transforming a compacted input must not replace the source with its ref.
     current.transform(result, system)
     assert current.catalog['shortcut'][1] == 'current shortcut details'
+
+
+@pytest.mark.parametrize(('message', 'extra', 'skill'), [
+    ('我们还是分手吧', {}, 'relationship'),
+    ('我还在这里。', {'current_scene': {'fields': {'contact': {'value': '拥抱'}}}}, 'intimacy_expression'),
+    ('现在嘴被捂住了，说不出话', {}, 'speech'),
+    ('请推进剧情发展', {'story_shortcut_contract': '故事推进规则'}, 'shortcut'),
+])
+def test_production_bootstrap_injects_relevant_manual_before_first_agent_call(monkeypatch, message, extra, skill):
+    monkeypatch.setenv('PONYCHAT_EXPRESSION_CORE_BOOTSTRAP', '1')
+    calls = []
+
+    async def transport(prompt, config, tools, **options):
+        task = json.loads(prompt)
+        calls.append(task)
+        assert 'load_chat_skill' in tools
+        assert {'web_search', 'calculation', 'schedule'} <= {entry['name'] for entry in task['available_skills']}
+        assert task['required_skills_before_reply'] == task['required_tools_before_reply'] == []
+        assert skill in task['loaded_skills']
+        manuals = [entry for entry in task['server_loaded_core_manuals'] if entry['skill'] == skill]
+        assert len(manuals) == 1 and manuals[0]['instructions']
+        if skill == 'shortcut':
+            assert task['story_shortcut_contract'] == 'server_loaded_core_manuals:shortcut'
+            assert '故事推进规则' in manuals[0]['instructions']
+        return model_result()
+
+    async def actual_turn(**options):
+        return await options['harness_runner'](payload(message, **extra), {}, {}, system_prompt=normal.SYSTEM)
+
+    result = asyncio.run(skills.run_skill_turn(actual_turn, character_profile='青竹的完整档案',
+        messages=[{'role': 'user', 'content': message}], harness_runner=transport))
+    assert len(calls) == result['llm_api_calls'] == 1
+    assert {'type': 'skill', 'name': skill, 'executor': 'server_preload'} in result['prompt_skills']['reads']
+
+
+def test_live_shortcut_preload_replaces_stale_manual():
+    current = session()
+    asyncio.run(bootstrap_core(current, []))
+    current.transform(payload(story_shortcut_contract='原指令手册'), normal.SYSTEM)
+
+    async def prepare(rows):
+        data = {'task_update': True, 'current_user_batch': rows, 'latest_user_message': rows[-1],
+                'story_shortcut_contract': '新指令手册'}
+        return [{'type': 'text', 'text': json.dumps(data)}]
+
+    channel = SimpleNamespace(prepare_input=prepare)
+    current.bind_live_input(channel)
+    blocks = asyncio.run(channel.prepare_input([{'role': 'user', 'content': '新指令'}]))
+    update = json.loads(blocks[0]['text'])
+    assert update['story_shortcut_contract'] == 'server_loaded_core_manuals:shortcut'
+    manuals = [entry['instructions'] for entry in current.server_core_manuals if entry['skill'] == 'shortcut']
+    assert manuals == ['【shortcut】\n新指令手册']
+    assert '新指令手册' in update['server_loaded_core_manuals'][0]['instructions']
 
 
 def test_story_shortcut_loads_progression_manual_without_description_format():

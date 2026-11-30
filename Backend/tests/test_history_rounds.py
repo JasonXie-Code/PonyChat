@@ -35,7 +35,7 @@ def test_user_batches_unsolicited_messages_and_partial_last_round():
 
 
 @pytest.mark.parametrize('persist_current', [True, False])
-def test_database_bootstrap_exceeds_120_messages_without_clipping_rounds(history_db, persist_current):
+def test_chat_window_keeps_twenty_complete_rounds_without_clipping_bubbles(history_db, persist_current):
     rows = [row for i in range(35) for row in exchange(i)]
     current = [{'role': 'user', 'message_id': 'latest-1', 'content': '当前问题', 'timestamp': 1210},
                {'role': 'user', 'message_id': 'latest-2', 'content': '补充当前问题', 'timestamp': 1211}]
@@ -45,7 +45,7 @@ def test_database_bootstrap_exceeds_120_messages_without_clipping_rounds(history
             conn.execute('INSERT INTO messages(id,message_id,conversation_id,content,timestamp,sequence_number,role) VALUES(?,?,?,?,?,?,?)',
                          (row['message_id'], row['message_id'], 'c1', row['content'], 1000 + i, i, row['role']))
         conn.execute('CREATE TABLE message_attachments(conversation_id TEXT,message_id TEXT,type TEXT,asset_id TEXT,name TEXT)')
-        conn.execute("INSERT INTO message_attachments VALUES('c1','5-1','image','keep-me','photo')")
+        conn.execute("INSERT INTO message_attachments VALUES('c1','15-1','image','keep-me','photo')")
     saved = read(history_db, round_limit=31)
     assert len(saved) > 120
     assert len(read(history_db, limit=120)) == 120  # Legacy tool paging unchanged.
@@ -59,14 +59,25 @@ def test_database_bootstrap_exceeds_120_messages_without_clipping_rounds(history
 
     run(turn(messages=supplied, harness_runner=runner))
     selected = captured['recent_raw_messages']
-    assert len(selected) == 180
-    assert selected[0]['message_id'] == '5-0'
+    assert len(selected) == 120
+    assert selected[0]['message_id'] == '15-0'
     assert selected[-1]['message_id'] == '34-5'
     assert [x['message_id'] for x in captured['current_user_batch']] == ['latest-1', 'latest-2']
     assert {'latest-1', 'latest-2'} <= captured['source_message_times'].keys()
     assert not any(x['message_id'].startswith('latest') for x in selected)
-    assert next(x for x in selected if x['message_id'] == '5-1')['attachments'][0]['asset_id'] == 'keep-me'
+    assert next(x for x in selected if x['message_id'] == '15-1')['attachments'][0]['asset_id'] == 'keep-me'
     assert all('raw_content' not in x for x in selected)
+
+
+def test_random_event_recovery_keeps_twenty_rounds():
+    rows = [row for idx in range(23) for row in exchange(idx)]
+    task = {
+        'recent_raw_messages': rows,
+        'reply_constraints': {'system_instruction': {'kind': 'random_event', 'content': '一阵风吹过。'}},
+    }
+    degraded = normal._degraded_prompt_data(task)
+    assert degraded['recent_raw_messages'] == rows[18:]
+    assert degraded['reply_constraints'] == task['reply_constraints']
 
 
 def test_round_read_retains_visibility_and_cursor_checks(history_db):

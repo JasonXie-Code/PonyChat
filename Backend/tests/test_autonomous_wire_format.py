@@ -68,7 +68,7 @@ def test_unknown_fact_shapes_still_fail(fact):
 
 def test_fact_compatibility_does_not_bypass_reply_validation():
     data = envelope([{"type": "context", "content": "tea"}])
-    data["bubbles"][0]["parts"][0]["text"] = "first\nsecond"
+    data["bubbles"][0]["parts"][0]["kind"] = "invalid-kind"
     with pytest.raises(ValueError):
         reply.reply_envelope(json.dumps(data))
     with pytest.raises(ValueError):
@@ -92,9 +92,12 @@ def test_time_and_state_are_reconstructible_without_changing_sources():
     original = prompt_fixture()
     compact = wire.compact_task_data(copy.deepcopy(original))
     assert original["recent_raw_messages"][0]["timestamp"] == 1788716299862
+    recorded_at = original["source_message_times"]["source-a"]["occurred_at"]
     for key in ("recent_raw_messages", "current_user_batch"):
-        assert compact[key][0] == {k: v for k, v in original[key][0].items() if k != "timestamp"}
-    assert compact["source_message_times"] == original["source_message_times"]
+        assert compact[key][0] == ({k: v for k, v in original[key][0].items() if k != "timestamp"}
+                                   | {"recorded_at": recorded_at})
+    assert compact["latest_user_message"]["recorded_at"] == recorded_at
+    assert "source_message_times" not in compact
     for name in ("relationship_context", "relationship_execution_contract"):
         item = dict(compact[name])
         assert item.pop("relationship_state_ref") == "relationship_state"
@@ -109,6 +112,21 @@ def test_ambiguous_times_are_not_removed(time):
     original = prompt_fixture()
     original["source_message_times"]["source-a"]["occurred_at"] = time
     assert wire.compact_task_data(original)["latest_user_message"]["timestamp"] == 1788716299862
+
+
+def test_time_compaction_keeps_metadata_for_older_tool_results_and_conflicting_copies():
+    data = prompt_fixture()
+    data["source_message_times"]["tool-source"] = {"occurred_at": "2026-09-05T11:00:00+00:00"}
+    data["same_turn_dialogue_context"] = [copy.deepcopy(data["latest_user_message"])]
+    compact = wire.compact_task_data(copy.deepcopy(data))
+    assert compact["source_message_times"] == {"tool-source": data["source_message_times"]["tool-source"]}
+    assert compact["same_turn_dialogue_context"][0]["recorded_at"] == compact["latest_user_message"]["recorded_at"]
+    assert len(json.dumps(compact["source_message_times"])) < len(json.dumps(data["source_message_times"]))
+
+    data["same_turn_dialogue_context"][0]["timestamp"] += 1
+    compact = wire.compact_task_data(copy.deepcopy(data))
+    assert compact["source_message_times"] == data["source_message_times"]
+    assert compact["latest_user_message"]["timestamp"] == data["latest_user_message"]["timestamp"]
 
 
 def test_timezone_offset_preserves_instant_and_conflicting_relationship_is_retained():
@@ -135,7 +153,8 @@ def test_actual_transform_preserves_media_history_language_and_memory_sources(im
     parsed = json.loads(encoded)
     assert encoded == json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
     assert parsed["environment"] == data["environment"]
-    assert parsed["source_message_times"] == data["source_message_times"]
+    assert "source_message_times" not in parsed
+    assert parsed["latest_user_message"]["recorded_at"] == data["source_message_times"]["source-a"]["occurred_at"]
     assert "timestamp" not in parsed["latest_user_message"]
     # 交付 JSON 合同按现行结构放在按需读取的 delivery 技能里，不再常驻系统提示。
     assert "load_chat_skill" in system

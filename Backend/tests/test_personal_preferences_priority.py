@@ -59,14 +59,16 @@ def test_normal_service_loads_effective_speaker_preferences_before_memory(monkey
 
 
 @pytest.mark.parametrize("retry", [False, True])
-def test_normal_preferences_are_system_instructions_even_without_memory(retry):
+def test_normal_preferences_reach_the_task_on_retries_without_memory(retry):
     systems = []
     preference = personal_preferences.personal_preferences_prompt(
         {"personal_preferences": {"shy": {"normal": "主动邀请我，不要等我推动。"}}}, "shy", "normal")
 
     async def runner(prompt, config, tools, **kwargs):
         systems.append(kwargs["system_prompt"])
-        assert json.loads(prompt)["memory_enabled"] is False
+        task = json.loads(prompt)
+        assert task["memory_enabled"] is False
+        assert task["saved_custom_preferences"] == preference
         if retry and len(systems) == 1:
             return model_result() | {"final_response": "invalid envelope"}
         return model_result()
@@ -76,8 +78,10 @@ def test_normal_preferences_are_system_instructions_even_without_memory(retry):
         character_profile="内向，害羞，总是等别人邀请。", environment="图书馆", model_config={},
         personal_preferences=preference, harness_runner=runner))
     assert len(systems) == (2 if retry else 1)
+    assert all(system == systems[0] for system in systems)
     for system in systems:
-        assert preference in system
+        assert preference not in system
+        assert "saved_custom_preferences" in system
         assert "按个人偏好改变实际行为" not in system
 
 

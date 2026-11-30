@@ -5,6 +5,23 @@ from .Prompts import AUTONOMOUS_WIRE_FORMAT_TEXT
 from datetime import datetime, timezone
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _matches_millisecond_timestamp(timestamp, recorded_at):
+    if type(timestamp) is not int or timestamp < 100_000_000_000:
+        return False
+    try:
+        instant = datetime.fromisoformat(recorded_at.replace('Z', '+00:00'))
+        if instant.tzinfo is None:
+            return False
+        delta = instant.astimezone(timezone.utc) - _EPOCH
+        micros = (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
+        return micros == timestamp * 1000
+    except (TypeError, ValueError, AttributeError, OverflowError):
+        return False
+
+
 def normalize_used_facts(facts):
     """Accept only the known legacy type/content record, retaining its text exactly.
 
@@ -29,42 +46,39 @@ def normalize_used_facts(facts):
 def compact_task_data(data):
     """Compact an already isolated prompt object; retain ambiguous duplicates.
 
-    Source times remain the canonical mapping used by memory tools. Only remove
-    a message's millisecond timestamp when that mapping proves the same instant.
-    Original history in the backend and tool responses is never changed.
+    Put the ISO timestamp on its message when the two timestamps agree
+    precisely. Keep unmatched metadata, including timestamps returned by tools.
+    Backend messages and source validation continue to use the original data.
     """
     times = data.get("source_message_times")
-    removed_time = False
     if isinstance(times, dict):
-        messages = []
-        for key in ("recent_raw_messages", "current_user_batch"):
-            if isinstance(data.get(key), list):
-                messages.extend(data[key])
-        if isinstance(data.get("latest_user_message"), dict):
-            messages.append(data["latest_user_message"])
-        for message in messages:
-            if not isinstance(message, dict):
+        rows_by_id = {}
+        for key in ("recent_raw_messages", "current_user_batch", "same_turn_dialogue_context",
+                    "supplemental_user_messages", "latest_user_message"):
+            rows = data.get(key)
+            if isinstance(rows, dict):
+                rows = [rows]
+            if isinstance(rows, list):
+                for row in rows:
+                    if isinstance(row, dict) and isinstance(row.get("message_id"), str):
+                        rows_by_id.setdefault(row["message_id"], []).append(row)
+        inlined = False
+        for mid, rows in rows_by_id.items():
+            meta = times.get(mid)
+            if not isinstance(meta, dict) or set(meta) != {"occurred_at"}:
                 continue
-            stamp = message.get("timestamp")
-            meta = times.get(message.get("message_id"))
-            if type(stamp) is not int or not isinstance(meta, dict):
+            recorded_at = meta["occurred_at"]
+            if any(not _matches_millisecond_timestamp(row.get("timestamp"), recorded_at) for row in rows):
                 continue
-            try:
-                instant = datetime.fromisoformat(meta.get("occurred_at", "").replace("Z", "+00:00"))
-                if instant.tzinfo is None:
-                    continue
-                # Integer arithmetic preserves millisecond precision and avoids
-                # treating rounded sub-millisecond values as identical.
-                delta = instant.astimezone(timezone.utc) - datetime(1970, 1, 1, tzinfo=timezone.utc)
-                micros = (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
-                if micros != stamp * 1000:
-                    continue
-            except (TypeError, ValueError, AttributeError, OverflowError):
-                continue
-            del message["timestamp"]
-            removed_time = True
-    if removed_time:
-        data["message_time_reference"] = AUTONOMOUS_WIRE_FORMAT_TEXT['data_message_time_reference_1']
+            for row in rows:
+                row.pop("timestamp", None)
+                row["recorded_at"] = recorded_at
+            del times[mid]
+            inlined = True
+        if inlined:
+            if not times:
+                del data["source_message_times"]
+            data["message_time_reference"] = AUTONOMOUS_WIRE_FORMAT_TEXT['data_message_time_reference_1']
 
     state = data.get("relationship_state")
     if isinstance(state, dict) and state:

@@ -13,6 +13,12 @@ from .memory_content import (MEMORY_EXPRESSION_RULE, contains_expression_directi
 from .post_reply_state import connect, mark
 
 
+_EMOTIONAL_STATE_OUTPUT_INSTRUCTION = (
+    'scene_patch、memories、followup_decision 仍是必填字段；本轮缺少前台情绪时可另加 emotional_state。'
+    '仅根据本轮消息和已交付回复记录角色自己的情绪余温，不推测用户的心理。'
+    '有证据时返回 {"emotion":"情绪短语","inner_stance":"内在倾向","unresolved":true}，'
+    '未知的短语填空串；明确化解时 unresolved=false。普通寒暄或缺乏延续依据时省略该字段。'
+)
 _RESOLVED_EMOTION_RE = re.compile(
     r'已释怀|已经释怀|彻底释怀|已经和好|完全消气|不再介意|不介意了|彻底原谅|\bresolved\b|\bforgiven\b',
     re.IGNORECASE,
@@ -32,6 +38,17 @@ def _is_unresolved_emotion_self_thread(category, content) -> bool:
     if _RESOLVED_EMOTION_RE.search(content):
         return False
     return bool(_UNRESOLVED_EMOTION_RE.search(content))
+
+
+def _background_emotional_state(data, created_ms):
+    """Use the delivered turn's clock, including when a job runs after restart."""
+    if not isinstance(data, dict) or data.keys() != {'emotion', 'inner_stance', 'unresolved'}:
+        return None
+    emotion, inner_stance = data['emotion'], data['inner_stance']
+    if (not isinstance(emotion, str) or not isinstance(inner_stance, str)
+            or type(data['unresolved']) is not bool or not (emotion.strip() or inner_stance.strip())):
+        return None
+    return {**data, 'updated_at_ms': created_ms}
 
 
 def _persist_emotional_state_on_connection(conn, job, payload) -> None:
@@ -69,7 +86,7 @@ def _persist_emotional_state_on_connection(conn, job, payload) -> None:
                    reactive_json=excluded.reactive_json,
                    emotion_blend=excluded.emotion_blend,
                    updated_ms=excluded.updated_ms
-               WHERE excluded.updated_ms >= normal_emotion_state.updated_ms""",
+               WHERE excluded.updated_ms > normal_emotion_state.updated_ms""",
             (
                 job['username'],
                 job['character_id'],
@@ -146,8 +163,9 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     from .autonomous_contracts import user_batch
     from .autonomous_scene_state import validate_patch
     from .autonomous_followup import finalize_followup
-    if not isinstance(data, dict) or set(data) != {'scene_patch', 'memories', 'followup_decision'}:
-        raise ValueError('后台只返回scene_patch、memories、followup_decision三个字段')
+    if (not isinstance(data, dict)
+            or set(data) - {'emotional_state'} != {'scene_patch', 'memories', 'followup_decision'}):
+        raise ValueError('后台必须返回scene_patch、memories、followup_decision，并可补充emotional_state')
     patch = validate_patch(data['scene_patch'], set(payload['evidence']),
                            initial=not snapshot['fields'], previous=snapshot['fields'],
                            preserve_incomplete_positions=preserve_incomplete_positions)
@@ -303,16 +321,22 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
                                                ('user_position', 'character_position', '用户')]
                 if subject in str(snapshot['fields'].get(other, {}).get('value') or '')],
             'followup_contract': followup_contract, 'followup_blocked_reason': eligibility(business)}
-        if isinstance(payload.get('emotional_state'), dict) and (
-                payload['emotional_state'].get('emotion') or payload['emotional_state'].get('inner_stance')):
-            prompt['turn_emotional_state'] = payload['emotional_state']
+        turn_emotional_state = payload.get('emotional_state')
+        has_foreground_emotion = isinstance(turn_emotional_state, dict) and (
+            turn_emotional_state.get('emotion') or turn_emotional_state.get('inner_stance'))
+        system_prompt = POST_REPLY_STATE_PROMPT + '\n' + MEMORY_EXPRESSION_RULE
+        if has_foreground_emotion:
+            prompt['turn_emotional_state'] = turn_emotional_state
+        else:
+            system_prompt += '\n' + _EMOTIONAL_STATE_OUTPUT_INSTRUCTION
         if model_config.get('harness_provider') == 'local-openai':
             from .local_state_contract import add_local_state_contract
-            add_local_state_contract(prompt, payload['messages'], replies, snapshot)
+            add_local_state_contract(prompt, payload['messages'], replies, snapshot,
+                                     allow_emotional_state=not has_foreground_emotion)
         usage = {}
         try:
             result = await (harness_runner or run_harness_turn)(json.dumps(prompt, ensure_ascii=False),
-                model_config, {}, system_prompt=POST_REPLY_STATE_PROMPT + '\n' + MEMORY_EXPRESSION_RULE, reasoning_effort='low',
+                model_config, {}, system_prompt=system_prompt, reasoning_effort='low',
                 timeout_seconds=60, max_tokens=8192)
             usage = {**result, 'incomplete': False}
             if result.get('finish_reason') != 'completed':
@@ -321,6 +345,8 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
             data = parse_state_response(result['final_response'])
             patch = validate_result(data, payload, replies, store, business, snapshot,
                                     preserve_incomplete_positions=preserve_incomplete_positions)
+            if not has_foreground_emotion:
+                payload['emotional_state'] = _background_emotional_state(data.get('emotional_state'), job['created_ms'])
             if business.schedules:
                 import aiosqlite
                 from ..scheduled_followup import proactive_reply_limit_reached

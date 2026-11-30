@@ -14,7 +14,8 @@ def _character_species(profile):
 
 def _description_guidance(kind, species, target):
     if kind == "story":
-        return shortcut + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_story']
+        return (shortcut + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_story']
+                + '\n' + AUTONOMOUS_SHORTCUTS_TEXT['story_question_policy'])
     return (shortcut + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_description']
             + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_target'] + target + "。"
             + AUTONOMOUS_SHORTCUTS_TEXT['dynamic_species'] + (species or "未知") + "。")

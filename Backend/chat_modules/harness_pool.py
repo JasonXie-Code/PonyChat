@@ -139,7 +139,7 @@ class Lease:
 class Pool:
     def __init__(self):
         self.idle_seconds = max(0, min(900, int(os.getenv('PONYCHAT_HARNESS_IDLE_SECONDS', '0'))))
-        self.max_idle = max(1, min(4, int(os.getenv('PONYCHAT_HARNESS_MAX_IDLE', '2'))))
+        self.max_idle = max(1, min(4, int(os.getenv('PONYCHAT_HARNESS_MAX_IDLE', '4'))))
         self.entries = set()
         self.spawn_lock = asyncio.Lock()
         self.reaper = asyncio.create_task(self.reap())

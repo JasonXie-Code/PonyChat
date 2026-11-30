@@ -237,7 +237,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     from ..agent_memory.store import AgentMemoryStore
     from ..agent_memory.jobs import configure
     from .autonomous_history import read_history
-    from .autonomous_normal import run_autonomous_turn, visible_messages
+    from .autonomous_normal import NORMAL_RECENT_ROUNDS, run_autonomous_turn, visible_messages
     from .autonomous_prompt_skills import run_skill_turn
     from .character import load_character_from_db, build_character_profile_prompt_block
     from .normal_speaker import effective_speaker_character_id, agent_speaker_context
@@ -260,9 +260,9 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     trusted_rows = []
     if request.username and request.conversation_id:
         # Include one possible already-persisted current user batch; the Agent
-        # separates it and retains thirty preceding complete exchanges.
+        # separates it and retains twenty preceding complete exchanges.
         trusted_rows = await read_history(config.DB_PATH, username=request.username,
-            character_id=request.character_id, conversation_id=request.conversation_id, round_limit=31)
+            character_id=request.character_id, conversation_id=request.conversation_id, round_limit=NORMAL_RECENT_ROUNDS + 1)
         history = _merge_trusted_history(visible_messages(trusted_rows), history)
     if reply_batch is not None:
         pending = [row for row in history if row['role'] == 'user' and row.get('message_id') in reply_batch.input_ids]
@@ -459,7 +459,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             scene_state=scene_state, voice_available=request._normal_voice_available,
             recent_emotional_carryover=recent_emotional_carryover,
             character_cognitive_meta=character_cognitive_meta,
-            defer_state=request._defer_reply_state,
+            defer_state=request._defer_reply_state, allow_fast_path=True,
             relationship_updater=update_relationship)
     except BaseException as exc:
         live = getattr(request, '_normal_live_turn', None)
@@ -558,6 +558,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         "sticker_completion_repairs": result.get("sticker_completion_repairs", 0),
         "reply_envelope": json.loads(result["envelope"]),
         "reply_renderer": result.get("reply_renderer", {}),
+        **({"fast_path": result["fast_path"]} if "fast_path" in result else {}),
         "llm_api_calls": result.get("llm_api_calls"), "usage": result.get("usage"),
         "tool_call_count": result.get("tool_call_count", 0),
         "points": request._autonomous_accounting.get('points', 0),

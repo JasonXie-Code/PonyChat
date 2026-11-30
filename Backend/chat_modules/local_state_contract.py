@@ -4,7 +4,7 @@ from .autonomous_scene_state import FIELDS
 from .autonomous_normal import _source_message_times
 
 
-def add_local_state_contract(prompt, messages, replies, snapshot):
+def add_local_state_contract(prompt, messages, replies, snapshot, *, allow_emotional_state=False):
     refs = {'type': 'array', 'minItems': 1, 'maxItems': 8,
             'items': {'type': 'string', 'enum': prompt['allowed_source_ids']}}
     change = {'type': 'object', 'required': ['value', 'source_message_ids'],
@@ -37,3 +37,13 @@ def add_local_state_contract(prompt, messages, replies, snapshot):
             'followup_decision': {'type': 'object', 'required': ['enabled', 'reason'],
                 'properties': {'enabled': {'type': 'boolean'}, 'reason': {'type': 'string'},
                                'summary': {'type': 'string'}, 'target_delay_seconds': {'type': 'integer'}}}}}
+    if allow_emotional_state:
+        prompt['output_json_schema']['properties']['emotional_state'] = {
+            'type': 'object', 'additionalProperties': False,
+            'required': ['emotion', 'inner_stance', 'unresolved'],
+            'properties': {
+                'emotion': {'type': 'string', 'maxLength': 300},
+                'inner_stance': {'type': 'string', 'maxLength': 180},
+                'unresolved': {'type': 'boolean'},
+            },
+        }

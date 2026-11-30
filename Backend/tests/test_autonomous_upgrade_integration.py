@@ -54,14 +54,14 @@ def database(tmp_path, monkeypatch):
     async def init():
         pass
     monkeypatch.setattr(db,'init',init)
-    from Backend import config, proactive_settings
+    from Backend import config, db as db_package, proactive_settings
     from Backend.chat_modules import image_context_store, character
     from Backend.db import database as database_module
     monkeypatch.setattr(config,'DB_PATH',db.db_path)
     # Another active task restored the relationship Planner. Keep offline tests
     # offline while preserving its independently tested contract.
     monkeypatch.setattr(config.model_manager,'get_model_for_task',lambda *a:None)
-    for mod in (proactive_settings,image_context_store,character,database_module):
+    for mod in (proactive_settings,image_context_store,character,database_module,db_package):
         monkeypatch.setattr(mod,'get_database',lambda:db)
     import Backend.utils as utils
     async def log(*args,**kwargs):
@@ -237,9 +237,9 @@ def test_story_shortcut_reaches_agent_as_interaction_contract(database, monkeypa
 
     async def runner(prompt, config, tools, **kwargs):
         data = json.loads(prompt)
-        assert data['story_shortcut_contract'] == 'load_chat_skill:shortcut'
+        assert data['story_shortcut_contract'] == 'server_loaded_core_manuals:shortcut'
         assert not data.get('description_shortcut_contract')
-        manual = await tools['load_chat_skill'].callback({'name': 'shortcut'})
+        manual = next(item for item in data['server_loaded_core_manuals'] if item['skill'] == 'shortcut')
         assert '本轮系统指令类型：story' in manual['instructions']
         assert '真正变化' in manual['instructions']
         await tools['load_chat_skill'].callback({'name': 'instant_messaging'})

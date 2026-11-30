@@ -290,22 +290,27 @@ def test_pending_tools_and_retry_contract_survive_composition():
     s = session()
     p, system = s.transform(payload(required_tools_before_reply=["web_search"],
         completion_feedback="repair", verified_observations=[{"tool": "memory", "result": "fact"}]), normal.SYSTEM)
-    assert "必须先成功调用：web_search" in system
-    assert "前一份最终JSON尚未采用" in system
-    assert json.loads(p)["verified_observations"][0]["result"] == "fact"
-    next_prompt, _ = s.transform(payload(required_tools_before_reply=[]), normal.SYSTEM)
+    task = json.loads(p)
+    assert 'web_search' in task['required_tools_before_reply']
+    assert any('前一份最终JSON尚未采用' in item for item in task['server_turn_guidance'])
+    assert task["verified_observations"][0]["result"] == "fact"
+    next_prompt, next_system = s.transform(payload(required_tools_before_reply=[]), normal.SYSTEM)
+    assert next_system == system
+    assert 'server_turn_guidance' not in json.loads(next_prompt)
     assert json.loads(next_prompt)["required_tools_before_reply"] == ["load_chat_skill", "read_character_reference"]
     asyncio.run(s.reference({"query": "性格 竹林"}))
     asyncio.run(s.load({"name": "instant_messaging"}))
     p, _ = s.transform(payload(), normal.SYSTEM)
     assert json.loads(p)["required_skills_before_reply"] == ["evidence", "reply_expression", "reply_language", "voice_reply", "delivery", "character_body"]
-    _, next_system = s.transform(payload(required_tools_before_reply=[]), normal.SYSTEM)
-    assert "必须先成功调用：load_chat_skill" in next_system
+    pending_prompt, next_system = s.transform(payload(required_tools_before_reply=[]), normal.SYSTEM)
+    assert 'load_chat_skill' in json.loads(pending_prompt)['required_tools_before_reply']
+    assert next_system == system
     for name in json.loads(p)["required_skills_before_reply"]:
         asyncio.run(s.load({"name": name}))
     final_prompt, next_system = s.transform(payload(required_tools_before_reply=[]), normal.SYSTEM)
     assert json.loads(final_prompt)["required_skills_before_reply"] == []
-    assert "必须先成功调用：" not in next_system
+    assert json.loads(final_prompt)['required_tools_before_reply'] == []
+    assert next_system == system
     assert "最终交付格式" in s.catalog["delivery"][1]
 
 

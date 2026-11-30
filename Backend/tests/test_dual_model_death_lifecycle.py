@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from Backend import certified_voice_policy
 from Backend.chat_modules import autonomous_normal as normal
 from Backend.chat_modules import semantic_reply_renderer as renderer
 from Backend.chat_modules.autonomous_business import BusinessTools
@@ -20,6 +21,12 @@ DUAL_MODEL_CONFIG = {
     'model_name': 'deepseek-chat',
     renderer.RENDERER_CONFIG_KEY: renderer.MODEL,
 }
+
+
+@pytest.fixture(autouse=True)
+def text_only_character(monkeypatch):
+    # These synthetic text turns have no voice certification fixture.
+    monkeypatch.setattr(certified_voice_policy, 'character_supports_voice', lambda username, character_id: False)
 
 
 def _model_result(payload: dict) -> dict:

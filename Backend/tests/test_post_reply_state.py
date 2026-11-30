@@ -4,6 +4,7 @@ import json
 import sqlite3
 
 import pytest
+from fastapi.responses import StreamingResponse
 
 from Backend.agent_memory import jobs
 from Backend.agent_memory.store import AgentMemoryStore
@@ -30,14 +31,15 @@ def isolated_progress(monkeypatch, tmp_path):
     monkeypatch.setenv('PONYCHAT_AGENT_STATUS_DB_PATH', str(tmp_path / 'progress.sqlite'))
 
 
-def enqueue(database, content='请记住我喜欢绿茶', *, mode='instant_messaging'):
+def enqueue(database, content='请记住我喜欢绿茶', *, mode='instant_messaging', emotional_state=None):
     jobs.configure(database.db_path, 'alice', 'twilight', True)
     store = AgentMemoryStore(database.db_path, username='alice', character_id='twilight',
                             conversation_id='c1', allowed_sources=['m1'])
     req = request()
     req._post_reply_state_payload = {'messages': [{'role': 'user', 'message_id': 'm1',
         'content': content}], 'profile': '暮光是独角兽',
-        'interaction_mode': mode, 'required_memory_ids': ['m1']}
+        'interaction_mode': mode, 'required_memory_ids': ['m1'],
+        'emotional_state': emotional_state}
     install_memory_transaction(req, store)
     assert asyncio.run(save(database, req))
     return req, store
@@ -103,6 +105,72 @@ def test_reply_commits_before_any_state_model_and_retries_do_not_rewrite(databas
         assert conn.execute('SELECT count(*) FROM agent_memory_heads').fetchone()[0] == 1
     asyncio.run(queue.drain(database.db_path, 'alice', 'c1', processor=process))
     assert len(calls) == 2  # Idempotent after restart/retry.
+
+
+@pytest.mark.parametrize('unresolved', [True, False, 'false'])
+def test_async_worker_saves_only_valid_emotion_for_a_reply_without_foreground_state(database, unresolved):
+    from Backend.chat_modules.autonomous_service import load_recent_emotional_carryover
+
+    req, _ = enqueue(database)
+    assert load_recent_emotional_carryover(database.db_path, 'alice', 'twilight', 'c1') is None
+    job = queue.pending(database.db_path)[0]
+    queue.activate(database.db_path, req._post_reply_job_id)
+    emotion = {'emotion': '有些失落', 'inner_stance': '想留一点空间', 'unresolved': unresolved}
+
+    async def runner(prompt, *args, **kwargs):
+        data = json.loads(prompt)
+        assert 'turn_emotional_state' not in data
+        schema = data['output_json_schema']
+        emotional_state_schema = schema['properties']['emotional_state']
+        assert 'emotional_state' not in schema['required']
+        assert emotional_state_schema['properties']['unresolved']['type'] == 'boolean'
+        assert '可另加 emotional_state' in kwargs['system_prompt']
+        return {'finish_reason': 'completed',
+                'final_response': json.dumps({**state_result(), 'emotional_state': emotion})}
+
+    async def process(path, job):
+        await worker.process(path, job, harness_runner=runner, model_config={'harness_provider': 'local-openai'})
+
+    asyncio.run(queue.drain(database.db_path, 'alice', 'c1', processor=process))
+    stored = load_recent_emotional_carryover(
+        database.db_path, 'alice', 'twilight', 'c1', now_ms=job['created_ms'] + 60_000)
+    if isinstance(unresolved, bool):
+        assert {key: stored[key] for key in emotion} == emotion
+        assert stored['updated_at_ms'] == job['created_ms']
+        assert stored['minutes_ago'] == 1
+    else:
+        assert stored is None
+    with sqlite3.connect(database.db_path) as conn:
+        assert conn.execute('SELECT status,attempts FROM normal_post_reply_jobs').fetchone() == ('done', 1)
+        assert conn.execute('SELECT count(*) FROM agent_memory_heads').fetchone()[0] == 1
+
+
+@pytest.mark.parametrize('foreground', [True, False])
+def test_background_emotion_keeps_foreground_and_newer_state(database, foreground):
+    from Backend.chat_modules.autonomous_service import load_recent_emotional_carryover, save_recent_emotional_carryover
+
+    existing = {'emotion': '已经释怀', 'inner_stance': '', 'unresolved': False}
+    req, _ = enqueue(database, emotional_state=existing if foreground else None)
+    queue.activate(database.db_path, req._post_reply_job_id)
+    job = queue.pending(database.db_path)[0]
+    if not foreground:
+        assert save_recent_emotional_carryover(database.db_path, 'alice', 'twilight', 'c1', existing,
+                                              now_ms=job['created_ms'] + 1)
+
+    async def runner(prompt, *args, **kwargs):
+        data = json.loads(prompt)
+        if foreground:
+            assert data['turn_emotional_state'] == existing
+            assert 'emotional_state' not in data['output_json_schema']['properties']
+        return {'finish_reason': 'completed', 'final_response': json.dumps({
+            **state_result(), 'emotional_state': {'emotion': '还在介意', 'inner_stance': '', 'unresolved': True},
+        })}
+
+    asyncio.run(worker.process(database.db_path, job, harness_runner=runner,
+                              model_config={'harness_provider': 'local-openai'}))
+    stored = load_recent_emotional_carryover(database.db_path, 'alice', 'twilight', 'c1')
+    assert {key: stored[key] for key in existing} == existing
+    assert not queue.pending(database.db_path)
 
 
 def test_state_model_receives_explicit_relative_position_dependencies(database, monkeypatch):
@@ -275,19 +343,30 @@ def test_deleted_edited_or_reset_evidence_cancels_state_job(database, change):
     assert queue.pending(database.db_path) == []
 
 
-def test_failed_state_is_bounded_and_next_round_cannot_read_stale_state(database):
+def test_failed_state_is_bounded_and_does_not_hold_the_background_queue(database):
     req, _ = enqueue(database)
-    queue.activate(database.db_path, req._post_reply_job_id)
-    count = []
-    async def fail(*args):
-        count.append(1)
-        raise ValueError('invalid state')
-    with pytest.raises(queue.PendingReplyState):
-        asyncio.run(queue.drain(database.db_path, 'alice', 'c1', processor=fail))
-    assert len(count) == 3
-    with pytest.raises(queue.PendingReplyState):
-        asyncio.run(queue.drain(database.db_path, 'alice', 'c1', processor=fail))
-    assert len(count) == 3
+    first = req._post_reply_job_id
+    queue.activate(database.db_path, first)
+    with sqlite3.connect(database.db_path) as conn:
+        conn.execute("INSERT INTO normal_post_reply_jobs "
+                     "(id,username,character_id,conversation_id,payload,status,created_ms,updated_ms) "
+                     "VALUES('later','alice','twilight','c1','{}','pending',?,?)", (2**62, 2**62))
+    calls = []
+    async def process(path, job):
+        calls.append(job['id'])
+        if job['id'] == first:
+            raise ValueError('invalid state')
+        queue.mark(path, job['id'], 'done')
+    async def scenario():
+        await queue.drain(database.db_path, 'alice', 'c1', processor=process)
+        await queue.drain(database.db_path, 'alice', 'c1', processor=process)
+    asyncio.run(scenario())
+    assert calls == [first, first, first, 'later']
+    assert not queue.pending(database.db_path)
+    with sqlite3.connect(database.db_path) as conn:
+        assert conn.execute('SELECT status,attempts,last_error,payload FROM normal_post_reply_jobs WHERE id=?',
+                            (first,)).fetchone() == ('exhausted', 3, 'invalid state', '{}')
+        assert conn.execute("SELECT count(*) FROM messages WHERE message_id='a1'").fetchone()[0] == 1
 
 
 @pytest.mark.parametrize('cancel', [False, True])
@@ -365,63 +444,64 @@ def test_atomic_state_job_rolls_back_with_reply(database):
     assert queue.pending(database.db_path) == []
 
 
-def test_post_state_queues_new_input_without_blocking_another_character(monkeypatch, intake):
-    from test_normal_reply_batch import request as chat_request, reply, received
-    from Backend.chat_modules import live_turn
-    send, saved = intake
-    async def scenario():
-        entered, release = asyncio.Event(), asyncio.Event()
-        seen = []
-        async def wait(*args, **kwargs):
-            entered.set()
-            await release.wait()
-        monkeypatch.setattr(queue, 'wait_for_conversation', wait)
-        async def handler(req, *args, **kwargs):
-            ids = [m.message_id for m in req.messages]
-            seen.append(ids)
-            if ids == ['one']:
-                req._post_reply_job_id = 'test-job'
-            if ids == ['two']:
-                assert release.is_set()
-            return reply(req, ids[-1])
-        first, _ = await received(await send(chat_request('第一条','one'), handler), 'one', saved)
-        assert 'assistant_paragraph' in await asyncio.wait_for(anext(first), 1)
-        await asyncio.wait_for(entered.wait(), 1)
-        await first.aclose()  # Disconnect cannot cancel the state barrier.
-        second, _ = await received(await send(chat_request('第二条','two'), handler), 'two', saved)
-        other = chat_request('另一个角色','other')
-        other.character_id = 'other-character'
-        third, _ = await received(await send(other, handler), 'other', saved)
-        out = ''.join([p async for p in third])
-        assert 'assistant_paragraph' in out and ['two'] not in seen
-        release.set()
-        assert 'assistant_paragraph' in ''.join([p async for p in second])
-        assert seen.count(['one']) == 1 and seen.count(['two']) == 1
-        assert not live_turn.registry()
-    asyncio.run(scenario())
-
-
 from test_normal_reply_batch import intake
 
 
-def test_json_delivery_returns_while_state_is_still_processing(monkeypatch, intake):
-    from test_normal_reply_batch import request as chat_request, reply
+@pytest.mark.parametrize('use_json', [False, True])
+def test_next_reply_completes_while_same_conversation_state_is_running(database, monkeypatch, intake, use_json):
     from Backend.chat_modules import live_turn
+    from test_normal_reply_batch import request as chat_request, reply
+    queue.connect(database.db_path).close()
+    with sqlite3.connect(database.db_path) as conn:
+        conn.execute("INSERT INTO normal_post_reply_jobs "
+                     "(id,username,character_id,conversation_id,payload,status,created_ms,updated_ms) "
+                     "VALUES('transport-state','batch-user','main','scene','{}','waiting_delivery',1,1)")
+
     async def scenario():
         entered, release = asyncio.Event(), asyncio.Event()
-        async def wait(*args, **kwargs):
+        state_task = None
+        async def process(path, job, **kwargs):
             entered.set()
             await release.wait()
-        monkeypatch.setattr(queue, 'wait_for_conversation', wait)
+            queue.mark(path, job['id'], 'done')
+        monkeypatch.setattr(worker, 'process', process)
+
         async def handler(req, *args, **kwargs):
-            req._post_reply_job_id = 'json-state-job'
-            return reply(req, '已经交付')
-        response = await asyncio.wait_for(live_turn.normal_live_response(
-            chat_request('你好','json-one'), 'android', 'token', {}, use_json=True, handler=handler), 2)
-        assert '已经交付' in response.body.decode()
-        await asyncio.wait_for(entered.wait(), 1)
-        owner = next(iter(live_turn.registry().values()))
-        assert not owner.done.is_set()
-        release.set()
-        await asyncio.wait_for(owner.done.wait(), 1)
+            message_id = req.messages[-1].message_id
+            response = reply(req, message_id)
+            if message_id != 'one':
+                return response
+            req._post_reply_job_id = 'transport-state'
+
+            async def deliver():
+                nonlocal state_task
+                async for packet in response.body_iterator:
+                    yield packet
+                state_task = await queue.finish_delivery(req)
+            return StreamingResponse(deliver())
+
+        async def respond(message_id, character_id='main'):
+            request = chat_request(message_id, message_id)
+            request.character_id = character_id
+            response = await live_turn.normal_live_response(request, 'android', 'token', {},
+                use_json=use_json, handler=handler)
+            if use_json:
+                return response.body.decode()
+            return ''.join([packet async for packet in response.body_iterator])
+
+        try:
+            first = await asyncio.wait_for(respond('one'), 2)
+            assert 'assistant_paragraph' in first
+            await asyncio.wait_for(entered.wait(), 1)
+            assert state_task is not None and not state_task.done()
+            second = await asyncio.wait_for(respond('two'), 2)
+            assert 'assistant_paragraph' in second and 'two' in second
+            other = await asyncio.wait_for(respond('other', character_id='other-character'), 2)
+            assert 'assistant_paragraph' in other and 'other' in other
+            assert not state_task.done()
+        finally:
+            release.set()
+            if state_task is not None:
+                await asyncio.wait_for(state_task, 1)
+
     asyncio.run(scenario())

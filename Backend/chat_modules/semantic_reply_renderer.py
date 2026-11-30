@@ -14,12 +14,11 @@ from .AgentPrompts import character_body
 from .autonomous_contracts import delivery_metadata
 from .autonomous_delivery import _spoken_text
 from .autonomous_history import historical_image_attachments
-from .autonomous_reply import render_envelope, reply_envelope
+from .autonomous_reply import render_envelope, render_envelope_parts, reply_envelope
 from .expression_context import (
     STICKER_REACTION_GUIDANCE, emoji_occurrences, emoji_symbols, has_user_sticker,
 )
 from .history_rounds import recent_round_messages
-from .normal_parts import _NORMAL_STAGE3_PART_KINDS
 from .normal_plain_text import normal_plain_text
 from .normal_reply_count import has_multiple_sentences, requested_ascii_action_suffixes
 from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
@@ -29,6 +28,8 @@ from .semantic_delivery import (
     conflicting_image_delivery_claim, conflicting_sticker_delivery_claim, has_unprovided_image_link,
     is_sticker_delivery,
 )
+from .semantic_reply_plan import MAX_CHAT_BUBBLES, _plan
+from .story_questions import story_question_violations
 from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
@@ -36,7 +37,7 @@ from .WriterPrompts import (
     DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INNER_STANCE_WRITING, INSTANT_ANATOMY, INSTANT_WRITING,
     MAMMARY_LOCATION_WRITING, PHYSICAL_SCENE_WRITING,
     POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
-    STAGED_MEDIA_PROSE, THOUGHT_THIRD_PARTY_GUIDANCE, build_writer_system_prompt,
+    STAGED_MEDIA_PROSE, STORY_PROGRESSION_WRITING, THOUGHT_THIRD_PARTY_GUIDANCE, build_writer_system_prompt,
 )
 
 
@@ -45,19 +46,18 @@ RENDERER_CONFIG_KEY = 'normal_reply_renderer'
 ENDPOINT = 'http://127.0.0.1:18797/v1/chat/completions'
 DEFAULT_MIN_P = 0.05
 DEFAULT_REPEAT_PENALTY = None
-EMOJI_POLICIES = {'forbidden', 'allowed', 'preferred'}
-BUBBLE_SUGGESTIONS = ('1-2', '2-3', '3-5', '4-6')
-MAX_CHAT_BUBBLES = 6
 _MAMMARY_TOPIC = re.compile(r'乳房|乳腺|乳头|\b(?:mammae|mammary|udders?|teats?|breasts?)\b', re.IGNORECASE)
-_PHYSICAL_TEXT_FIELDS = {'location', 'surroundings', 'character_position', 'user_position', 'contact', 'line_of_sight'}
-_PHYSICAL_LIST_FIELDS = {'visible', 'not_visible', 'visible_changes'}
-_BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
 _VISUAL_THREE_PARAGRAPHS = r'''root ::= paragraph "\n\n" paragraph "\n\n" paragraph
 paragraph ::= line ("\n" line)*
 line ::= [^ \t\r\n] [^\r\n]*'''
 THOUGHT_PERSPECTIVE_FEEDBACK = (
     '每段保持当前角色的第一人称，角色的经历用“我”或“我的”，用户用本轮指定人称（默认“你”）。'
     + THOUGHT_THIRD_PARTY_GUIDANCE + '逐字引文保留原文。'
+)
+_STORY_REWRITE_TIMEOUT_SECONDS = 2.5
+_STORY_QUESTION_REWRITE = (
+    '保留上一稿的事实、意愿、情绪、人称、逐字引文和交付格式。只留必要的关键提问，最多两句且气泡不相邻；'
+    '其他问句改成有进展的陈述、感叹或成对括号内的具体动作。只输出完整修订稿。'
 )
 _THOUGHT_PRONOUN = re.compile(r'她(?!们)|(?<![其利排憎厌无别任])他(?![人乡国处方者日法们])')
 _DESCRIPTION_QUOTATION = re.compile(r'(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*")')
@@ -232,93 +232,6 @@ def stray_semantic_english_words(envelope, *, reply_language, verbatim, semantic
 
 class SemanticRenderError(ValueError):
     """The local model could not deliver a valid composition."""
-
-
-def _notes(value, maximum):
-    if (not isinstance(value, list) or len(value) > maximum
-            or any(not isinstance(item, str) or not item.strip() or len(item) > 1200 for item in value)):
-        raise ValueError('语义包的内容或约束必须是有效的字符串数组')
-    return value
-
-
-def _plan(data, *, include_physical_scene):
-    bubbles, count = data.get('bubbles'), data.get('bubble_count')
-    if type(count) is not int or not 0 <= count <= 6 or not isinstance(bubbles, list) or len(bubbles) != count:
-        raise ValueError('语义包的气泡数量无效')
-    if not count:
-        return [], {}
-    packet = data.get('semantic_packet')
-    optional_fields = {'emoji_policy', 'needs_anatomy', 'suggested_bubble_range', 'continuity_facts', 'writing_preferences',
-                       'description_user_pronoun_evidence', 'description_self_pronoun_evidence', 'physical_scene',
-                       'omit_reply_history'}
-    if not isinstance(packet, dict) or set(packet) - optional_fields != {'intent', 'state', 'verbatim', 'forbidden'}:
-        raise ValueError('语义包必须包含 intent、state、verbatim 和 forbidden')
-    if type(packet.get('needs_anatomy', False)) is not bool:
-        raise ValueError('needs_anatomy 必须是布尔值')
-    if type(packet.get('omit_reply_history', False)) is not bool:
-        raise ValueError('omit_reply_history 必须是布尔值')
-    emoji_policy = packet.get('emoji_policy', 'forbidden')
-    if not isinstance(emoji_policy, str) or emoji_policy not in EMOJI_POLICIES:
-        raise ValueError('emoji_policy 必须是 forbidden、allowed 或 preferred')
-    packet = {**packet, 'emoji_policy': emoji_policy}
-    if not include_physical_scene:
-        packet.pop('physical_scene', None)
-    if packet.get('suggested_bubble_range') not in BUBBLE_SUGGESTIONS:
-        packet.pop('suggested_bubble_range', None)
-    intent, state = packet['intent'], packet['state']
-    if (not isinstance(intent, str) or not intent.strip() or len(intent) > 500
-            or not isinstance(state, dict) or set(state) - {'inner_stance'} != {'emotion', 'physical', 'relationship'}
-            or any(not isinstance(value, str) or len(value) > (180 if key == 'inner_stance' else 300)
-                   for key, value in state.items())):
-        raise ValueError('语义包的意图或状态格式无效')
-    if 'physical_scene' in packet:
-        scene = packet['physical_scene']
-        extra_fields = {'body_placements', 'describe_posture_only'}
-        if not isinstance(scene, dict) or set(scene) - (_PHYSICAL_TEXT_FIELDS | _PHYSICAL_LIST_FIELDS | extra_fields):
-            raise ValueError('physical_scene 的当前姿势与视线格式无效')
-        if (type(scene.get('describe_posture_only', False)) is not bool
-                or (scene.get('describe_posture_only') and 'body_placements' not in scene)):
-            raise ValueError('physical_scene.describe_posture_only 必须是布尔值，启用时需提供 body_placements')
-        for field, value in scene.items():
-            if field in _PHYSICAL_LIST_FIELDS:
-                _notes(value, 8)
-            elif field == 'body_placements':
-                if (not isinstance(value, list) or len(value) > 8 or any(
-                        not isinstance(item, dict) or set(item) != _BODY_PLACEMENT_FIELDS
-                        or any(not isinstance(text, str) or not text.strip() or len(text) > 120 for text in item.values())
-                        or item['relation'] not in BODY_PLACEMENT_PHRASES for item in value)):
-                    raise ValueError('physical_scene.body_placements 需要有效的部位、关系和落点')
-            elif field in _PHYSICAL_TEXT_FIELDS and value is not None and (
-                    not isinstance(value, str) or not value.strip() or len(value) > 600):
-                raise ValueError('physical_scene 的朝向或接触状态无效')
-    _notes(packet['verbatim'], 16)
-    _notes(packet.get('continuity_facts', []), 6)
-    _notes(packet.get('writing_preferences', []), 8)
-    forbidden = packet['forbidden']
-    if not isinstance(forbidden, dict) or set(forbidden) != {'literal', 'semantic'}:
-        raise ValueError('forbidden 必须包含 literal 和 semantic 数组')
-    _notes(forbidden['literal'], 8)
-    _notes(forbidden['semantic'], 8)
-    slots = []
-    for index, bubble in enumerate(bubbles, 1):
-        if (not isinstance(bubble, dict) or type(bubble.get('index')) is not int
-                or bubble['index'] != index):
-            raise ValueError('语义包气泡序号无效')
-        parts = bubble.get('parts')
-        if not isinstance(parts, list) or not 1 <= len(parts) <= 32:
-            raise ValueError('语义包的气泡片段数量无效')
-        for part in parts:
-            if (not isinstance(part, dict) or set(part) != {'kind', 'required', 'optional'}
-                    or not isinstance(part['kind'], str) or part['kind'] not in _NORMAL_STAGE3_PART_KINDS):
-                raise ValueError('语义片段只接受 kind、required 和 optional')
-            _notes(part['required'], 8)
-            optional = part['optional']
-            if not isinstance(optional, dict) or set(optional) != {'preferred', 'allowed'}:
-                raise ValueError('optional 必须包含 preferred 和 allowed 数组')
-            _notes(optional['preferred'], 6)
-            _notes(optional['allowed'], 6)
-            slots.append(part)
-    return slots, packet
 
 
 def reply_emoji_constraints(packet: dict, messages: list, *, shortcut: bool, approved_options=()) -> dict:
@@ -1133,6 +1046,7 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     reply_layout = reply_layout if reply_layout and 'long_text' in reply_layout else []
     delivery_metadata(raw)
     data.pop('semantic_packet', None)
+    data.pop('physical_scene', None)
     if not slots:
         return json.dumps(data, ensure_ascii=False), {'status': 'no_text'}
     is_description = bool(context.get('description_shortcut_contract'))
@@ -1276,6 +1190,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         guidance = ''
     else:
         guidance = ROLEPLAY_WRITING if is_roleplay else INSTANT_WRITING
+    story_question_budget = is_story and not (is_description or describe_posture_only)
+    if story_question_budget:
+        guidance += '\n' + STORY_PROGRESSION_WRITING
     if packet['state'].get('inner_stance') and not describe_posture_only:
         guidance += '\n' + INNER_STANCE_WRITING
     if uses_physical_scene and not use_agent_material_only:
@@ -1383,6 +1300,7 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         *(str(asset.get('name') or '') for asset in attachments if isinstance(asset, dict)),
     )
     started = time.monotonic()
+    story_rewrite_fallback = None
     for attempt in (1, 2):
         await write('GEMMA_RENDER_REQUEST', {
             'kind': 'gemma_render_request', 'status': 'dispatching', 'model': MODEL,
@@ -1398,6 +1316,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         phase = 'transport'
         try:
             remaining = timeout_seconds - (time.monotonic() - started)
+            if story_rewrite_fallback is not None:
+                remaining = min(remaining, _STORY_REWRITE_TIMEOUT_SECONDS)
             if remaining <= 0:
                 raise asyncio.TimeoutError
             response = await asyncio.wait_for(_complete(request, remaining), remaining)
@@ -1457,6 +1377,23 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
                     'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
                 })
+            if story_question_budget:
+                visible_bubbles = render_envelope_parts(json.loads(envelope))
+                question_budget = story_question_violations(visible_bubbles, verbatim=packet['verbatim'])
+                if question_budget['violation']:
+                    await write('GEMMA_RENDER_NOTICE', {
+                        'kind': 'gemma_render_notice', 'reason': 'story_question_limit',
+                        'model': MODEL, 'attempt': attempt, **question_budget,
+                    })
+                    if attempt == 1 and time.monotonic() - started < timeout_seconds:
+                        story_rewrite_fallback = raw_reply, response
+                        draft = (json.dumps(visible_bubbles, ensure_ascii=False) if len(reply_layout) > 1
+                                 else '\n\n'.join(visible_bubbles))
+                        request = {**request, 'messages': [
+                            *writer_messages, {'role': 'assistant', 'content': draft},
+                            {'role': 'user', 'content': _STORY_QUESTION_REWRITE},
+                        ]}
+                        continue
             if formatted:
                 await write('GEMMA_RENDER_RESULT', {
                     'kind': 'gemma_render_result', 'status': 'success', 'model': MODEL,
@@ -1464,8 +1401,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'raw_output': output, 'display_format': 'requested_ascii_action_suffix',
                 })
             break
-        except (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError, StopIteration, RuntimeError) as exc:
-            if isinstance(exc, (StopIteration, RuntimeError)):
+        except Exception as exc:
+            if story_rewrite_fallback is None and not isinstance(
+                    exc, (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError)):
                 raise
             reason = str(exc.args[0]) if isinstance(exc, SemanticRenderError) else type(exc).__name__
             detail = str(exc.args[1]) if isinstance(exc, SemanticRenderError) and len(exc.args) > 1 else str(exc)
@@ -1475,6 +1413,13 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 'raw_output': output if isinstance(output, str) else None,
                 'error': {'phase': phase, 'reason': reason, 'detail': detail},
             })
+            if story_rewrite_fallback is not None:
+                raw_reply, response = story_rewrite_fallback
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice', 'reason': 'story_question_rewrite_failed',
+                    'model': MODEL, 'attempt': attempt, 'error_type': reason,
+                })
+                break
             if attempt == 2 or phase == 'transport' or time.monotonic() - started >= timeout_seconds:
                 raise SemanticRenderError(reason) from exc
             correction = (f'上一次输出未通过 {phase} 校验（{reason}）。'
