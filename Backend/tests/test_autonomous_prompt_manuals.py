@@ -390,3 +390,24 @@ def test_relationship_replacement_requires_current_supplemental_evidence_and_is_
                               relationship_updater=updater, harness_runner=transport))
     assert result['relationship_state_update'] == harm
     assert [call['source_message_ids'] for call in writes] == [['latest'], ['new']]
+
+
+def test_conditional_preload_covers_semantic_speech_and_romantic_roleplay_intimacy():
+    from Backend.chat_modules.expression_core_bootstrap import conditional_core_names, strict_expression_skills
+
+    # Dual semantic_packet turns preload the compact 136-char speech skill without triggering strict fast-path gate.
+    dual_casual = {'reply_composition': 'semantic_packet', 'relationship_state': {'relationship_stage': 'familiar'}}
+    assert 'speech' in conditional_core_names(dual_casual, '晚上好呀', mode='instant_messaging')
+    assert 'intimacy_expression' not in conditional_core_names(dual_casual, '晚上好呀', mode='instant_messaging')
+    assert strict_expression_skills(dual_casual, '晚上好呀', mode='instant_messaging') == []
+
+    # Romantic partner in virtual_roleplay preloads both speech and intimacy_expression.
+    romantic_rp = {
+        'reply_composition': 'semantic_packet',
+        'relationship_state': {'relationship_stage': 'committed_partner'},
+        'current_scene': {'fields': {'location': {'value': '图书馆'}}},
+    }
+    preloaded = conditional_core_names(romantic_rp, '我坐在你旁边。', mode='virtual_roleplay')
+    assert 'speech' in preloaded
+    assert 'intimacy_expression' in preloaded
+    assert 'relationship' in preloaded

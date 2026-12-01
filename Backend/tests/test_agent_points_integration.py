@@ -121,3 +121,24 @@ def test_game_attempts_settle_success_and_partial_failure(ledger, monkeypatch, m
     else:
         asyncio.run(scenario())
     assert points() == 5 and len(users) == 1 and users[0][-1] == 2
+
+
+def test_local_fast_path_settlement_charges_zero_points_while_dual_bills_normally(ledger):
+    points, users = ledger
+    fast_request = SimpleNamespace(
+        _autonomous_usage={'prompt_tokens': 1800, 'completion_tokens': 120},
+        _autonomous_llm_calls=1, _autonomous_tool_calls=0, _autonomous_billable=False,
+    )
+    dual_request = SimpleNamespace(
+        _autonomous_usage={'prompt_tokens': 4000, 'completion_tokens': 300},
+        _autonomous_llm_calls=1, _autonomous_tool_calls=1, _autonomous_billable=True,
+    )
+    async def scenario():
+        fast_counters = await settle_autonomous_usage(fast_request, 'alice')
+        assert fast_counters['points'] == 0
+        assert points() == 0
+        dual_counters = await settle_autonomous_usage(dual_request, 'alice')
+        assert dual_counters['points'] == 2
+    asyncio.run(scenario())
+    assert points() == 2
+    assert users == [('alice', 1800, 120, 1), ('alice', 4000, 300, 1)]

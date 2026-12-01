@@ -61,3 +61,29 @@ def test_arrays_are_recognized_but_delivery_schema_still_rejects_them():
     assert json.loads(normalized) == [{'text': '完整文字'}]
     with pytest.raises(ValueError, match='JSON object'):
         delivery_metadata(normalized)
+
+
+def test_recovers_premature_root_close_before_semantic_packet():
+    malformed = (
+        '{"bubble_count":1,"bubbles":[{"index":1,"parts":[{"kind":"speech",'
+        '"required":["问好"],"optional":{"preferred":[],"allowed":[]}}]}]},'
+        '"semantic_packet":{"intent":"greet","state":{"emotion":"calm"}},'
+        '"voice_reply":{"enabled":false,"reason":"text"},'
+        '"reply_language":{"language":"Chinese","reason":"zh"}}'
+    )
+    recovered = close_complete_json(malformed)
+    parsed = json.loads(recovered)
+    assert parsed['bubble_count'] == 1
+    assert parsed['semantic_packet']['intent'] == 'greet'
+    assert parsed['voice_reply']['enabled'] is False
+
+
+def test_extracts_complete_leading_object_with_trailing_prose_or_duplicate():
+    payload = {'bubble_count': 1, 'bubbles': [{'index': 1}], 'voice_reply': {'enabled': False}}
+    raw = json.dumps(payload, ensure_ascii=False)
+    assert json.loads(close_complete_json(raw + '\n以上是最终回复。')) == payload
+    assert json.loads(close_complete_json(raw + raw)) == payload
+    assert json.loads(close_complete_json('```json\n' + raw + '\n```\n好的，已生成。')) == payload
+    # Split semantic plan missing ',"semantic_packet":' must NOT be silently truncated.
+    split_plan = '{"bubble_count":1,"bubbles":[]}{"intent":"greet"}'
+    assert close_complete_json(split_plan) == split_plan

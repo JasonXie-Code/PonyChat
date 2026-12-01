@@ -28,11 +28,12 @@ def normalized(result):
         calls = 1
     tools = result.get('tool_call_count', 0) if isinstance(result, dict) else 0
     tools = tools if type(tools) is int and tools >= 0 else 0
+    billable = result.get('billable', True) is not False if isinstance(result, dict) else True
     return {'input_tokens': input_tokens,
             'output_tokens': output_tokens,
             'llm_api_calls': calls,
             'tool_call_count': tools,
-            'points': calls + tools}
+            'points': (calls + tools) if billable else 0}
 
 
 async def meter_user(username, result, *, charge_membership=True):

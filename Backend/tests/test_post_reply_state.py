@@ -145,6 +145,21 @@ def test_async_worker_saves_only_valid_emotion_for_a_reply_without_foreground_st
         assert conn.execute('SELECT count(*) FROM agent_memory_heads').fetchone()[0] == 1
 
 
+def test_background_emotional_state_downgrades_calm_unresolved():
+    calm = worker._background_emotional_state(
+        {'emotion': 'calm, warm, quietly content', 'inner_stance': '', 'unresolved': True}, 1000
+    )
+    assert calm == {'emotion': 'calm, warm, quietly content', 'inner_stance': '', 'unresolved': False, 'updated_at_ms': 1000}
+    hurt = worker._background_emotional_state(
+        {'emotion': '有些失落，还没缓过来', 'inner_stance': '', 'unresolved': True}, 2000
+    )
+    assert hurt['unresolved'] is True
+    explicit_false = worker._background_emotional_state(
+        {'emotion': '有些失落', 'inner_stance': '', 'unresolved': False}, 3000
+    )
+    assert explicit_false['unresolved'] is False
+
+
 @pytest.mark.parametrize('foreground', [True, False])
 def test_background_emotion_keeps_foreground_and_newer_state(database, foreground):
     from Backend.chat_modules.autonomous_service import load_recent_emotional_carryover, save_recent_emotional_carryover

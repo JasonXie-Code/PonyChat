@@ -39,6 +39,39 @@ from Backend.chat_modules.autonomous_reply import render_envelope
     ('Hello, how are you?', {}, {}, None),
     ('我今天喝了一杯热茶。', {'recent_emotional_carryover': {'unresolved': False}}, {}, None),
     ('（望着窗外的雨滴）小雨敲在玻璃上。', {'current_scene': {'fields': {}}}, {}, None),
+    # Weak generic bigram or participant-name overlap must NOT falsely block fast path.
+    ('今天觉得有点累，慢慢休息一下吧。', {
+        'character_profile': '名称：紫悦\n性格认真。',
+        'continuity_memory_matches': [{'content': '紫悦今天觉得有点困，慢慢整理了一下笔记。'}],
+        'continuity_history_matches': [{'messages': [{'content': '今天感觉有点累，休息一下吧。'}]}],
+    }, {}, None),
+    ('紫悦，今晚吃什么呀？', {
+        'character_profile': '名称：紫悦\n性格认真。',
+        'continuity_memory_matches': [{'content': '紫悦今晚在图书馆看书。'}],
+    }, {}, None),
+    # Implicit concrete distant memory recalls (M01 / M02) MUST still escalate.
+    ('傍晚散步又走回碧水湖边了，水面起风挺凉快的。', {
+        'continuity_memory_matches': [{'content': '我和对方在碧水湖边一起划船看晚霞。'}],
+    }, {}, 'memory_hit'),
+    ('天气一下转凉了，衣柜最里面好像还压着几条旧围巾。', {
+        'continuity_memory_matches': [{'content': '对方曾送过我一条浅灰色的旧围巾，收在衣柜里。'}],
+    }, {}, 'memory_hit'),
+    # Calm/warm/happy emotion carryover (even legacy unresolved=True) must NOT block fast path.
+    ('早上好呀，今天精神不错。', {
+        'recent_emotional_carryover': {'emotion': 'calm, warm, quietly content', 'inner_stance': '', 'unresolved': True},
+    }, {}, None),
+    ('今天过得挺开心的。', {
+        'recent_emotional_carryover': {'emotion': 'flustered, warm, curious', 'inner_stance': 'character is cheerful and relaxed', 'unresolved': True},
+    }, {}, None),
+    # Genuine negative/unsettled emotion carryover (e.g. S07 missed meteor shower) MUST still escalate.
+    ('今晚还想一起看书吗？', {
+        'recent_emotional_carryover': {'emotion': '失落、有点委屈，还没缓过来', 'inner_stance': '还在意爽约的事', 'unresolved': True},
+    }, {}, 'emotion_carryover'),
+    ('没事了吧？', {
+        'recent_emotional_carryover': {'emotion': 'startled, hurt, jealous, no longer settled', 'inner_stance': '', 'unresolved': True},
+    }, {}, 'emotion_carryover'),
+    # Dual semantic_packet preloading of speech must NOT trigger fast-path expression_constraint.
+    ('今天心情不错，聊聊天吧。', {'reply_composition': 'semantic_packet'}, {}, None),
 ])
 def test_pre_escalation_is_deterministic(text, context, extra, reason):
     assert router.pre_escalation_reason(context, text, **{'delivery': {}, **extra}) == reason
@@ -251,6 +284,22 @@ async def test_autonomous_normal_wires_request_user_profile_into_fast_path(monke
         'user': {'reference': '用户', 'display_name': '小林'},
         'assistant': {'reference': '角色', 'display_name': '紫悦'},
     }
+
+
+@pytest.mark.asyncio
+async def test_three_short_bubbles_deliver_on_fast_path_while_four_fallback(completion):
+    _, result = completion
+    result['choice'] = model_choice('早安呀！\n\n刚出炉的纸杯蛋糕超香的！\n\n你要不要来一块？')
+    reply, trace, _ = await local_reply()
+    assert reply is not None
+    assert reply.bubble_count == 3
+    assert trace['route_path'] == 'fast_path_12b'
+
+    result['choice'] = model_choice('第一句。\n\n第二句。\n\n第三句。\n\n第四句。')
+    reply4, trace4, _ = await local_reply()
+    assert reply4 is None
+    assert trace4['route_path'] == 'fallback_dual'
+    assert trace4['fallback_reason'] == 'outside_reply_scope'
 
 
 @pytest.mark.asyncio

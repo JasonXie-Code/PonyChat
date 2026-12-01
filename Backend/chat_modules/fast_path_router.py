@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 
 import httpx
 
@@ -47,6 +48,45 @@ _TOOLS = [{
     },
 }]
 _CONFLICT_STAGES = {'broken_up', 'in_conflict', 'mutual_dislike', 'hurtful_dynamic'}
+_EXPLICIT_RECALL_RE = re.compile(
+    r'记得|记不记得|还记得|上次|上回|之前|以前|曾经|那次|那回|那天|那条|那个(?:约定|细节|时候|地方)|'
+    r'当初|当年|后来|还留着|还放着|还压着|那时候|'
+    r'\b(?:remember|last time|back then|that time|previously)\b',
+    re.I,
+)
+_MEMORY_PARTICLE_SPLIT_RE = re.compile(
+    r'[的了着过把被给让在是有不没很太都就也还又再才只最挺更真这那我你他她它咱谁哪啊吧吗嘛呢呀哦哟喔呗'
+    r'\s，。！？、；：“”‘’（）()【】\[\]《》,.!?;:\'"~—\-…/\\]+'
+)
+_MEMORY_GENERIC_TERMS = frozenset({
+    '今天', '明天', '昨天', '今晚', '昨晚', '早上', '晚上', '上午', '下午', '傍晚',
+    '刚才', '刚刚', '现在', '时候', '时间', '一直', '已经', '开始', '继续', '结束',
+    '这次', '上次', '一下', '一点', '一些', '一起', '一样', '一般', '一定', '有点',
+    '觉得', '感觉', '感受', '知道', '明白', '意思', '以为', '希望', '想要', '喜欢',
+    '可以', '可能', '应该', '需要', '必须', '不能', '不会', '没有', '不是', '不要',
+    '不想', '不用', '怎么', '什么', '哪里', '这样', '那样', '这个', '那个', '这些',
+    '那些', '这里', '那里', '自己', '我们', '你们', '他们', '她们', '大家', '别人',
+    '对方', '东西', '事情', '地方', '问题', '情况', '样子', '心情', '心理', '状态',
+    '身体', '动作', '声音', '说话', '告诉', '问问', '看看', '听听', '试试', '慢慢',
+    '轻轻', '好好', '真的', '确实', '其实', '不过', '但是', '因为', '所以', '如果',
+    '虽然', '还是', '或者', '然后', '接着', '而且', '只是', '就是', '出来', '进去',
+    '回来', '过去', '起来', '下来', '过来', '上去', '当前', '前面', '后面', '里面',
+    '外面', '旁边', '上面', '下面', '最近', '以后', '平时', '本来', '原来', '实在',
+    '非常', '特别', '比较', '稍微', '挺好', '不错', '开心', '高兴', '舒服', '难受',
+    '没事', '好的', '好吧', '行吧', '算了', '等等', '一步', '一次', '一遍', '一会',
+    '用力', '轻点', '好像', '有点儿', '一点点', '为什么', '没关系', '一会儿',
+    '休息', '休息一下', '有点累', '累了', '困了', '早安', '晚安', '你好', '谢谢',
+    '辛苦', '聊天', '聊聊', '吃饭', '睡觉', '没事吧', '还好', '还行', '挺好',
+    'the', 'and', 'for', 'that', 'this', 'with', 'from', 'have', 'just', 'like',
+    'know', 'feel', 'want', 'think', 'today', 'about', 'really', 'would', 'could',
+    'should', 'there', 'here', 'what', 'when', 'where', 'very', 'good', 'well',
+    'okay', 'sure', 'yeah', 'hello', 'morning', 'night', 'please', 'thanks',
+})
+_MEMORY_GENERIC_CJK_RE = re.compile(
+    '|'.join(re.escape(term) for term in sorted(
+        (t for t in _MEMORY_GENERIC_TERMS if not t.isascii()), key=len, reverse=True
+    ))
+)
 _ROUTE_RULES = {
     'schedule': r'提醒我|提醒一下我|闹钟|定时(?:发|提醒)|(?:到时|等会|记得).{0,10}(?:叫我|发消息|提醒)|\b(?:remind me|set (?:an? )?alarm|schedule (?:a )?reminder)\b',
     'live_fact': r'天气|气温|下雨|带伞|实时|今天.{0,8}(?:新闻|汇率|股价)|\b(?:weather|forecast|stock price|exchange rate|latest news)\b',
@@ -116,20 +156,135 @@ def _looks_like_untagged_english_cot(output: str, stray_words) -> bool:
     return bool(isinstance(output, str) and _UNTAGGED_COT_MARKER.search(output))
 
 
+def _participant_name_terms(context: dict) -> set[str]:
+    terms: set[str] = set()
+    sources = list(_profile_name_sources(context.get('character_profile')))
+    user_name = _compact_user_profile(context).get('display_name')
+    if user_name:
+        sources.append(str(user_name))
+    for raw in sources:
+        norm = unicodedata.normalize('NFKC', str(raw or '')).strip().lower()
+        if not norm:
+            continue
+        terms.add(norm)
+        for seg in re.findall(r'[\u3400-\u9fff]{2,}|[a-z0-9]{2,}', norm):
+            terms.add(seg)
+            if not seg.isascii() and len(seg) >= 3:
+                for size in (3, 2):
+                    for i in range(len(seg) - size + 1):
+                        terms.add(seg[i:i + size])
+    return terms
+
+
+def _specific_memory_terms(text: str, excluded: set[str]) -> tuple[list[str], list[str]]:
+    """Extract (long_terms, short_terms) filtering particles, generic filler, and participant names."""
+    norm = unicodedata.normalize('NFKC', str(text or '')).lower()
+    norm = _MEMORY_GENERIC_CJK_RE.sub(' ', norm)
+    long_terms: dict[str, None] = {}
+    short_terms: dict[str, None] = {}
+    for chunk in _MEMORY_PARTICLE_SPLIT_RE.split(norm):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        for seg in re.findall(r'[\u3400-\u9fff]{2,}|[a-z0-9]{3,}', chunk):
+            if seg.isdecimal() or seg in _MEMORY_GENERIC_TERMS or seg in excluded:
+                continue
+            if seg.isascii():
+                if len(seg) >= 4:
+                    long_terms.setdefault(seg, None)
+                else:
+                    short_terms.setdefault(seg, None)
+                continue
+            if len(seg) >= 3:
+                long_terms.setdefault(seg, None)
+                for i in range(len(seg) - 2):
+                    tri = seg[i:i + 3]
+                    if tri not in _MEMORY_GENERIC_TERMS and tri not in excluded:
+                        long_terms.setdefault(tri, None)
+            for i in range(len(seg) - 1):
+                bi = seg[i:i + 2]
+                if bi not in _MEMORY_GENERIC_TERMS and bi not in excluded:
+                    short_terms.setdefault(bi, None)
+    return list(long_terms), list(short_terms)
+
+
+def _match_texts(entries, *, is_history: bool) -> list[str]:
+    texts = []
+    for item in entries or ():
+        if not isinstance(item, dict):
+            continue
+        if is_history and isinstance(item.get('messages'), list):
+            joined = '\n'.join(str(m.get('content') or '') for m in item['messages'] if isinstance(m, dict))
+            if joined.strip():
+                texts.append(joined.lower())
+            continue
+        body = str(item.get('content') or item.get('text') or '').strip()
+        if body:
+            texts.append(body.lower())
+    return texts
+
+
+def _distinct_hit_count(terms: list[str], target: str, *, recent_text: str) -> int:
+    """Count non-overlapping matched terms in target that are not already active in recent turns."""
+    hits: list[str] = []
+    for term in terms:
+        if term in target and term not in recent_text:
+            if not any(term in prev or prev in term for prev in hits):
+                hits.append(term)
+    return len(hits)
+
+
+def _has_strong_memory_hit(text: str, context: dict) -> bool:
+    """Escalate on explicit recall cues or high-specificity novel continuity matches."""
+    memory_matches = context.get('continuity_memory_matches') or []
+    history_matches = context.get('continuity_history_matches') or []
+    if not memory_matches and not history_matches:
+        return False
+    if _EXPLICIT_RECALL_RE.search(text or ''):
+        return True
+    excluded = _participant_name_terms(context)
+    long_terms, short_terms = _specific_memory_terms(text, excluded)
+    if not long_terms and not short_terms:
+        return False
+    recent_rows = (context.get('recent_raw_messages') or [])[-8:]
+    recent_text = '\n'.join(str(r.get('content') or '').lower() for r in recent_rows if isinstance(r, dict))
+
+    for body in _match_texts(memory_matches, is_history=False):
+        if any(term in body and term not in recent_text for term in long_terms):
+            return True
+        if _distinct_hit_count(short_terms, body, recent_text=recent_text) >= 2:
+            return True
+
+    for body in _match_texts(history_matches, is_history=True):
+        if any(term in body and term not in recent_text for term in long_terms):
+            return True
+        if _distinct_hit_count(short_terms, body, recent_text=recent_text) >= 2:
+            return True
+
+    return False
+
+
 def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=None,
                           business_tools=None, source_copy=False, speaker=None) -> str | None:
-    if context.get('continuity_memory_matches') or context.get('continuity_history_matches'):
+    if _has_strong_memory_hit(text, context):
         return 'memory_hit'
-    if (context.get('recent_emotional_carryover') or {}).get('unresolved') is True:
+    carryover = context.get('recent_emotional_carryover') or {}
+    if carryover.get('unresolved') is True:
         # autonomous_service already filters this record against its age window.
-        return 'emotion_carryover'
+        emotion = str(carryover.get('emotion') or '').strip()
+        inner_stance = str(carryover.get('inner_stance') or '').strip()
+        if not emotion and not inner_stance:
+            return 'emotion_carryover'
+        from .autonomous_normal import is_unresolved_emotional_state
+        if is_unresolved_emotional_state(emotion, inner_stance):
+            return 'emotion_carryover'
     state = context.get('relationship_state') or context.get('relationship_context') or {}
     if state.get('relationship_stage') in _CONFLICT_STAGES or state.get('user_pressure_level') == 'high':
         return 'relationship_state'
-    from .expression_core_bootstrap import conditional_core_names, relationship_skill_needed
+    from .expression_core_bootstrap import relationship_skill_needed, strict_expression_skills
     if relationship_skill_needed(text, {}):
         return 'relationship_signal'
-    skills = conditional_core_names(context, text, mode=interaction_modes.previous_mode(context))
+    skills = strict_expression_skills(context, text, mode=interaction_modes.previous_mode(context))
     if 'intimacy_expression' in skills or 'speech' in skills:
         return 'expression_constraint'
     constraints = context.get('reply_constraints') or {}
@@ -283,7 +438,7 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
         raw = json.dumps(data, ensure_ascii=False)
         delivery_metadata(raw)
         envelope, count = reply_envelope(raw, preserve_text=True)
-        if not 1 <= count <= 2 or len(output) > 600:
+        if not 1 <= count <= 3 or len(output) > 600:
             trace['fallback_reason'] = 'outside_reply_scope'
             return None
         user_profile = _compact_user_profile(context)

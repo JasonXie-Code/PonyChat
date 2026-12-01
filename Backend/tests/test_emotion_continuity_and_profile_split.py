@@ -401,6 +401,27 @@ def test_post_reply_worker_preserves_unresolved_emotional_self_thread_below_6_po
     assert '还没消气' in staged[0]['content']
 
 
+@pytest.mark.parametrize(('emotion', 'inner_stance', 'expected'), [
+    ('calm, warm, quietly content', '', False),
+    ('thoughtful, honest, slightly self-aware', 'character is relaxed and open', False),
+    ('开心、轻松、愉快', '很享受一起聊天', False),
+    ('flustered, warm, curious', 'character is eager and playful', False),
+    ('已经释怀，和好了', '不再介意之前的小插曲', False),
+    ('有点委屈，还没完全消气', '想等对方先认真解释，暂时不想装作没事', True),
+    ('失落、难过', '还在意流星雨爽约的事', True),
+    ('startled, hurt, jealous, no longer settled', 'cannot let it go yet', True),
+    ('still stung and unsettled', 'unwilling to smooth it over', True),
+    ('mildly deflated but calm and not hostile', 'character still feels let down and does not want to smooth it over on cue', True),
+])
+def test_extract_emotional_carryover_classifies_unresolved_accurately(emotion, inner_stance, expected):
+    extracted = normal._extract_emotional_carryover_state({
+        'emotion': emotion,
+        'inner_stance': inner_stance,
+    })
+    assert extracted is not None
+    assert extracted['unresolved'] is expected
+
+
 def test_modified_runtime_files_have_zero_static_chinese_prose_violations():
     assert _find_static_chinese_prose_violations(ROOT / 'chat_modules/autonomous_service.py') == []
     assert _find_static_chinese_prose_violations(ROOT / 'chat_modules/character.py') == []

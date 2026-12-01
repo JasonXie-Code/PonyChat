@@ -48,7 +48,9 @@ def _background_emotional_state(data, created_ms):
     if (not isinstance(emotion, str) or not isinstance(inner_stance, str)
             or type(data['unresolved']) is not bool or not (emotion.strip() or inner_stance.strip())):
         return None
-    return {**data, 'updated_at_ms': created_ms}
+    from .autonomous_normal import is_unresolved_emotional_state
+    unresolved = data['unresolved'] and is_unresolved_emotional_state(emotion, inner_stance)
+    return {**data, 'unresolved': unresolved, 'updated_at_ms': created_ms}
 
 
 def _persist_emotional_state_on_connection(conn, job, payload) -> None:

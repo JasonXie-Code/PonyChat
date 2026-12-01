@@ -277,3 +277,130 @@ def test_agent_list_retains_latest_completed_result_per_task_kind():
     bg = status.begin(scope(mode='agent_memory', trace='background', conversation=''))
     status.finish(bg, 'success')
     assert {a['run_id'] for a in status.read_all('alice', 'pony', 'normal')} == {'second', 'background'}
+
+
+def test_fast_path_12b_success_publishes_gemma_model_and_zero_points(monkeypatch):
+    from Backend.chat_modules import autonomous_normal as normal
+    from Backend.chat_modules import fast_path_router as router
+    from Backend.chat_modules import semantic_reply_renderer as renderer
+
+    async def no_write(*args, **kwargs):
+        pass
+
+    monkeypatch.setattr(logs, 'write', no_write)
+    monkeypatch.setenv('PONYCHAT_12B_FAST_PATH_ENABLED', '1')
+    mid_status = {}
+
+    async def fake_fast_reply(context, text, *, delivery, preferences, trace, write, timeout_seconds=None):
+        mid_status.update(status.read('alice', 'pony', 'normal', 'conv') or {})
+        trace.update(route_path='fast_path_12b', elapsed_ms=120,
+                     usage={'prompt_tokens': 1200, 'completion_tokens': 80})
+        envelope = json.dumps({
+            'bubbles': [{'index': 1, 'type': 'text', 'purpose': 'answer_user',
+                         'parts': [{'kind': 'speech', 'text': '早上好呀！'}]}],
+            'bubble_count': 1,
+            'reply_language': {'language': 'Chinese', 'reason': 'zh'},
+            'voice_reply': {'enabled': False, 'reason': 'text'},
+        }, ensure_ascii=False)
+        return router.FastPathResult(envelope, 1, 'instant_messaging')
+
+    monkeypatch.setattr(router, 'run_fast_reply', fake_fast_reply)
+    usage_seen = []
+
+    async def scenario():
+        cfg = {'model_name': 'deepseek-flash', renderer.RENDERER_CONFIG_KEY: router.MODEL}
+        async with logs.log_scope('alice', 'pony', 'normal',
+                                  params={'conversation_id': 'conv'}, model_config=cfg):
+            return await normal.run_autonomous_turn(
+                messages=[{'role': 'user', 'content': '早上好。', 'message_id': 'u1'}],
+                character_profile='名称：紫悦\n性格认真。', environment='',
+                model_config=cfg, defer_state=True, allow_fast_path=True,
+                usage_sink=usage_seen.append,
+            )
+
+    turn = asyncio.run(scenario())
+    assert turn['fast_path']['route_path'] == 'fast_path_12b'
+    assert turn['billable'] is False
+    assert usage_seen and usage_seen[0]['billable'] is False
+    assert mid_status['model'] == router.MODEL
+    assert mid_status['activity'] == '正在调用模型'
+    assert mid_status['model_calls'] == 1 and mid_status['tool_calls'] == 0 and mid_status['points'] == 0
+
+    final = status.read('alice', 'pony', 'normal', 'conv')
+    assert final['status'] == 'success'
+    assert final['activity'] == '本次 Agent 任务已结束'
+    assert final['model'] == router.MODEL
+    assert final['model_calls'] == 1
+    assert final['tool_calls'] == 0
+    assert final['points'] == 0
+
+
+def test_fast_path_12b_fallback_to_dual_restores_deepseek_without_ghost_counts(monkeypatch):
+    from Backend.chat_modules import autonomous_normal as normal
+    from Backend.chat_modules import fast_path_router as router
+    from Backend.chat_modules import semantic_reply_renderer as renderer
+
+    async def no_write(*args, **kwargs):
+        pass
+
+    monkeypatch.setattr(logs, 'write', no_write)
+    monkeypatch.setenv('PONYCHAT_12B_FAST_PATH_ENABLED', '1')
+    seen_models = []
+
+    async def failing_fast_reply(context, text, *, delivery, preferences, trace, write, timeout_seconds=None):
+        seen_models.append(('fast', (status.read('alice', 'pony', 'normal', 'conv') or {}).get('model')))
+        trace.update(route_path='tool_escalate:memory', elapsed_ms=80)
+        return None
+
+    monkeypatch.setattr(router, 'run_fast_reply', failing_fast_reply)
+
+    envelope = json.dumps({
+        'bubbles': [{'index': 1, 'type': 'text', 'purpose': 'answer_user',
+                     'parts': [{'kind': 'speech', 'text': '双模型回复。'}]}],
+        'bubble_count': 1,
+        'reply_language': {'language': 'Chinese', 'reason': 'zh'},
+        'voice_reply': {'enabled': False, 'reason': 'text'},
+    }, ensure_ascii=False)
+
+    @logs.logged_harness
+    async def dual_runner(prompt, cfg, tools, **kwargs):
+        seen_models.append(('dual', (status.read('alice', 'pony', 'normal', 'conv') or {}).get('model')))
+        logs.record_event('step/start', {'turn': 1, 'step': 1})
+        logs.record_event('tool/start', {'tool': 'read_memory', 'tool_call_id': 't1'})
+        logs.record_event('tool/execution', {'tool': 'read_memory', 'tool_call_id': 't1'})
+        data = json.loads(envelope)
+        data['semantic_packet'] = {'intent': 'reply'}
+        data['bubbles'][0]['parts'][0] = {'kind': 'speech', 'required': []}
+        return {'finish_reason': 'completed', 'final_response': json.dumps(data),
+                'llm_api_calls': 1, 'tool_call_count': 1,
+                'usage': {'prompt_tokens': 3000, 'completion_tokens': 200}}
+
+    async def fake_render(*args, **kwargs):
+        return envelope, {'status': 'rendered', 'model': router.MODEL}
+
+    monkeypatch.setattr(normal, 'render_semantic_reply', fake_render)
+    usage_seen = []
+
+    async def scenario():
+        cfg = {'model_name': 'deepseek-flash', renderer.RENDERER_CONFIG_KEY: router.MODEL}
+        async with logs.log_scope('alice', 'pony', 'normal',
+                                  params={'conversation_id': 'conv'}, model_config=cfg):
+            return await normal.run_autonomous_turn(
+                messages=[{'role': 'user', 'content': '早上好。', 'message_id': 'u1'}],
+                character_profile='名称：紫悦\n性格认真。', environment='',
+                model_config=cfg, defer_state=True, allow_fast_path=True,
+                harness_runner=dual_runner, usage_sink=usage_seen.append,
+            )
+
+    turn = asyncio.run(scenario())
+    assert turn['fast_path']['route_path'] == 'tool_escalate:memory'
+    assert turn.get('billable', True) is True
+    assert usage_seen and usage_seen[0].get('billable', True) is True
+    assert seen_models == [('fast', router.MODEL), ('dual', 'deepseek-flash')]
+
+    final = status.read('alice', 'pony', 'normal', 'conv')
+    assert final['status'] == 'success'
+    assert final['model'] == 'deepseek-flash'
+    assert final['model_calls'] == 1
+    assert final['tool_calls'] == 1
+    assert final['points'] == 2

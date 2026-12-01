@@ -3,6 +3,60 @@ import json
 import re
 
 
+def _recover_premature_root_close(text):
+    """Remove an unambiguous extra '}' inserted directly before a top-level ',"key":' field."""
+    if not text.startswith('{') or len(text) > 16000:
+        return None
+    decoder = json.JSONDecoder()
+    candidate = text
+    for _ in range(2):
+        try:
+            _, end = decoder.raw_decode(candidate, 0)
+        except json.JSONDecodeError:
+            return None
+        tail = candidate[end:]
+        if not tail.strip():
+            return candidate
+        if end > 0 and candidate[end - 1] == '}' and tail.lstrip().startswith(',"'):
+            candidate = candidate[:end - 1] + tail
+            try:
+                json.loads(candidate)
+                return candidate
+            except json.JSONDecodeError:
+                continue
+        return None
+    return None
+
+
+def _extract_leading_json_object(text):
+    """Extract a complete leading JSON object followed by trailing prose or an extra object."""
+    if not text.startswith('{') or len(text) > 16000:
+        return None
+    decoder = json.JSONDecoder()
+    try:
+        obj, end = decoder.raw_decode(text, 0)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    tail = text[end:].strip()
+    if not tail:
+        return text[:end]
+    if not re.search(r'[{}\[\]<>`~]', tail):
+        return text[:end]
+    if tail.startswith('{') and not re.search(r'[<>`~]', tail):
+        try:
+            obj2, end2 = decoder.raw_decode(tail, 0)
+        except json.JSONDecodeError:
+            return None
+        if isinstance(obj2, dict) and not re.search(r'[<>`~]', tail[end2:]):
+            # Do not silently truncate a split semantic plan missing ',"semantic_packet":'.
+            if set(obj.keys()) == {'bubble_count', 'bubbles'} and 'intent' in obj2:
+                return None
+            return text[:end]
+    return None
+
+
 def _unwrap(raw):
     text = raw.lstrip('\ufeff \t\r\n').rstrip()
     # A single fenced payload may be surrounded by explanatory prose. Never
@@ -48,6 +102,12 @@ def close_complete_json(raw):
         return raw
     except json.JSONDecodeError:
         pass
+    recovered = _recover_premature_root_close(raw)
+    if recovered is not None:
+        return recovered
+    leading = _extract_leading_json_object(raw)
+    if leading is not None:
+        return leading
     if not raw.lstrip().startswith('{') or len(raw) > 16000:
         return original
     stack = []

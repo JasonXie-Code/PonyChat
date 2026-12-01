@@ -125,6 +125,42 @@ async def announce_retry(exc, retry_count):
     })
 
 
+@asynccontextmanager
+async def logged_fast_path(model):
+    """Publish local fast-path progress as non-billable, discarding ghost counts on fallback."""
+    scope = _scope.get()
+    state = {'succeeded': False}
+    if scope is None:
+        yield state
+        return
+    previous_model = scope.get('model') or ''
+    public_status = scope.get('public_status')
+    run_id = 'fast_' + uuid.uuid4().hex
+    model_name = str(model)
+    scope['model'] = model_name
+    await asyncio.to_thread(_publish_status, agent_status.set_model, public_status, model_name)
+    await asyncio.to_thread(_publish_status, agent_status.event, public_status, run_id,
+                            'step/start', {'turn': 1, 'step': 1, 'billable': False})
+    try:
+        yield state
+    finally:
+        if state.get('succeeded'):
+            await asyncio.shield(asyncio.to_thread(
+                _publish_status, agent_status.settle_run, public_status, run_id,
+                {'llm_api_calls': 1, 'tool_call_count': 0, 'billable': False},
+            ))
+        else:
+            scope['model'] = previous_model
+            await asyncio.shield(asyncio.to_thread(
+                _publish_status, agent_status.settle_run, public_status, run_id,
+                {'discard': True, 'billable': False},
+            ))
+            if previous_model:
+                await asyncio.shield(asyncio.to_thread(
+                    _publish_status, agent_status.set_model, public_status, previous_model,
+                ))
+
+
 def logged_normal(function):
     @functools.wraps(function)
     async def wrapped(request, *args, **kwargs):

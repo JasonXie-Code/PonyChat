@@ -75,3 +75,18 @@ def test_empty_and_unattributed_attempts_do_not_bill(monkeypatch):
     asyncio.run(usage.meter_user('alice', {}))
     asyncio.run(usage.meter_user('', {'llm_api_calls': 2, 'tool_call_count': 3}))
     assert calls == []
+
+
+def test_non_billable_local_fast_path_skips_membership_points(monkeypatch):
+    calls = []
+    usage = load_usage(monkeypatch, calls)
+    result = {
+        'usage': {'prompt_tokens': 2400, 'completion_tokens': 160},
+        'llm_api_calls': 1, 'tool_call_count': 0, 'billable': False,
+    }
+    counters = asyncio.run(usage.meter_user('alice', result, charge_membership=True))
+    assert counters == {
+        'input_tokens': 2400, 'output_tokens': 160,
+        'llm_api_calls': 1, 'tool_call_count': 0, 'points': 0,
+    }
+    assert calls == [('tokens', 'alice', 2400, 160, 1)]

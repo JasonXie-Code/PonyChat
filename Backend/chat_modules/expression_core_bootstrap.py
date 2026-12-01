@@ -8,7 +8,8 @@ from .Prompts import CHAT_SKILL_TEXTS, EXPRESSION_PERSPECTIVE_ROUTING_SUFFIX
 
 
 CORE_NAMES = ('evidence', 'reply_expression', 'reply_language', 'voice_reply', 'delivery', 'character_body')
-_RELATIONSHIP_STAGES = {'flirting', 'committed_partner', 'intimate_partner', 'broken_up', 'in_conflict',
+_ROMANTIC_INTIMACY_STAGES = {'flirting', 'committed_partner', 'intimate_partner'}
+_RELATIONSHIP_STAGES = _ROMANTIC_INTIMACY_STAGES | {'broken_up', 'in_conflict',
                         'mutual_dislike', 'hurtful_dynamic'}
 _RELATIONSHIP_TEXT = re.compile(
     r'恋爱|交往|暧昧|约会|好感|伴侣|确定关系|分手|伤害|推倒|堵住|威胁|道歉|'
@@ -26,6 +27,11 @@ _SPEECH_TEXT = re.compile(r'嘴.{0,7}(?:堵|捂|封|占|受限)|闭不上嘴|张
                           r'撒娇|叹气|发(?:出|个).{0,8}(?:声音|气音)|'
                           r'\b(?:gagged|mouth (?:covered|blocked|full)|can.t speak|out of breath|gasping|'
                           r'whimper|sobbing|sigh|imitate the sound)\b', re.I)
+_FLIRTING_INTIMACY_CUE = re.compile(
+    r'贴近|靠过来|靠在|抱紧|怀里|耳边|轻声|撒娇|撩|暧昧|亲密|蹭|舔|抚摸|轻抚|摸摸|吻|拥抱|'
+    r'\b(?:cuddle|snuggle|caress|whisper|flirt|intimate|nuzzle|hold me|kiss)\b',
+    re.I,
+)
 
 
 def relationship_skill_needed(text, state):
@@ -33,21 +39,50 @@ def relationship_skill_needed(text, state):
             or bool(_RELATIONSHIP_TEXT.search(text)))
 
 
-def conditional_core_names(data, text, *, mode):
+def strict_expression_skills(data, text, *, mode):
+    """Return expression skills that reflect active physical/speech constraints for fast-path gating."""
     fields = (data.get('current_scene') or {}).get('fields') or {}
     contact = (fields.get('contact') or {}).get('value')
     contact = contact if isinstance(contact, str) else ''
     voice = (fields.get('voice_state') or {}).get('value')
     voice = voice if isinstance(voice, str) else ''
-    relationship = data.get('relationship_state') or data.get('relationship_context') or {}
     names = []
-    if relationship_skill_needed(text, relationship):
-        names.append('relationship')
     if not _CONTACT_NOT_CURRENT.search(text) and (
             (_INTIMATE_CONTACT.search(contact) and not _CONTACT_NOT_CURRENT.search(contact))
             or (mode == 'virtual_roleplay' and _INTIMATE_CONTACT.search(text))):
         names.append('intimacy_expression')
     if _SPEECH_TEXT.search(text) or (mode == 'virtual_roleplay' and _SPEECH_TEXT.search(voice + ' ' + contact)):
+        names.append('speech')
+    return names
+
+
+def conditional_core_names(data, text, *, mode):
+    fields = (data.get('current_scene') or {}).get('fields') or {}
+    contact = (fields.get('contact') or {}).get('value')
+    contact = contact if isinstance(contact, str) else ''
+    relationship = data.get('relationship_state') or data.get('relationship_context') or {}
+    stage = relationship.get('relationship_stage') if isinstance(relationship, dict) else None
+    semantic_plan = data.get('reply_composition') == 'semantic_packet'
+    strict = strict_expression_skills(data, text, mode=mode)
+    names = []
+    if relationship_skill_needed(text, relationship):
+        names.append('relationship')
+    intimacy_needed = 'intimacy_expression' in strict or (
+        stage in _ROMANTIC_INTIMACY_STAGES and (
+            mode == 'virtual_roleplay'
+            or bool(_INTIMATE_CONTACT.search(text))
+            or bool(_FLIRTING_INTIMACY_CUE.search(text))
+            or (bool(contact.strip()) and not _CONTACT_NOT_CURRENT.search(contact))
+        )
+    )
+    if intimacy_needed:
+        names.append('intimacy_expression')
+    speech_needed = (
+        'speech' in strict
+        or semantic_plan
+        or (mode == 'virtual_roleplay' and stage in _ROMANTIC_INTIMACY_STAGES)
+    )
+    if speech_needed:
         names.append('speech')
     if data.get('description_shortcut_contract') or data.get('story_shortcut_contract'):
         names.append('shortcut')

@@ -81,6 +81,47 @@ def _prompt_relationship_state(state) -> dict:
     return {key: data.get(key) for key in _RELATIONSHIP_CORE_KEYS}
 
 
+_UNRESOLVED_EMOTION_RE = re.compile(
+    r'失落|委屈|难过|伤心|生气|愤怒|恼火|介意|吃醋|嫉妒|焦虑|别扭|担心|不安|尴尬|赌气|'
+    r'受伤|烦躁|冷淡|疏远|刺痛|不开心|不舒服|遗憾|心结|疙瘩|闷气|生闷气|闷闷不乐|余怒|'
+    r'耿耿于怀|压抑|憋屈|失望|寒心|敷衍|被冷落|还没消气|没消气|没释怀|未释怀|未化解|'
+    r'还在意|还在生气|还没缓过来|还没完全走出来|不想翻篇|不愿翻篇|不想装作没事|警惕|防备|抵触|抗拒|'
+    r'恼怒|愧疚|自责|后悔|心寒|冷战|僵持|酸涩|心酸|郁闷|沮丧|低落|不悦|不满|不快|怨气|'
+    r'\b(?:sad|hurt|upset|angry|annoyed|irritated|jealous|envious|disappointed|deflated|'
+    r'anxious|worried|uneasy|unsettled|stung|bruised|slighted|guarded|defensive|cold|'
+    r'distant|sulking|sulky|bitter|resentful|resentment|frustrated|lonely|conflicted|'
+    r'awkward|regretful|guilty|betrayed|neglected|unforgiving|unresolved|lingering|'
+    r'distressed|pained|offended|wounded|heartbroken|unhappy|uncomfortable)\b|'
+    r'\blet down\b|reluctant to forgive|(?:unwilling|does not want|not ready) to (?:smooth|brush|pretend)|'
+    r'no longer settled|keeping distance|cool distance',
+    re.I,
+)
+_RESOLVED_EMOTION_RE = re.compile(
+    r'(?<![没未不])(?:已释怀|已经释怀|彻底释怀|已经和好|和好了|完全消气|消气了|不再介意|不介意了|'
+    r'彻底原谅|翻篇了|已经翻篇|不再难过|不再委屈|不再计较|已经安心)|'
+    r'\b(?:resolved|forgiven|made up|smoothed over|let it go|moved past|'
+    r'no longer upset|no longer hurt|no longer angry|all better now)\b',
+    re.I,
+)
+_LINGERING_NEGATION_RE = re.compile(
+    r'还没.{0,5}(?:消气|释怀|原谅|缓过来|和好|走出来)|没.{0,3}(?:消气|释怀|原谅|翻篇)|'
+    r'未(?:释怀|化解)|不想.{0,4}(?:翻篇|装作没事|原谅)|不愿.{0,4}(?:翻篇|原谅)|'
+    r'still\s+(?:feels?\s+)?(?:stung|hurt|upset|angry|unsettled|guarded|bothered|let down|deflated|disappointed)|'
+    r'no longer settled|(?:unwilling|does not want|not ready) to (?:smooth|brush|pretend)',
+    re.I,
+)
+
+
+def is_unresolved_emotional_state(emotion: str, inner_stance: str = "") -> bool:
+    """Return True only when emotion/inner_stance indicates lingering negative or unsettled tension."""
+    combined = f"{emotion or ''} {inner_stance or ''}".strip()
+    if not combined:
+        return False
+    if _RESOLVED_EMOTION_RE.search(combined) and not _LINGERING_NEGATION_RE.search(combined):
+        return False
+    return bool(_UNRESOLVED_EMOTION_RE.search(combined))
+
+
 def _extract_emotional_carryover_state(packet_state) -> dict | None:
     """Extract short-term emotional carryover fields from semantic_packet.state."""
     if not isinstance(packet_state, dict):
@@ -89,10 +130,15 @@ def _extract_emotional_carryover_state(packet_state) -> dict | None:
     inner_stance = str(packet_state.get("inner_stance") or "").strip()[:180]
     if not emotion and not inner_stance:
         return None
+    explicit_unresolved = packet_state.get("unresolved")
+    if type(explicit_unresolved) is bool and explicit_unresolved is False:
+        unresolved = False
+    else:
+        unresolved = is_unresolved_emotional_state(emotion, inner_stance)
     return {
         "emotion": emotion,
         "inner_stance": inner_stance,
-        "unresolved": True,
+        "unresolved": unresolved,
     }
 
 
@@ -679,7 +725,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
 
     if allow_fast_path and defer_state and model_config.get(RENDERER_CONFIG_KEY) == REPLY_RENDERER_MODEL:
         from . import fast_path_router
-        from .agent_logging import write
+        from .agent_logging import logged_fast_path, write
         if fast_path_router.enabled():
             delivery = delivery_state(window, speaker=speaker_character_id,
                                       main=getattr(request, 'character_id', speaker_character_id))
@@ -698,22 +744,25 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                     else getattr(request, '_normal_user_background', None))
                 if isinstance(raw_user_profile, dict) and raw_user_profile:
                     fast_context = {**prompt_data, 'user_profile': raw_user_profile}
-                local = await fast_path_router.run_fast_reply(
-                    fast_context, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
-                    timeout_seconds=delivery_deadline - time.monotonic())
-                if local is not None and hasattr(business_tools, 'finalize_delivery'):
-                    try:
-                        business_tools.finalize_delivery(json.loads(local.envelope))
-                    except ValueError:
-                        fast_trace.update(route_path='fallback_dual', fallback_reason='delivery_validation')
+                async with logged_fast_path(REPLY_RENDERER_MODEL) as fp_status:
+                    local = await fast_path_router.run_fast_reply(
+                        fast_context, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
+                        timeout_seconds=delivery_deadline - time.monotonic())
+                    if local is not None and hasattr(business_tools, 'finalize_delivery'):
+                        try:
+                            business_tools.finalize_delivery(json.loads(local.envelope))
+                        except ValueError:
+                            fast_trace.update(route_path='fallback_dual', fallback_reason='delivery_validation')
+                            local = None
+                    if local is not None and seal_input is not None and not seal_input():
+                        # The live Harness will drain the pending rows and reply to the full batch.
+                        fast_trace.update(route_path='fallback_dual', fallback_reason='supplemental_input')
                         local = None
-                if local is not None and seal_input is not None and not seal_input():
-                    # The live Harness will drain the pending rows and reply to the full batch.
-                    fast_trace.update(route_path='fallback_dual', fallback_reason='supplemental_input')
-                    local = None
+                    if local is not None:
+                        fp_status['succeeded'] = True
                 if local is not None:
                     counters = {'usage': fast_trace.get('usage', {}), 'llm_api_calls': 1, 'tool_call_count': 0,
-                                'tool_trace': trace, 'automatic_retries': 0}
+                                'tool_trace': trace, 'automatic_retries': 0, 'billable': False}
                     if usage_sink is not None:
                         usage_sink({**counters, 'incomplete': False})
                     await write('NORMAL_12B_FAST_PATH', fast_trace)

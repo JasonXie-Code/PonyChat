@@ -106,10 +106,12 @@ def event(key, run_id, kind, data):
         if state['status'] != 'running':
             return
         run = state['_runs'].setdefault(run_id, {
-            'steps': [], 'tools': [], 'models': 0, 'tool_count': 0, 'recent_tools': []})
+            'steps': [], 'tools': [], 'models': 0, 'tool_count': 0, 'recent_tools': [], 'billable': True})
         if kind in ('step/start', 'step/end', 'assistant/message'):
             if data.get('turn') is None or data.get('step') is None:
                 return
+            if type(data.get('billable')) is bool:
+                run['billable'] = data['billable']
             step = str(data['turn']) + ':' + str(data['step'])
             if step not in run['steps']:
                 run['steps'].append(step)
@@ -139,8 +141,13 @@ def event(key, run_id, kind, data):
 
 def settle_run(key, run_id, result):
     def update(state):
+        if result.get('discard'):
+            state['_runs'].pop(run_id, None)
+            return
         run = state['_runs'].setdefault(run_id, {
-            'steps': [], 'tools': [], 'models': 0, 'tool_count': 0, 'recent_tools': []})
+            'steps': [], 'tools': [], 'models': 0, 'tool_count': 0, 'recent_tools': [], 'billable': True})
+        if type(result.get('billable')) is bool:
+            run['billable'] = result['billable']
         for target, source in (('models', 'llm_api_calls'), ('tool_count', 'tool_call_count')):
             count = result.get(source, 0)
             if type(count) is int and count >= 0:
@@ -194,11 +201,12 @@ def _public(state, now):
     state.pop('_generation', None)
     models = sum(run['models'] for run in runs.values())
     tools = sum(run['tool_count'] for run in runs.values())
+    points = sum(run['models'] + run['tool_count'] for run in runs.values() if run.get('billable', True))
     active = list(dict.fromkeys(name for run in runs.values()
                                for name in run.get('active_tools', {}).values()))
     recent = list(dict.fromkeys(name for run in runs.values()
                                for name in run.get('recent_tools', [])))
-    return {**state, 'model_calls': models, 'tool_calls': tools, 'points': models + tools,
+    return {**state, 'model_calls': models, 'tool_calls': tools, 'points': points,
             'current_tools': active if state['status'] == 'running' else [],
             'recent_tools': recent[-5:],
             'elapsed_ms': max(0, round(((state['finished_at'] or now) - state['started_at']) * 1000))}

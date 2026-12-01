@@ -473,6 +473,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         request._autonomous_usage = attempt.get('usage', {}) if isinstance(attempt, dict) else {}
         request._autonomous_llm_calls = attempt.get('llm_api_calls', 0) if isinstance(attempt, dict) else 0
         request._autonomous_tool_calls = attempt.get('tool_call_count', 0) if isinstance(attempt, dict) else 0
+        request._autonomous_billable = attempt.get('billable', True) is not False if isinstance(attempt, dict) else True
         await settle_autonomous_usage(request, request.username)
         from ..utils import save_chat_debug_log
         await asyncio.shield(save_chat_debug_log(request.username, speaker, 'normal', selected_model,
@@ -523,6 +524,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     request._autonomous_usage = result.get("usage", {})
     request._autonomous_llm_calls = result.get("llm_api_calls", 0)
     request._autonomous_tool_calls = result.get("tool_call_count", 0)
+    request._autonomous_billable = result.get("billable", True) is not False
     # Settle before the delivery boundary: a newer user message can supersede
     # this generated answer before SSE starts, but its model calls still occurred.
     await settle_autonomous_usage(request, request.username)
@@ -588,7 +590,8 @@ async def settle_autonomous_usage(request, effective_username):
     request._autonomous_usage_accounted = True
     result = {'usage': getattr(request, '_autonomous_usage', {}) or {},
               'llm_api_calls': getattr(request, '_autonomous_llm_calls', 0),
-              'tool_call_count': getattr(request, '_autonomous_tool_calls', 0)}
+              'tool_call_count': getattr(request, '_autonomous_tool_calls', 0),
+              'billable': getattr(request, '_autonomous_billable', True) is not False}
     from ..agent_memory.usage import meter_user
     counters = await asyncio.shield(meter_user(effective_username, result, charge_membership=True))
     request._autonomous_accounting = counters
