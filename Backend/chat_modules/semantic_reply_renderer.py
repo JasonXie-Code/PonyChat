@@ -20,6 +20,7 @@ from .expression_context import (
 )
 from .history_rounds import recent_round_messages
 from .normal_plain_text import normal_plain_text
+from .speaker_labels import strip_generated_speaker_labels
 from .normal_reply_count import has_multiple_sentences, requested_ascii_action_suffixes
 from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
 from .reply_json import close_complete_json
@@ -30,6 +31,7 @@ from .semantic_delivery import (
 )
 from .semantic_reply_plan import MAX_CHAT_BUBBLES, _plan
 from .story_questions import story_question_violations
+from .scene_location import fill_location_ancestors, location_for_writer
 from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
@@ -771,6 +773,11 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
     prepared: list[tuple[str, str]] = []
     for index, text in enumerate(texts, 1):
         purpose = 'long_text' if reply_layout and reply_layout[index - 1] == 'long_text' else 'answer_user'
+        stripped = strip_generated_speaker_labels(text)
+        if all(literal not in text or literal in stripped for literal in verbatim):
+            text = stripped
+        if not text.strip() and not reply_layout and expected_count is None:
+            continue
         if purpose == 'answer_user':
             plain = normal_plain_text(text)
             if not plain:
@@ -778,6 +785,8 @@ def _with_model_text(data, output, *, kind, expected_count, ascii_action_suffixe
             if all(literal not in text or literal in plain for literal in verbatim):
                 text = plain
         prepared.append((purpose, text))
+    if not prepared:
+        raise SemanticRenderError('invalid_composition', '回复没有可见正文。')
     can_drop = not reply_layout and expected_count is None
     prepared = _repair_unclosed_parens_across_bubbles(prepared, verbatim, can_drop=can_drop)
     bubbles = []
@@ -847,7 +856,7 @@ def _build_writer_messages(system, material, *, recent_messages, current_batch,
     director_note = {}
     for key in ('reply_language', 'semantic_packet', 'required', 'required_speech', 'required_action',
                 'reply_constraints', 'confirmed_body_placements', 'group_chat', 'image_observation',
-                'avoid_recent_action_repetition', 'delivery'):
+                'avoid_recent_action_repetition', 'confirmed_location', 'delivery'):
         if key in material:
             director_note[key] = material[key]
     if 'optional' in material:
@@ -1085,6 +1094,10 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     if uses_physical_scene and not is_description and 'physical_scene' not in packet and fallback_scene:
         packet['physical_scene'] = fallback_scene
     scene = packet.get('physical_scene') or {}
+    if is_roleplay and (known_location := location_for_writer(context.get('current_scene'))):
+        material['confirmed_location'] = known_location
+        if scene.get('location'):
+            scene['location'] = fill_location_ancestors(scene['location'], known_location)
     placements = None if thought_only else scene.get('body_placements')
     describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
     use_agent_material_only = thought_only or describe_posture_only

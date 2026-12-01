@@ -139,7 +139,7 @@ scene_patch、followup_decision和普通记忆写入交给回复交付后的后�
 
 POST_REPLY_STATE_PROMPT = """你是同一Harness流程的后台状态记录阶段。用户可见回复已固定并已交付，不生成、不修改、不撤回台词，不执行媒体或外部操作。只根据messages、delivered_reply、current_scene记录状态。
 输出且只输出JSON对象，三个字段为scene_patch、memories、followup_decision。
-scene_patch按continuity_rules以第三人称记录，当前场景使用“用户/角色”。此视角仅用于scene_patch；首次场景卡必须初始化六个基础字段，未知value为null。已有场景无变化则reset=false、changes={}。每项变化必须引用allowed_source_ids中的真实消息ID；角色自己行动可引用已交付回复，不能把角色建议写成用户已做。剧情时间按原文推进，旧临时状态不永久延续。
+scene_patch按continuity_rules以第三人称记录，当前场景使用“用户/角色”。此视角仅用于scene_patch；首次场景卡必须初始化六个基础字段，未知value为null。已证实的地区、城镇、建筑、房间和具体位置按continuity_rules分层更新。已有场景无变化则reset=false、changes={}。每项变化必须引用allowed_source_ids中的真实消息ID；角色自己行动可引用已交付回复，不能把角色建议写成用户已做。剧情时间按原文推进，旧临时状态不永久延续。
 messages 里 system_instruction 为 random_event 的内容属于场景旁白，只能支持角色或环境的变化。用户的身体状态、动作、感受和选择以用户亲自确认的普通消息为据；不要从事件卡或角色回复替用户补造这些事实，也不要将其写入记忆或当作用户的授权。
 memories为最多8项数组，大多数普通回合填[]。每项只含content（不超过80字符）、source_message_ids、category、importance（1至10）、certainty（explicit、observed或inferred）、occurred_at（null或带时区的ISO时间）。正文必须是当前角色自己的第一人称“我”（英文对话可用I/my），用已知姓名或称呼指用户，未知时用“对方”；绝不沿用场景卡的“用户/角色”代称。保留真实与虚构、计划与已发生的区别。
 category取fact、preference、episode、activity、commitment、relationship、understanding、self_thread。self_thread记录我自己正在推进的生活、目标、心事或未竟之事，必须有原话或已交付行为依据。短暂动作、姿势、过场、玩笑和本轮格式调整留在场景或历史。只有本轮新增的持久事实、生活偏好、明确约定、关键经历或长期有意义的心态变化才入库；对照recent_memories，重复和小变体不重写。episode和activity自动保存至少7分，其余至少6分。明确要求记住的生活内容及有据可查的词义学习可低于门槛；前者必须覆盖required_memory_ids。表达偏好归personal_preferences。
@@ -344,13 +344,13 @@ continuity = """【回合一致性】
 9. current_scene只记录本会话此刻仍有效的场景状态，不是历史物品或动作档案；先核对旧字段是否仍适用于最新场景，再按最新原文更新或删除。缺失字段保持未知，状态卡不作为强制剧情指令。来源消息仍存在只证明过去发生过，不证明现在仍成立。
 10. 用户明确陈述当前场景、时间、双方姿势、接触或物品时，以该陈述更新对应状态；最新用户原文优先于旧状态卡和错误的历史助手回复。
 11. 新陈述与旧状态冲突时，只更新对应字段及必然后果；引语、假设、疑问、意愿和未来计划不得写成当前状态。
-12. scene_time记录剧情时间，不用服务器时间或消息时间自行推进；location记录当前地点，目的地与计划不等于已经到达。
+12. scene_time记录剧情时间，不用服务器时间或消息时间自行推进。当前地点从大到小分别记录location_region（地区）、location_town（城镇）、location_building（建筑）、location_room（房间）、location_spot（具体位置）；location保留兼容旧场景。进屋、换房间或在房内移动时保留已确认的上级地点；换城镇时核对下级位置，不能沿用旧城镇的建筑或房间。目的地、意愿和计划都不是当前地点。已在目标城镇时直接写拜访具体对象或场所；城镇未知且会影响剧情时先从本会话原文找依据，不能因场景卡漏写就假定人在城外。
 13. user_position和character_position分别记录双方姿势、朝向及相对位置，contact记录持续接触，surroundings记录环境；一方移动不得被写成另一方也移动。更新一方位置时，若另一方原位置描述引用了移动方，必须同时核对并更新另一方的位置描述；这是更新相对关系，不是让另一方移动。依据不足时将无法确认的位置设为null，不补造移动或空间关系。
 14. 状态值会在对话设置中展示，使用第三人称客观描述：已知用户称呼与角色名时使用名称，否则使用“用户”“角色”；不使用会随说话者变化的“我”“你”“我们”，不把主观感受或未完成的动作写成已确认的外部事实。可见回复仍按当前角色人称表达。
 15. 物品字段使用item:物品名，分别记录所有者、当前持有者、位置、数量和消耗状态；明确转让才改变所有权。活动已结束、物品不再参与当前场景或旧的持有/使用描述已失效时，用value:null删除该物品记录；不为保留旧记录猜测物品后来被放在哪里。留在旧地点的物品不自动带入新场景；明确仍携带或继续使用的物品才保留。即使地点没变，活动从喝茶转为其他动作，也要清理已经失效的“正在喝茶”等状态，不能同时保留互相冲突的活动。
-16. 场景有变化时，在最终JSON根对象填写scene_patch，只含reset布尔值和changes对象；每个变化只含value及source_message_ids。value只能是非空字符串或null，字符串最多600字符；物品的所有者、持有者、位置、数量和消耗状态写入同一个说明字符串，不使用嵌套对象或数字值。source_message_ids为1至8个有效来源ID组成的数组。changes及保留后的状态卡均最多48个字段；字段仅允许六个基础场景字段、interaction_mode及item:物品名，物品字段完整名称长度为6至85字符。interaction_mode仅使用instant_messaging或virtual_roleplay，不能设为null。
+16. 场景有变化时，在最终JSON根对象填写scene_patch，只含reset布尔值和changes对象；每个变化只含value及source_message_ids。value只能是非空字符串或null，字符串最多600字符；物品的所有者、持有者、位置、数量和消耗状态写入同一个说明字符串，不使用嵌套对象或数字值。source_message_ids为1至8个有效来源ID组成的数组。changes及保留后的状态卡均最多48个字段；字段仅允许六个基础场景字段、五个location_地点层级、interaction_mode及item:物品名，物品字段完整名称长度为6至85字符。interaction_mode仅使用instant_messaging或virtual_roleplay，不能设为null。
 17. changes提交本轮更新和失效项的删除，未提交字段由程序保留，因此不能通过省略旧字段来清理状态。状态解除或变为未知时使用value:null并附使其失效的当前来源；item字段的null表示直接删除记录，基础字段的null表示未知。只有所有旧字段仍有效且没有变化时changes才为空。
-18. 初次建立状态卡时，changes包含scene_time、location、user_position、character_position、contact和surroundings；未知字段使用null，并记录当前来源，不猜测。
+18. 初次建立状态卡时，changes包含scene_time、location、user_position、character_position、contact和surroundings；未知基础字段使用null，并记录当前来源，不猜测。已确认的地点层级一并按各自来源保存。
 19. 用户原文明示的状态使用对应消息ID；本轮角色实际完成的新动作使用$reply；同一字段同时包含两类依据时保留全部来源。
 20. 最新对话已经转入新的场景（地点转移、剧情时间跳转并进入新活动、明确重开或整体替换）时使用reset=true，不必等用户说“重置”；在changes中提供有依据的新状态，不能提交空changes。reset清空旧场景的时间、地点、姿势、接触、环境和物品，需要继续保留的事实必须有当前依据并一并提交；interaction_mode独立保留，模式变化时显式更新。局部动作、局部时间推进、普通换话题、现实时间经过或局部纠正使用reset=false，但仍须逐项删除不再适用的旧状态；不要把任何姿势变化都当成整体换场景。不猜测跳过期间发生的动作，不因清理记录而声称物品消失、丢弃或所有权转移。
 21. 没有状态卡但任务需要延续更早场景时，按需读取历史寻找最后明确状态；已因场景变化删除的旧状态不能仅凭历史中出现过再次恢复，必须有当前继续有效的依据。scene_patch只作为后台元数据，不写入可见内容。"""

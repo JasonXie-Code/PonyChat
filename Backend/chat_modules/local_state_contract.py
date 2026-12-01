@@ -1,6 +1,7 @@
 """Expose the existing post-reply JSON types explicitly to local models."""
 from ..agent_memory.store import FRAGMENT_CATEGORIES, FRAGMENT_MAX_CHARS
 from .autonomous_scene_state import FIELDS
+from .scene_location import LOCATION_LEVELS
 from .autonomous_normal import _source_message_times
 
 
@@ -12,7 +13,7 @@ def add_local_state_contract(prompt, messages, replies, snapshot, *, allow_emoti
                   'value': {'type': ['string', 'null'], 'maxLength': 600}, 'source_message_ids': refs}}
     changes = {'type': 'object', 'maxProperties': 48,
                'description': '字段名作为键的JSON对象，不是field/value条目数组。未知状态value为null，不编造位置或接触。',
-               'properties': {field: change for field in sorted(FIELDS)},
+               'properties': {field: change for field in sorted(FIELDS | set(LOCATION_LEVELS))},
                'additionalProperties': change}
     if not snapshot['fields']:
         changes['required'] = sorted(FIELDS)

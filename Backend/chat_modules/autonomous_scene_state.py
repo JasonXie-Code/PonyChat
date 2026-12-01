@@ -9,6 +9,7 @@ import sqlite3
 
 from ..agent_memory import evidence
 from ..agent_memory.schema import connect
+from .scene_location import LOCATION_LEVELS, apply_location_changes, visible_location
 
 log = logging.getLogger(__name__)
 
@@ -27,7 +28,7 @@ def validate_patch(value, allowed_sources, *, initial=False, previous=None,
                          ','.join(sorted(FIELDS - changes.keys())))
     clean = {}
     for key, item in changes.items():
-        if key not in FIELDS | {'interaction_mode'} and not (key.startswith('item:') and 5 < len(key) <= 85):
+        if key not in FIELDS | set(LOCATION_LEVELS) | {'interaction_mode'} and not (key.startswith('item:') and 5 < len(key) <= 85):
             raise ValueError('未知场景字段：' + key)
         if not isinstance(item, dict) or set(item) != {'value', 'source_message_ids'}:
             raise ValueError(AUTONOMOUS_SCENE_STATE_TEXT['validate_patch_4'])
@@ -79,8 +80,8 @@ def load_scene(store):
         row = _row(conn, store)
         fields = _valid_fields(conn, store, json.loads(row['fields_json'])) if row else {}
         return {'revision': row['revision'] if row else 0,
-                'fields': {key: {'value': item['value'], 'source_message_ids': list(item['evidence'])}
-                           for key, item in fields.items()}}
+                'fields': visible_location({key: {'value': item['value'], 'source_message_ids': list(item['evidence'])}
+                                            for key, item in fields.items()})}
 
 
 def read_scene_for_user(db_path, username, character_id, conversation_id):
@@ -119,6 +120,7 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
     if patch['reset']:
         # Interaction mode is a conversation setting, not an old scene fact.
         fields = {key: item for key, item in fields.items() if key == 'interaction_mode'}
+    locations, location_sources = {}, {}
     for key, item in patch['changes'].items():
         if '$reply' in item['source_message_ids'] and not reply_ids:
             # 本轮没有保存任何 assistant 段落（回复级重复保护清空，或零文本静默交付）：
@@ -129,6 +131,7 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
         for ref in item['source_message_ids']:
             refs.extend(reply_ids if ref == '$reply' else [ref])
         manifest = {}
+        source_text = []
         for ref in dict.fromkeys(refs):
             # Scene state must not borrow evidence from another private conversation.
             raw = conn.execute(evidence.RAW_SELECT + evidence.RAW_REF_FILTER + " AND m.conversation_id=?4",
@@ -140,10 +143,17 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
             if expected and not evidence.matches(conn, store.username, store.character_id, ref, expected):
                 raise RuntimeError('Scene evidence changed during generation')
             manifest[ref] = fingerprint
+            if key == 'location' or key in LOCATION_LEVELS:
+                source_text.append(str(raw['content'] or ''))
+        if key == 'location' or key in LOCATION_LEVELS:
+            locations[key] = {'value': item['value'], 'evidence': manifest}
+            location_sources[key] = source_text
+            continue
         if key.startswith('item:') and item['value'] is None:
             fields.pop(key, None)
         else:
             fields[key] = {'value': item['value'], 'evidence': manifest}
+    fields = apply_location_changes(fields, locations, location_sources)
     if len(fields) > 48:
         raise ValueError('Scene card exceeds 48 fields')
     conn.execute('''INSERT INTO normal_agent_scene_cards

@@ -9,6 +9,7 @@ import re
 
 from .normal_parts import _normal_stage3_render_parts_bubble
 from .normal_plain_text import normal_plain_text
+from .speaker_labels import strip_generated_speaker_labels
 from .autonomous_wire_format import normalize_used_facts
 
 
@@ -49,7 +50,13 @@ def reply_envelope(raw: str, *, preserve_text: bool = False, source_quote: str |
             if source_quote is not None and bubble['purpose'] == 'source_verbatim':
                 # This text is server-owned tool data, outside the model's raw envelope.
                 part = {"kind": "speech", "text": source_quote}
-            # Validate the model's original boundaries before cleanup can alter them.
+            else:
+                text = strip_generated_speaker_labels(part["text"])
+                if text != part["text"]:
+                    if not text.strip():
+                        continue
+                    part = {**part, "text": text}
+            # Validate the model's original boundaries before general text normalization.
             _, _, error = _normal_stage3_render_parts_bubble({"parts": [part]}, pos, preserve_text=preserve_text)
             if error:
                 raise ValueError(error)

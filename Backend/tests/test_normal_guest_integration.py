@@ -120,7 +120,10 @@ def test_explicit_guest_flows_through_actual_handler_and_original_window(
             start = last_user.index(marker) + len(marker)
             material = json.loads(last_user[start:last_user.index('\n</director_note>', start)])
             rendered.append((speaker, system, material, request['messages']))
-            return {"choices": [{"message": {"content": material['required'][0]}}]}
+            text = material['required'][0]
+            if group := material.get('group_chat'):
+                text = f"[发言者：{group['current_speaker']['name']}] {text}"
+            return {"choices": [{"message": {"content": text}}]}
 
         if use_renderer:
             monkeypatch.setattr(semantic_reply_renderer, '_complete', write_reply)
@@ -296,6 +299,8 @@ def test_explicit_guest_flows_through_actual_handler_and_original_window(
         assert sum(r[0] == "user" and r[1] == "@碧琪" for r in rows) == 1
         assert sum(r[0] == "assistant" and r[2] == "pinkie" and r[3] == "c1" for r in rows) == (3 if use_renderer else 2)
         assert all(r[3] == "c1" for r in rows)
+        assert all('[发言者：' not in (row[1] or '') for row in rows if row[0] == 'assistant')
+        assert all('[发言者：' not in event.get('content', '') for event in events)
         from Backend.agent_memory.participants import read_group_experience
         assert not read_group_experience(database.db_path, username='alice', character_id='outsider')
         private_recall = True

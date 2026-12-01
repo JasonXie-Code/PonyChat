@@ -196,7 +196,7 @@ async def test_dice_route_loads_twenty_visible_rounds_and_the_complete_owned_sce
 
     assert owned.status_code == foreign.status_code == retracted.status_code == 200
     assert owned.json() == {"content": "窗外的雨声停了。"}
-    assert captured[0]["current_scene"] == {"revision": 1, "fields": fields}
+    assert captured[0]["current_scene"] == {"revision": 1, "fields": {**fields, "location_building": "农场小屋"}}
     expected = [content for i, (_, content) in enumerate(rounds) if 20 <= i <= 112 and i not in {108, 109}]
     assert [message["content"] for message in captured[0]["messages"]] == [*expected, "你听到雨声了吗？"]
     assert "current_scene" not in captured[1]

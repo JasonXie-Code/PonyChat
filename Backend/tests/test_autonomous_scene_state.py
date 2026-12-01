@@ -87,7 +87,7 @@ def test_scene_settings_api_requires_login_and_scoped_conversation(db, monkeypat
     asyncio.run(check())
 
 
-def test_long_history_keeps_fixed_card_outside_thirty_message_window(db):
+def test_long_history_keeps_fixed_card_outside_the_recent_round_window(db):
     snapshot = seed(db)
     captured = {}
 
@@ -104,7 +104,7 @@ def test_long_history_keeps_fixed_card_outside_thirty_message_window(db):
         messages=[{'role': 'user' if i % 2 == 0 else 'assistant', 'message_id': str(i),
                    'content': '谈论音乐'} for i in range(81)],
         scene_state=snapshot, character_profile='云杉', environment='', model_config={}, harness_runner=runner))
-    assert len(captured['recent_raw_messages']) == 60
+    assert len(captured['recent_raw_messages']) == 2 * normal.NORMAL_RECENT_ROUNDS
     assert captured['current_scene']['fields']['character_position']['value'] == '趴在地毯上'
     assert 'scene_patch' not in json.loads(result['envelope'])  # Internal state never leaks to UI.
     assert put(db, {})['fields'] == snapshot['fields']
@@ -150,7 +150,7 @@ def test_time_and_explicit_scene_reset_clear_old_pose_and_inventory(db):
     unchanged = put(db, {})
     assert unchanged['fields']['scene_time']['value'] == '傍晚'
     result = put(db, {'scene_time': value('第二天清晨'), 'location': value('车站')}, reset=True)
-    assert set(result['fields']) == {'scene_time', 'location'}
+    assert set(result['fields']) == {'scene_time', 'location', 'location_building'}
 
 
 def test_expired_item_is_deleted_without_clearing_current_scene(db):
@@ -173,7 +173,7 @@ def test_scene_transition_preserves_mode_but_discards_old_scene(db):
     put(db, {'interaction_mode': value('virtual_roleplay')})
     result = put(db, {'scene_time': value('第二天清晨'),
                       'location': value('车站')}, reset=True)
-    assert set(result['fields']) == {'scene_time', 'location', 'interaction_mode'}
+    assert set(result['fields']) == {'scene_time', 'location', 'location_building', 'interaction_mode'}
     assert result['fields']['interaction_mode']['value'] == 'virtual_roleplay'
     switched = put(db, {'interaction_mode': value('instant_messaging'),
                         'location': value(None)}, reset=True)
