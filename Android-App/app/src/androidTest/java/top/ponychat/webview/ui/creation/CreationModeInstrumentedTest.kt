@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,6 +19,7 @@ import top.ponychat.webview.CustomToast
 import top.ponychat.webview.data.api.NetworkClient
 import top.ponychat.webview.data.prefs.AppPreferences
 import top.ponychat.webview.debug.DialogPreviewActivity
+import top.ponychat.webview.ui.chat.ChatDisplaySettingsScreen
 import top.ponychat.webview.ui.theme.PonyChatTheme
 import java.io.File
 
@@ -129,7 +131,7 @@ class CreationModeInstrumentedTest {
         instrumentation.waitForIdleSync()
     }
 
-    private fun longPress(text: String) {
+    private fun longPress(text: String, durationMillis: Long = 700, whilePressed: () -> Unit = {}) {
         await(text)
         val bounds = android.graphics.Rect()
         requireNotNull(find(text)).getBoundsInScreen(bounds)
@@ -137,10 +139,14 @@ class CreationModeInstrumentedTest {
         val down = android.view.MotionEvent.obtain(started, started, android.view.MotionEvent.ACTION_DOWN,
             bounds.centerX().toFloat(), bounds.centerY().toFloat(), 0)
         instrumentation.sendPointerSync(down); down.recycle()
-        SystemClock.sleep(700)
-        val up = android.view.MotionEvent.obtain(started, SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_UP,
-            bounds.centerX().toFloat(), bounds.centerY().toFloat(), 0)
-        instrumentation.sendPointerSync(up); up.recycle()
+        try {
+            SystemClock.sleep(durationMillis)
+            whilePressed()
+        } finally {
+            val up = android.view.MotionEvent.obtain(started, SystemClock.uptimeMillis(), android.view.MotionEvent.ACTION_UP,
+                bounds.centerX().toFloat(), bounds.centerY().toFloat(), 0)
+            instrumentation.sendPointerSync(up); up.recycle()
+        }
     }
 
     @Test fun editTruncatesFutureAndDeleteRemovesSelectedMessage() {
@@ -172,7 +178,7 @@ class CreationModeInstrumentedTest {
             }
             click("云杉")
             click("设置")
-            click("创造模式")
+            click("创造")
             click("返回")
             await(first)
             longPress(first)
@@ -254,6 +260,81 @@ class CreationModeInstrumentedTest {
         }
     }
 
+    @Test fun conversationModeUsesThreeSegmentsAndRequiresThreeSecondHold() {
+        val prefs = AppPreferences(instrumentation.targetContext)
+        val originalMembership = prefs.membershipType
+        val originalDebugMode = prefs.debugMode
+        prefs.membershipType = "admin"
+        prefs.debugMode = false
+        val mode = mutableStateOf("normal")
+        try {
+            ActivityScenario.launch(DialogPreviewActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    androidx.core.view.WindowCompat.setDecorFitsSystemWindows(activity.window, false)
+                    activity.setContent {
+                        PonyChatTheme(darkTheme = true) {
+                            if (mode.value == "creation") {
+                                CreationDisplaySettings(prefs, onBack = {}, onModeSelected = { mode.value = it }, onChanged = {})
+                            } else {
+                                ChatDisplaySettingsScreen(
+                                    prefs = prefs,
+                                    onDismiss = {},
+                                    onSave = {},
+                                    currentMode = mode.value,
+                                    onModeSelected = { mode.value = it },
+                                )
+                            }
+                        }
+                    }
+                }
+                await("普通"); await("创造"); await("游戏")
+                assertNull(find("锁分"))
+                screenshot("conversation-mode-normal.png")
+
+                longPress("游戏", 100)
+                scenario.onActivity { assertEquals("galgame", mode.value) }
+                click("普通")
+                longPress("游戏", 2_500) {
+                    scenario.onActivity { assertEquals("normal", mode.value) }
+                }
+                scenario.onActivity { assertEquals("galgame", mode.value) }
+
+                longPress("游戏", 2_500) {
+                    scenario.onActivity { assertEquals("galgame", mode.value) }
+                    await("锁分", seconds = 1)
+                }
+                scenario.onActivity { assertEquals("galgame_lock", mode.value) }
+                assertNull(find("游戏"))
+                screenshot("conversation-mode-locked.png")
+
+                longPress("锁分", 100)
+                scenario.onActivity { assertEquals("galgame", mode.value) }
+                await("游戏")
+                longPress("游戏", 3_200)
+                await("锁分")
+                click("创造")
+                await("游戏")
+                assertNull(find("锁分"))
+                longPress("游戏", 3_200)
+                await("锁分")
+                click("普通")
+                await("游戏")
+                assertNull(find("锁分"))
+                longPress("游戏", 100)
+                scenario.onActivity { assertEquals("galgame", mode.value) }
+
+                prefs.membershipType = "free"
+                click("普通")
+                longPress("游戏", 3_200)
+                scenario.onActivity { assertEquals("galgame", mode.value) }
+                assertNull(find("锁分"))
+            }
+        } finally {
+            prefs.membershipType = originalMembership
+            prefs.debugMode = originalDebugMode
+        }
+    }
+
     @Test fun realQwenCreationFlow() {
         val token = InstrumentationRegistry.getArguments().getString("previewToken") ?: error("previewToken required")
         val prefs = AppPreferences(instrumentation.targetContext)
@@ -281,23 +362,25 @@ class CreationModeInstrumentedTest {
             screenshot("creation-navigation.png")
             click("云杉")
             click("设置")
-            click("锁分模式")
+            longPress("游戏", 3_200)
+            await("锁分")
             click("返回")
             await("Galgame 锁分模式")
             click("设置")
-            click("游戏模式")
+            click("锁分")
+            await("游戏")
             click("返回")
             await("Galgame 模式")
             click("设置")
-            click("普通对话")
+            click("普通")
             click("返回")
             await("历史对话")
             click("设置")
-            click("创造模式")
+            click("创造")
             await("对话模式")
-            click("普通对话")
+            click("普通")
             await("对话模式")
-            click("创造模式")
+            click("创造")
             click("返回")
             await("创造模式")
             click("新建创作")
