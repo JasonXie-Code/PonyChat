@@ -95,6 +95,7 @@ internal fun ChatViewModel.resetNormalSendState(
     cancelRecoveryJobs: Boolean = true,
     clearUnconfirmedUsers: Boolean = true,
 ) {
+    cancelTempGroupAutoContinue("reset_normal_send_state")
     normalTransportRetryJob?.cancel()
     normalTransportRetryJob = null
     if (cancelRecoveryJobs) {
@@ -181,6 +182,7 @@ fun ChatViewModel.appendUploadingUserMessage(content: String): String? {
     val text = content.trim()
     if (text.isBlank()) return null
     if (_state.value.mode != "normal") return null
+    cancelTempGroupAutoContinue("user_uploading_media", clearErrorSuppression = true)
     clearFailedChatRoundIfNeeded()
     startUsageTracking()
     val quotedMessage = _state.value.quotedMessage
@@ -423,6 +425,7 @@ fun ChatViewModel.retryPendingNormalUserMessage(messageId: String) {
             (msg.messageId == target.id || msg.messageId == target.messageId || chatMessageKey(msg) == targetKey)
     } ?: normalUserRuntimeFromUi(target)
 
+    cancelTempGroupAutoContinue("user_retry_pending", clearErrorSuppression = true)
     cancelNormalGenerationForReschedule()
     val restartedAt = System.currentTimeMillis()
     rememberUnconfirmedNormalUser(targetKey)
@@ -603,6 +606,7 @@ internal fun ChatViewModel.scheduleNormalReply(replyCharacterIds: List<String> =
     if (requestMessages.isEmpty()) return
     val effectiveReplyCharacterIds = consumeNormalReplyCharacters(replyCharacterIds)
     if (normalGenerationStarted || _state.value.isStreaming) {
+        cancelTempGroupAutoContinue("reschedule_normal_reply", clearErrorSuppression = true)
         cancelNormalGenerationForReschedule()
     }
     startNormalReplyGeneration(replyCharacterIds = effectiveReplyCharacterIds, requestMessagesOverride = requestMessages)
@@ -690,6 +694,7 @@ internal fun ChatViewModel.handleNormalNoReplyNotice(
     onNormalReplyRoundFinished()
     if (!isQuotaNoReply) {
         triggerAutoSave(character, saveIntent = "user_edit")
+        maybeStartTempGroupAutoContinue("normal_no_reply")
     }
 }
 
@@ -808,6 +813,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
     val requestMessages = requestMessagesOverride?.mapForServerImages(androidApplication)
         ?: pendingNormalUsersForServer()
     if (requestMessages.isEmpty()) return
+    cancelTempGroupAutoContinue("normal_reply_started", clearErrorSuppression = true)
     normalTransportRetryJob?.cancel()
     normalTransportRetryJob = null
     normalGenerationUserIds.clear()
@@ -978,6 +984,12 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                             )
                         }
                     }
+                    is ChatDelta.TempGroupStateEvent -> {
+                        applyTempGroupState(delta.state, fromReenteredFetch = false)
+                    }
+                    is ChatDelta.SystemNotice -> {
+                        appendUiOnlySystemNotice(delta.noticeKind, delta.noticeText)
+                    }
                     is ChatDelta.Done -> {
                         if (cancelledByServer || noReplyReceived) {
                             currentJobId = delta.jobId
@@ -1023,6 +1035,7 @@ internal fun ChatViewModel.startNormalReplyGeneration(
                         )
                         triggerAutoSave(character)
                         onNormalReplyRoundFinished()
+                        maybeStartTempGroupAutoContinue("normal_reply_done")
                     }
                     is ChatDelta.Error -> {
                         failureHandled = true
@@ -1188,7 +1201,10 @@ internal fun ChatViewModel.startReplyRecoveryPolling(
                     errorDebug = null
                 )
                 stopReplyTimer()
-                if (mode == "normal") onNormalReplyRoundFinished()
+                if (mode == "normal") {
+                    onNormalReplyRoundFinished()
+                    maybeStartTempGroupAutoContinue("normal_reply_recovered")
+                }
                 triggerAutoSave(character)
                 replyRecoveryPollJob = null
                 return@launch
@@ -1234,6 +1250,7 @@ internal fun ChatViewModel.normalAssistantArrivedAfter(startSeq: Int?, startedAt
 fun ChatViewModel.sendSticker(sticker: StickerAsset) {
     if (_state.value.character == null) return
     if (_state.value.mode != "normal") return
+    cancelTempGroupAutoContinue("user_send_sticker", clearErrorSuppression = true)
     clearFailedChatRoundIfNeeded()
     startUsageTracking()
     appendUserStickerMessage(sticker) ?: return

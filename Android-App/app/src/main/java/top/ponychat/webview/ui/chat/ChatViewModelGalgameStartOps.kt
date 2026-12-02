@@ -160,6 +160,8 @@ fun ChatViewModel.sendGalgameStartMessage(season: String, time: String, location
                     is ChatDelta.NoReply -> { }
                     is ChatDelta.AssistantParagraph -> { }
                     is ChatDelta.AssistantAsset -> { }
+                    is ChatDelta.TempGroupStateEvent -> { }
+                    is ChatDelta.SystemNotice -> { }
                     is ChatDelta.Token -> {
                         accumulatedContent += delta.text
                         val now = System.currentTimeMillis()

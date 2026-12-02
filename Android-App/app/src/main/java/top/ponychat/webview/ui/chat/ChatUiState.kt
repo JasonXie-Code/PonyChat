@@ -8,6 +8,7 @@ import top.ponychat.webview.data.model.QuickMessage
 import top.ponychat.webview.data.model.QuotedMessage
 import top.ponychat.webview.data.model.RelationshipPageContent
 import top.ponychat.webview.data.model.StickerAsset
+import top.ponychat.webview.data.model.TempGroupState
 
 data class ChatUiState(
     val messages: List<Message> = emptyList(),
@@ -80,7 +81,8 @@ data class ChatUiState(
     val relationshipStageOverride: String? = null,
     val hasLoadedRelationshipSnapshot: Boolean = false,
     val isLoadingRelationshipSnapshot: Boolean = false,
-    val relationshipSnapshotError: String? = null
+    val relationshipSnapshotError: String? = null,
+    val tempGroupState: TempGroupState = TempGroupState()
 )
 
 data class RandomEventRoll(

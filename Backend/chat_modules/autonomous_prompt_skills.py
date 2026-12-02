@@ -588,7 +588,8 @@ class PromptSkills:
 
     def _semantic_turn_guidance(self, data):
         from .AgentPlanPrompts import (
-            PLAN_MAMMARY_RULES, PLAN_ROLEPLAY_SCENE_RULES, PLAN_THOUGHT_RULES,
+            PLAN_GROUP_CHAT_RULES, PLAN_MAMMARY_RULES, PLAN_ROLEPLAY_SCENE_RULES,
+            PLAN_STALE_RELATIONSHIP_PAGE_RULE, PLAN_THOUGHT_RULES,
             attribution_prompt, has_mammary_topic, semantic_language_cue,
         )
         history = data.get('recent_raw_messages') or []
@@ -598,6 +599,19 @@ class PromptSkills:
         roleplay = self.interaction_mode == 'virtual_roleplay'
         scene = data.get('current_scene')
         guidance = []
+        distinct_speakers = {
+            str(row.get('speaker_character_id') or row.get('speaker_name') or '').strip()
+            for row in history[-12:]
+            if isinstance(row, dict) and row.get('role') == 'assistant'
+            and (row.get('speaker_character_id') or row.get('speaker_name'))
+        }
+        env_text = str(data.get('environment') or '')
+        is_group_turn = bool(data.get('group_chat')) or ('【当前临时群聊】' in env_text) or len(distinct_speakers) >= 2
+        if is_group_turn:
+            guidance.append(PLAN_GROUP_CHAT_RULES)
+        rel_ctx = data.get('relationship_context')
+        if isinstance(rel_ctx, dict) and isinstance(rel_ctx.get('relationship_page'), dict) and rel_ctx['relationship_page']:
+            guidance.append(PLAN_STALE_RELATIONSHIP_PAGE_RULE)
         if roleplay or scene is not None:
             guidance.append(PLAN_ROLEPLAY_SCENE_RULES)
         if thought:

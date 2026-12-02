@@ -624,6 +624,36 @@ data class ChatRequest(
     @SerializedName("normal_engine") val normalEngine: String = "harness"
 )
 
+@Immutable
+data class TempGroupParticipant(
+    @SerializedName("character_id") val characterId: String = "",
+    val name: String = "",
+    @SerializedName("is_primary") val isPrimary: Boolean = false
+)
+
+@Immutable
+data class TempGroupState(
+    val active: Boolean = false,
+    @SerializedName("should_auto_continue") val shouldAutoContinue: Boolean = false,
+    val participants: List<TempGroupParticipant> = emptyList(),
+    @SerializedName("auto_continue_count") val autoContinueCount: Int = 0,
+    @SerializedName("max_auto_continue") val maxAutoContinue: Int = 10
+)
+
+data class GroupContinueRequest(
+    @SerializedName("character_id") val characterId: String,
+    @SerializedName("conversation_id") val conversationId: String,
+    @SerializedName("client_id") val clientId: String = "android",
+    @SerializedName("last_message_id") val lastMessageId: String? = null,
+    @SerializedName("mode") val mode: String = "normal",
+    @SerializedName("reentered") val reentered: Boolean = false
+)
+
+data class TempGroupStopRequest(
+    @SerializedName("character_id") val characterId: String,
+    @SerializedName("conversation_id") val conversationId: String,
+)
+
 // ==================== 版本更新 ====================
 
 data class AppVersionResponse(

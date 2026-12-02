@@ -4,6 +4,7 @@ import top.ponychat.webview.util.DebugLog
 import top.ponychat.webview.util.httpErrorForDisplay
 import top.ponychat.webview.util.toUserMessage
 import com.google.gson.Gson
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -228,6 +229,10 @@ class ChatRepository(private val prefs: AppPreferences) {
                             val mid = jo.optString("assistant_message_id", "").trim()
                             if (mid.isNotEmpty()) emit(ChatDelta.ServerAssistantId(mid))
                         }
+                        return false
+                    }
+                    "temp_group_state", "system_notice" -> {
+                        parseTempGroupSseDelta(data, gson)?.let { emit(it) }
                         return false
                     }
                     "done" -> {
@@ -497,6 +502,201 @@ class ChatRepository(private val prefs: AppPreferences) {
             // Socket failure is not server rejection: retain normal mode recovery.
             if (e is CancellationException || (isNormalMode && e is java.io.IOException)) throw e
             emit(ChatDelta.Error(e.toUserMessage("消息发送失败，请检查网络后重试")))
+        } finally {
+            cancelHandle?.dispose()
+        }
+    }.flowOn(Dispatchers.IO)
+
+    /**
+     * Best-effort query for active temporary group state in a normal conversation.
+     * Gracefully returns null on 404 or network errors (e.g. older servers).
+     */
+    suspend fun getTempGroupState(
+        characterId: String,
+        conversationId: String,
+    ): TempGroupState? = withContext(Dispatchers.IO) {
+        if (characterId.isBlank() || conversationId.isBlank()) return@withContext null
+        try {
+            val resp = api().getConversationTempGroup(
+                characterId = characterId,
+                conversationId = conversationId,
+            )
+            if (resp.isSuccessful) resp.body() else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            DebugLog.d(TAG, "getTempGroupState ignored error: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Best-effort request to terminate an active temporary group session when leaving the chat
+     * (e.g. returning to the character list). Gracefully ignores 404/network errors on older servers.
+     */
+    suspend fun stopTempGroupSession(
+        characterId: String,
+        conversationId: String,
+    ): TempGroupState? = withContext(Dispatchers.IO) {
+        if (characterId.isBlank() || conversationId.isBlank()) return@withContext null
+        try {
+            val resp = api().stopConversationTempGroup(
+                TempGroupStopRequest(
+                    characterId = characterId,
+                    conversationId = conversationId,
+                )
+            )
+            if (resp.isSuccessful) resp.body() else null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            DebugLog.d(TAG, "stopTempGroupSession ignored error: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Streams one auto-continue turn for an active temporary group chat via SSE.
+     * Cancelling the collecting coroutine immediately aborts the underlying OkHttp call.
+     */
+    fun streamTempGroupContinue(request: GroupContinueRequest): Flow<ChatDelta> = flow {
+        val baseUrl = prefs.effectiveApiBase().trimEnd('/')
+        val url = "$baseUrl/api/chat/group-continue"
+        val bodyJson = gson.toJson(request)
+        val reqBody = bodyJson.toRequestBody("application/json".toMediaType())
+        val clientIdForRequest = request.clientId.ifBlank { "android" }
+        val builder = Request.Builder()
+            .url(url)
+            .post(reqBody)
+            .addHeader("Content-Type", "application/json")
+            .addHeader("Accept", "text/event-stream")
+            .addHeader("X-Client-Id", clientIdForRequest)
+            .addHeader("X-PonyChat-Web-Images", "receipt-v1")
+        prefs.authToken.takeIf { it.isNotBlank() }?.let { builder.addHeader("X-Chat-Auth", it) }
+        DebugLog.d(
+            TAG,
+            "[streamTempGroupContinue] POST $url char=${request.characterId.take(12)} conv=${request.conversationId.take(12)} reentered=${request.reentered}"
+        )
+        val call = NetworkClient.chatJsonResponseHttpClient.newCall(builder.build())
+        val cancelHandle = coroutineContext[Job]?.invokeOnCompletion {
+            runCatching { call.cancel() }
+        }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    if (response.code == 429) {
+                        val body = response.body?.string() ?: ""
+                        val quotaMsg = try {
+                            val json = JSONObject(body)
+                            val detail = json.optJSONObject("detail")
+                            detail?.optString("message")?.ifBlank { null }
+                                ?: detail?.optString("reason")?.ifBlank { null }
+                                ?: "今日积分已用完"
+                        } catch (_: Exception) { "今日积分已用完" }
+                        emit(ChatDelta.QuotaExceeded(quotaMsg))
+                        return@flow
+                    }
+                    emit(ChatDelta.Error("group_continue HTTP ${response.code}"))
+                    return@flow
+                }
+
+                val respBody = response.body ?: run {
+                    emit(ChatDelta.Error("group_continue empty body"))
+                    return@flow
+                }
+                val jobIdHolder: Array<String?> = arrayOfNulls(1)
+                var structuredDoneEmitted = false
+                val bubbleDisplayPacer = BubbleDisplayPacer()
+                val contentType = (response.header("Content-Type") ?: "").lowercase()
+                val useSseLines = !contentType.contains("application/json")
+                if (useSseLines) {
+                    respBody.charStream().buffered().use { reader ->
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (!coroutineContext.isActive) return@flow
+                            if (line.startsWith("data:")) {
+                                val data = line.removePrefix("data:").trim()
+                                if (data == "[DONE]") {
+                                    if (!structuredDoneEmitted) {
+                                        emit(ChatDelta.Done(jobIdHolder[0]))
+                                    }
+                                    break
+                                }
+                                var payload = data
+                                var isDoneEvent = false
+                                try {
+                                    if (data.startsWith("{")) {
+                                        val jo = JSONObject(data)
+                                        if (jo.optString("type", "") == "done") {
+                                            structuredDoneEmitted = true
+                                            isDoneEvent = true
+                                        }
+                                        bubbleDisplayPacer.pace(jo, compensateElapsed = true)
+                                        payload = jo.toString()
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                }
+                                if (emitFromChatPayload(payload, jobIdHolder)) return@flow
+                                if (isDoneEvent) break
+                            }
+                        }
+                    }
+                } else {
+                    val raw = respBody.string()
+                    val events = runCatching { JSONObject(raw).optJSONArray("events") }.getOrNull()
+                    if (events != null) {
+                        for (i in 0 until events.length()) {
+                            if (!coroutineContext.isActive) return@flow
+                            val e = events.get(i)
+                            if (e is JSONObject) {
+                                if (e.optString("type", "") == "done") structuredDoneEmitted = true
+                                bubbleDisplayPacer.pace(e, compensateElapsed = false)
+                                if (emitFromChatPayload(e.toString(), jobIdHolder)) return@flow
+                            }
+                        }
+                        if (!structuredDoneEmitted) {
+                            emit(ChatDelta.Done(jobIdHolder[0]))
+                        }
+                    } else {
+                        for (line in raw.lineSequence()) {
+                            if (!coroutineContext.isActive) return@flow
+                            if (line.startsWith("data:")) {
+                                val data = line.removePrefix("data:").trim()
+                                if (data == "[DONE]") {
+                                    if (!structuredDoneEmitted) emit(ChatDelta.Done(jobIdHolder[0]))
+                                    break
+                                }
+                                var payload = data
+                                var isDoneEvent = false
+                                try {
+                                    if (data.startsWith("{")) {
+                                        val jo = JSONObject(data)
+                                        if (jo.optString("type", "") == "done") {
+                                            structuredDoneEmitted = true
+                                            isDoneEvent = true
+                                        }
+                                        bubbleDisplayPacer.pace(jo, compensateElapsed = false)
+                                        payload = jo.toString()
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                }
+                                if (emitFromChatPayload(payload, jobIdHolder)) return@flow
+                                if (isDoneEvent) break
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!coroutineContext.isActive) return@flow
+            DebugLog.w(TAG, "[streamTempGroupContinue] error: ${e.message}", e)
+            emit(ChatDelta.Error(e.message ?: "group_continue_failed"))
         } finally {
             cancelHandle?.dispose()
         }
@@ -932,4 +1132,31 @@ sealed class ChatDelta {
         val speakerAvatar: String? = null,
         val displayOverdue: Boolean = false,
     ) : ChatDelta()
+    data class TempGroupStateEvent(
+        val state: TempGroupState,
+    ) : ChatDelta()
+    data class SystemNotice(
+        val noticeKind: String,
+        val noticeText: String,
+    ) : ChatDelta()
+}
+
+internal fun parseTempGroupSseDelta(data: String, gson: Gson = Gson()): ChatDelta? {
+    val trimmed = data.trim()
+    if (!trimmed.startsWith("{")) return null
+    val root = runCatching { JsonParser.parseString(trimmed).asJsonObject }.getOrNull() ?: return null
+    val type = root.get("type")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+    return when (type) {
+        "temp_group_state" -> {
+            val state = runCatching { gson.fromJson(root, TempGroupState::class.java) }.getOrNull()
+                ?: TempGroupState()
+            ChatDelta.TempGroupStateEvent(state)
+        }
+        "system_notice" -> {
+            val kind = root.get("notice_kind")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+            val text = root.get("notice_text")?.takeIf { !it.isJsonNull }?.asString?.trim().orEmpty()
+            if (text.isEmpty()) null else ChatDelta.SystemNotice(noticeKind = kind, noticeText = text)
+        }
+        else -> null
+    }
 }

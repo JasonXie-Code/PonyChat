@@ -28,6 +28,8 @@ internal const val NO_REPLY_KIND_CHARACTER_SILENCE = "character_silence"
 internal const val NO_REPLY_KIND_USER_STOP = "user_stop"
 internal const val NO_REPLY_KIND_CHARACTER_DEAD = "character_dead"
 internal const val NO_REPLY_KIND_SYSTEM_SKIP = "system_skip"
+internal const val SYSTEM_NOTICE_KIND_TEMP_GROUP_LEAVE = "temp_group_leave"
+internal const val SYSTEM_NOTICE_KIND_TEMP_GROUP_DISSOLVED = "temp_group_dissolved"
 
 private val GENERIC_CHARACTER_NAMES = setOf("角色", "主角色", "未命名角色", "未知角色", "unknown")
 
@@ -36,6 +38,8 @@ internal fun normalizeNoReplyKind(kind: String?): String = when (kind?.trim()?.l
     NO_REPLY_KIND_USER_STOP -> NO_REPLY_KIND_USER_STOP
     NO_REPLY_KIND_CHARACTER_DEAD -> NO_REPLY_KIND_CHARACTER_DEAD
     NO_REPLY_KIND_SYSTEM_SKIP -> NO_REPLY_KIND_SYSTEM_SKIP
+    SYSTEM_NOTICE_KIND_TEMP_GROUP_LEAVE -> SYSTEM_NOTICE_KIND_TEMP_GROUP_LEAVE
+    SYSTEM_NOTICE_KIND_TEMP_GROUP_DISSOLVED -> SYSTEM_NOTICE_KIND_TEMP_GROUP_DISSOLVED
     else -> NO_REPLY_KIND_SYSTEM_SKIP
 }
 
@@ -94,6 +98,23 @@ internal fun buildUiOnlyNoReplyNoticeMessage(
         sequenceNumber = null,
         allowRealtimeAnimation = true,
         noReplyKind = normalizedKind,
+    )
+}
+
+internal fun buildUiOnlySystemNoticeMessage(
+    noticeKind: String?,
+    noticeText: String?,
+    existingMessages: List<Message>,
+    nowMs: Long = System.currentTimeMillis(),
+): Message? {
+    val cleanText = noticeText?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return buildUiOnlyNoReplyNoticeMessage(
+        noReplyKind = noticeKind,
+        noReplyHint = cleanText,
+        characterName = null,
+        existingMessages = existingMessages,
+        nowMs = nowMs,
+        isDebug = false,
     )
 }
 

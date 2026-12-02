@@ -1284,18 +1284,22 @@ def test_roleplay_deduplicates_required_speech_and_action_and_formats_mixed_body
     assert "别碰那块石头" in raw
 
 
-def test_stray_semantic_english_logs_notice_without_blocking_reply(monkeypatch):
+def test_stray_semantic_english_rewrites_on_attempt1_and_falls_back_on_attempt2(monkeypatch):
     plan = agent_plan()
     plan["semantic_packet"]["intent"] = "character watches user carefully and notes the code"
     plan["semantic_packet"]["verbatim"] = ["AlphaCode"]
     plan["bubbles"][0]["parts"][1]["required"] = ["character acknowledges user seeing the silk carefully"]
     calls = []
     notices = []
+    outputs = iter([
+        "Jason，但 Seeing 你这么认真，我记下了 AlphaCode。",
+        "Jason，见你这么认真，我记下了 AlphaCode。",
+    ])
 
     async def complete(request, _timeout):
         calls.append(request)
         assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
-        return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+        return model_response(next(outputs))
 
     async def write(stage, data):
         if stage == "GEMMA_RENDER_NOTICE":
@@ -1317,9 +1321,10 @@ def test_stray_semantic_english_logs_notice_without_blocking_reply(monkeypatch):
         },
         timeout_seconds=8,
     ))
-    assert report["attempts"] == 1
-    assert len(calls) == 1
-    assert "Seeing" in raw and "Jason" in raw and "AlphaCode" in raw
+    assert report["attempts"] == 2
+    assert len(calls) == 2
+    assert "Seeing" in calls[1]["messages"][0]["content"]
+    assert "Seeing" not in raw and "Jason" in raw and "AlphaCode" in raw
     assert notices == [{
         "kind": "gemma_render_notice",
         "reason": "stray_semantic_english",
@@ -1327,6 +1332,54 @@ def test_stray_semantic_english_logs_notice_without_blocking_reply(monkeypatch):
         "attempt": 1,
         "words": ["Seeing"],
     }]
+
+    # Clean Chinese reply takes only 1 attempt (0 extra latency).
+    clean_calls = []
+
+    async def complete_clean(request, _timeout):
+        clean_calls.append(request)
+        return model_response("Jason，见你这么认真，我记下了 AlphaCode。")
+
+    monkeypatch.setattr(renderer, "_complete", complete_clean)
+    clean_raw, clean_report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：珍奇",
+            "user_profile": {"display_name": "Jason"},
+            "current_user_batch": [{"role": "user", "content": "编号是 AlphaCode。"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert clean_report["attempts"] == 1
+    assert len(clean_calls) == 1
+    assert "AlphaCode" in clean_raw
+
+    # Stubborn stray token on attempt 2 logs notice and returns gracefully without crashing.
+    stubborn_notices = []
+
+    async def complete_stubborn(request, _timeout):
+        return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+
+    async def write_stubborn(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            stubborn_notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete_stubborn)
+    monkeypatch.setattr(renderer, "write", write_stubborn)
+    stubborn_raw, stubborn_report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：珍奇",
+            "user_profile": {"display_name": "Jason"},
+            "current_user_batch": [{"role": "user", "content": "编号是 AlphaCode。"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert stubborn_report["attempts"] == 2
+    assert "Seeing" in stubborn_raw
+    assert [n["attempt"] for n in stubborn_notices] == [1, 2]
 
 
 def test_semantic_language_cue_selects_single_direction_for_zh_and_en():

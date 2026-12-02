@@ -112,7 +112,7 @@ _HUMANOID_FORM_RE = re.compile(
 )
 _PONY_HAND_WORDS_RE = re.compile(
     r'手指|指尖|指腹|五指|十指|大拇指|拇指|食指|中指|无名指|小拇指|小指|指甲|'
-    r'手掌|掌心|手心|手背|手腕|拳头|双掌|双手|手中|手里|捧在手|伸出手|抬起手|举起手|拍手|牵着手|握紧手'
+    r'手掌|掌心|手心|手背|手腕|拳头|双掌|双手|手中|手里|捧在手|伸出手|伸手|抬起手|举起手|拍手|牵着手|握紧手'
 )
 _OTHER_PERSON_HAND_PREFIX_RE = re.compile(r'(?:你的|你那|用户的|对方的|人类的|他的|她的|他那|她那|你)[^，。！？；\n]{0,4}$')
 _PROFILE_CODE_FENCE_RE = re.compile(r'^[ \t]*```(?:md|markdown)?[ \t]*$', re.IGNORECASE)
@@ -1304,6 +1304,9 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     if group_chat:
         material['group_chat'] = group_chat
         system += '\n\n' + GROUP_CHAT_WRITING
+        if isinstance(group_chat.get('cut_in'), dict):
+            from .TempGroupPrompts import TEMP_GROUP_WRITER_CUT_IN_NOTE
+            system += '\n\n' + TEMP_GROUP_WRITER_CUT_IN_NOTE
     if reply_layout:
         system += ('\n本轮按以下顺序交付消息，此处覆盖普通的空行分隔规则。'
                    'bubble 是纯文本气泡，按需要使用单换行，省略 Markdown。'
@@ -1357,6 +1360,7 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     )
     started = time.monotonic()
     story_rewrite_fallback = None
+    stray_rewrite_fallback = None
     for attempt in (1, 2):
         await write('GEMMA_RENDER_REQUEST', {
             'kind': 'gemma_render_request', 'status': 'dispatching', 'model': MODEL,
@@ -1440,6 +1444,13 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
                     'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
                 })
+                if attempt == 1 and time.monotonic() - started < timeout_seconds:
+                    stray_rewrite_fallback = raw_reply, response
+                    raise SemanticRenderError(
+                        'stray_semantic_english',
+                        f'正文中混入了外语词（{", ".join(leaked_en[:4])}），请严格使用目标语言自然改写，'
+                        '保留全部原意、情绪与逐字引文，不残留任何未允许的外语词。',
+                    )
             if story_question_budget:
                 visible_bubbles = render_envelope_parts(json.loads(envelope))
                 question_budget = story_question_violations(visible_bubbles, verbatim=packet['verbatim'])
@@ -1465,7 +1476,8 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 })
             break
         except Exception as exc:
-            if story_rewrite_fallback is None and not isinstance(
+            has_attempt2_fallback = story_rewrite_fallback is not None or (attempt == 2 and stray_rewrite_fallback is not None)
+            if not has_attempt2_fallback and not isinstance(
                     exc, (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError)):
                 raise
             reason = str(exc.args[0]) if isinstance(exc, SemanticRenderError) else type(exc).__name__
@@ -1483,12 +1495,19 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'model': MODEL, 'attempt': attempt, 'error_type': reason,
                 })
                 break
+            if attempt == 2 and stray_rewrite_fallback is not None:
+                raw_reply, response = stray_rewrite_fallback
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english_rewrite_failed',
+                    'model': MODEL, 'attempt': attempt, 'error_type': reason,
+                })
+                break
             if attempt == 2 or phase == 'transport' or time.monotonic() - started >= timeout_seconds:
                 raise SemanticRenderError(reason) from exc
             correction = (f'上一次输出未通过 {phase} 校验（{reason}）。'
                           + (detail if phase in {'decode_output', 'reply_envelope', 'shortcut_delivery'}
                              or reason.startswith('staged_media_')
-                             or reason == 'thought_perspective' else '')
+                             or reason in {'thought_perspective', 'stray_semantic_english'} else '')
                           + ('台词只保留一句完整的话。' if reason == 'plain_sentence_count' else '')
                           + ('去掉额外 Emoji，逐字引文里的原符号照常保留。' if reason == 'forbidden_emoji' else '')
                           + ('从 delivery.emoji_options 选一个候选原样使用一次。' if reason == 'unapproved_emoji_choice' else '')

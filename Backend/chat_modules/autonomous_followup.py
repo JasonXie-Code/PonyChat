@@ -25,6 +25,12 @@ def eligibility(business):
         # The scheduler owns the main conversation and cannot impersonate its
         # temporary guest on a later turn. Preserve the existing guest boundary.
         return 'temporary_guest_speaker'
+    if (getattr(request, '_temp_group_active_for_turn', False)
+            or getattr(request, '_normal_temp_group_auto_continue', False)):
+        return 'temp_group_active'
+    from .temp_group_session import is_temp_group_active, resolve_db_path
+    if is_temp_group_active(resolve_db_path(), request.username, request.character_id, request.conversation_id):
+        return 'temp_group_active'
     if getattr(request, '_is_new_contact_opening', False):
         return 'new_contact_opening'
     if getattr(business.shortcut, 'description', False):

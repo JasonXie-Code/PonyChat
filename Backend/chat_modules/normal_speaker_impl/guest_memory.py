@@ -463,7 +463,11 @@ async def prepare_normal_reply_speaker(request: ChatRequest) -> None:
         main_name=str(main_char.get("name") or main_id).strip(),
     )
     quoted_reply_id = quoted_reply_character_id(request)
-    if reply_id != quoted_reply_id and not character_name_appears_in_recent_context(reply_char, recent_text):
+    if (
+        not bool(getattr(request, "_normal_temp_group_bypass_mention_check", False))
+        and reply_id != quoted_reply_id
+        and not character_name_appears_in_recent_context(reply_char, recent_text)
+    ):
         raise HTTPException(
             status_code=400,
             detail={

@@ -300,6 +300,13 @@ async def _normal_authenticated_intake(request, client_id, auth, model, *, use_j
             if not request.conversation_id or request.conversation_id == previous.request.conversation_id:
                 return await previous.subscribe(use_json=use_json)
         existing = registry().get(key)
+        if existing is not None and getattr(existing, 'is_temp_group_continue', False):
+            existing.supersede_for_user_interjection()
+            try:
+                await asyncio.wait_for(existing.done.wait(), timeout=2.0)
+            except asyncio.TimeoutError:
+                pass
+            continue
         if existing is None:
             break
         if existing.input_failed:

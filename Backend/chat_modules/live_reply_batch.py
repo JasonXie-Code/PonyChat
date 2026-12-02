@@ -254,6 +254,13 @@ async def batch_intake(request, client_id, auth, model, *, use_json, handler):
                 return await previous.subscribe(accepted=previous.receipt(rows) if isinstance(previous, ReplyBatch) else None,
                                                 use_json=use_json)
         batch = registry().get(key)
+        if batch is not None and getattr(batch, 'is_temp_group_continue', False):
+            batch.supersede_for_user_interjection()
+            try:
+                await asyncio.wait_for(batch.done.wait(), timeout=2.0)
+            except asyncio.TimeoutError:
+                pass
+            continue
         if batch is None:
             batch = ReplyBatch(request, client_id)
             registry()[key] = batch

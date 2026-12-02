@@ -80,6 +80,9 @@ async def handle_normal_nonstream_sse(
                     super().__init__(stage)
                     self.stage = stage
             def _is_normal_generation_current() -> bool:
+                continue_turn = getattr(request, '_temp_group_continue_turn', None)
+                if continue_turn is not None and getattr(continue_turn, 'superseded', False):
+                    return False
                 batch = getattr(request, '_normal_reply_batch', None)
                 if batch is not None and not batch.current(request._normal_reply_revision):
                     return False
@@ -687,6 +690,8 @@ async def handle_normal_nonstream_sse(
             handoff = getattr(request, "_normal_handoff_router_result", None)
             if (
                 getattr(request, "_normal_enable_stage3_handoff_events", False)
+                and not getattr(request, "_temp_group_active_for_turn", False)
+                and not getattr(request, "_normal_temp_group_auto_continue", False)
                 and isinstance(handoff, dict)
                 and str(handoff.get("reply_character_id") or "").strip()
             ):

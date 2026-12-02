@@ -164,15 +164,29 @@ private fun ChatScreenCharacterTitle(
             size = 36
         )
         Spacer(Modifier.width(10.dp))
-        Column {
-            Text(
-                character.displayName(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        val showTempGroupTitleSuffix = shouldShowTempGroupTitleSuffix(state.mode, state.tempGroupState)
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = character.displayName(),
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (showTempGroupTitleSuffix) {
+                    Text(
+                        text = TEMP_GROUP_TITLE_SUFFIX,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
             if (state.isStreaming && state.mode.startsWith("galgame")) {
                 Text(
                     state.galgameStreamingStep ?: "正在回复...",

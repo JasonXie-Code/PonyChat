@@ -8,6 +8,9 @@ from Backend.chat_modules.service_impl.android_normal_accept import maybe_early_
 
 
 def normal_generation_current_for_request(request, username, character_id, client_id) -> bool:
+    continue_turn = getattr(request, '_temp_group_continue_turn', None)
+    if continue_turn is not None and getattr(continue_turn, 'superseded', False):
+        return False
     batch = getattr(request, '_normal_reply_batch', None)
     if batch is not None and not batch.current(request._normal_reply_revision):
         return False
@@ -264,17 +267,102 @@ async def handle_requested_normal_reply_speakers_if_needed(
         if rid and rid not in reply_ids:
             reply_ids.append(rid)
     mark_normal_forced_reply_characters(request, reply_ids)
+    conv_id = str(getattr(request, "conversation_id", "") or "").strip()
+    is_proactive = bool(getattr(request, "_normal_internal_proactive_trigger", False))
+    temp_group_routed = False
+    if username and character_id and conv_id and not is_proactive:
+        from Backend.chat_modules.temp_group_session import (
+            TEMP_GROUP_AUTO_CONTINUE_ENABLED,
+            clear_pending_interrupter,
+            get_temp_group_session,
+            is_temp_group_active,
+            reset_auto_continue_count,
+            resolve_db_path,
+        )
+        if TEMP_GROUP_AUTO_CONTINUE_ENABLED:
+            from Backend.chat_modules.temp_group_continue import (
+                activate_temp_group_for_requested_speakers,
+                build_temp_group_dissolve_response,
+                route_unmentioned_user_message_in_temp_group,
+                supersede_active_temp_group_continue,
+            )
+            supersede_active_temp_group_continue(username, character_id)
+            db_path = resolve_db_path(getattr(config, "DB_PATH", None))
+            if is_temp_group_active(db_path, username, character_id, conv_id):
+                clear_pending_interrupter(db_path, username, character_id, conv_id)
+            has_guest_target = any(rid != character_id for rid in reply_ids)
+            if has_guest_target:
+                await activate_temp_group_for_requested_speakers(
+                    request,
+                    username=username,
+                    character_id=character_id,
+                    conversation_id=conv_id,
+                    reply_ids=reply_ids,
+                    db_path=db_path,
+                )
+                if len(reply_ids) > 1:
+                    setattr(request, "_normal_multi_original_reply_character_ids", list(reply_ids))
+                    reply_ids = [reply_ids[0]]
+                    mark_normal_forced_reply_characters(request, reply_ids)
+                temp_group_routed = True
+            elif not reply_ids and not (getattr(request, "_normal_unresolved_at_mentions", None) or []):
+                if is_temp_group_active(db_path, username, character_id, conv_id):
+                    routing = await route_unmentioned_user_message_in_temp_group(
+                        request,
+                        username=username,
+                        character_id=character_id,
+                        conversation_id=conv_id,
+                        db_path=db_path,
+                    )
+                    if routing and routing.get("action") == "dissolve_only":
+                        import time as _time
+                        from Backend.chat_modules.runtime import run_conversation_persistence
+
+                        save_ok = True
+                        save_msg = ""
+                        try:
+                            save_ok, save_msg, _ = await run_conversation_persistence(
+                                request,
+                                "temp_group_dissolved",
+                                "",
+                                int(_time.time() * 1000),
+                                persist_user_only=True,
+                            )
+                        except Exception as dissolve_save_err:
+                            save_ok = False
+                            save_msg = str(dissolve_save_err)
+                            logger.warning("[TempGroup] dissolve persist user failed: %s", dissolve_save_err)
+                        await release_lock()
+                        return build_temp_group_dissolve_response(
+                            routing.get("events") or [],
+                            use_json_protocol=use_json_protocol,
+                            save_ok=save_ok,
+                            save_msg=save_msg or "",
+                            request=request,
+                        )
+                    if routing and routing.get("action") == "route":
+                        reply_ids = list(routing.get("reply_ids") or [character_id])
+                        temp_group_routed = True
+            elif reply_ids == [character_id] and is_temp_group_active(db_path, username, character_id, conv_id):
+                session = reset_auto_continue_count(db_path, username, character_id, conv_id) or get_temp_group_session(
+                    db_path, username, character_id, conv_id,
+                )
+                setattr(request, "_temp_group_active_for_turn", True)
+                setattr(request, "_temp_group_participants", list((session or {}).get("participants") or []))
+                setattr(request, "_normal_enable_stage3_handoff_events", False)
+                temp_group_routed = True
     from Backend.chat_modules.normal_speaker import _has_recent_non_main_speaker_candidate
     continue_guest_scene = (
-        (not reply_ids or reply_ids == [character_id])
-        and not getattr(request, "_normal_internal_proactive_trigger", False)
+        not temp_group_routed
+        and (not reply_ids or reply_ids == [character_id])
+        and not is_proactive
         and _has_recent_non_main_speaker_candidate(request)
     )
     if continue_guest_scene:
         # Keep an event consumer for the main Agent's handoff_reply on later
         # ordinary turns, even when this user message contains no fresh @.
         request._normal_continue_guest_scene = True
-    if continue_guest_scene or (reply_ids and not (len(reply_ids) == 1 and reply_ids[0] == character_id)):
+    if temp_group_routed or continue_guest_scene or (reply_ids and not (len(reply_ids) == 1 and reply_ids[0] == character_id)):
         return await handle_normal_multi_speaker_request(
             request=request,
             reply_character_ids=reply_ids or [character_id],

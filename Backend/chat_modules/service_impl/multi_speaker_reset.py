@@ -40,7 +40,11 @@ def _clone_normal_request_for_multi_speaker(
     request: ChatRequest, reply_character_id: str, *, is_auto_handoff: bool = False,
 ) -> ChatRequest:
     reply_character_id = str(reply_character_id or "").strip()
-    original_reply_ids = normal_forced_reply_character_ids(request) or requested_reply_character_ids(request)
+    original_reply_ids = (
+        getattr(request, "_normal_multi_original_reply_character_ids", None)
+        or normal_forced_reply_character_ids(request)
+        or requested_reply_character_ids(request)
+    )
     from .normal_speaker import _explicit_reply_character_ids
     selected_ids = getattr(request, "_normal_user_selected_reply_character_ids", None)
     if selected_ids is None:
@@ -63,7 +67,13 @@ def _clone_normal_request_for_multi_speaker(
     setattr(child, "_normal_user_selected_reply_character_ids", list(selected_ids))
     setattr(child, "_normal_auto_handoff", is_auto_handoff)
     setattr(child, "_normal_suppress_generation_lock_release", True)
-    setattr(child, "_normal_enable_stage3_handoff_events", True)
+    temp_group_active = bool(getattr(request, "_temp_group_active_for_turn", False))
+    setattr(child, "_temp_group_active_for_turn", temp_group_active)
+    if getattr(request, "_temp_group_participants", None):
+        setattr(child, "_temp_group_participants", list(getattr(request, "_temp_group_participants") or []))
+    if getattr(request, "_normal_temp_group_bypass_mention_check", False):
+        setattr(child, "_normal_temp_group_bypass_mention_check", True)
+    setattr(child, "_normal_enable_stage3_handoff_events", not temp_group_active)
     mark_normal_forced_reply_characters(child, [reply_character_id] if reply_character_id and not is_auto_handoff else [])
     return child
 
@@ -342,6 +352,9 @@ async def _handle_normal_multi_speaker_request(
                    "conversation_id": request.conversation_id,
                    "client_message_id": getattr(latest_user, "message_id", None),
                    "accepted_at_ms": int(time.time() * 1000)}
+        for pre_event in (getattr(request, "_temp_group_pre_events", None) or []):
+            if isinstance(pre_event, dict):
+                yield pre_event
         stop = False
         queue: list[tuple[str, bool]] = [
             (str(rid or "").strip(), False) for rid in reply_character_ids if str(rid or "").strip()
@@ -355,56 +368,203 @@ async def _handle_normal_multi_speaker_request(
         saw_error_or_cancel = False
         saw_quota_exceeded = False
         deferred_no_reply_event: dict[str, Any] | None = None
+        last_replied_speaker_id = ""
+        last_reply_texts: list[str] = []
+        pending_interrupter_for_turn: dict[str, Any] | None = None
 
         async def emit_child_events(events: list[dict[str, Any]]):
             nonlocal first_visible_event_pending, next_display_at_server_ms
             nonlocal visible_reply_count, saw_error_or_cancel, saw_quota_exceeded, deferred_no_reply_event
-            for event in events:
-                if not isinstance(event, dict):
-                    continue
-                etype = event.get("type")
-                if etype == "no_reply":
-                    if visible_reply_count == 0:
-                        if (
-                            deferred_no_reply_event is None
-                            or deferred_no_reply_event.get("no_reply_kind") == "system_skip"
-                            or event.get("no_reply_kind") not in (None, "", "system_skip")
-                        ):
-                            deferred_no_reply_event = event
-                    continue
-                if etype in {"error", "cancelled"} or event.get("error"):
-                    saw_error_or_cancel = True
-                elif etype == "quota_exceeded":
-                    saw_quota_exceeded = True
-                elif etype in {"assistant_paragraph", "assistant_asset", "reply"}:
-                    visible_reply_count += 1
-                    deferred_no_reply_event = None
-                if etype not in _NORMAL_DISPLAY_DELAY_EVENT_TYPES:
+            nonlocal last_replied_speaker_id, last_reply_texts, pending_interrupter_for_turn
+
+            tg_active = bool(getattr(request, "_temp_group_active_for_turn", False))
+            visible_indices = [
+                i for i, ev in enumerate(events)
+                if isinstance(ev, dict) and ev.get("type") in {"assistant_paragraph", "assistant_asset"}
+            ]
+            tg_session: dict[str, Any] | None = None
+            tg_scene: dict[str, Any] = {}
+            tg_db_path = ""
+            tg_primary_name = str(getattr(request, "character_id", "") or "")
+            if tg_active and len(visible_indices) >= 2:
+                from Backend.chat_modules.temp_group_continue import _read_current_scene_safe
+                from Backend.chat_modules.temp_group_session import get_temp_group_session, resolve_db_path
+                tg_db_path = resolve_db_path()
+                tg_username = str(getattr(request, "username", "") or "").strip()
+                tg_char_id = str(getattr(request, "character_id", "") or "").strip()
+                tg_conv_id = str(getattr(request, "conversation_id", "") or "").strip()
+                if tg_username and tg_char_id and tg_conv_id:
+                    tg_session = await asyncio.to_thread(
+                        get_temp_group_session, tg_db_path, tg_username, tg_char_id, tg_conv_id,
+                    )
+                    if tg_session and tg_session.get("active") and len(tg_session.get("participants") or []) >= 2:
+                        tg_scene = await asyncio.to_thread(
+                            _read_current_scene_safe, tg_db_path, tg_username, tg_char_id, tg_conv_id,
+                        )
+                        tg_primary_name = next(
+                            (
+                                str(p.get("name") or "")
+                                for p in (tg_session.get("participants") or [])
+                                if p.get("is_primary") or p.get("character_id") == tg_char_id
+                            ),
+                            tg_char_id,
+                        )
+                    else:
+                        tg_session = None
+
+            pending_score_task: asyncio.Task | None = None
+            pending_score_remaining: list[int] = []
+            pending_score_idx = -1
+
+            def _multi_delivery_is_current() -> bool:
+                if planned_json_delivery:
+                    return True
+                try:
+                    delivery_session.check_current(request)
+                    return True
+                except DeliveryCancelled:
+                    return False
+
+            try:
+                for ev_idx, event in enumerate(events):
+                    if not isinstance(event, dict):
+                        continue
+                    etype = event.get("type")
+                    if etype == "no_reply":
+                        if visible_reply_count == 0:
+                            if (
+                                deferred_no_reply_event is None
+                                or deferred_no_reply_event.get("no_reply_kind") == "system_skip"
+                                or event.get("no_reply_kind") not in (None, "", "system_skip")
+                            ):
+                                deferred_no_reply_event = event
+                        continue
+                    if etype in {"error", "cancelled"} or event.get("error"):
+                        saw_error_or_cancel = True
+                    elif etype == "quota_exceeded":
+                        saw_quota_exceeded = True
+                    elif etype == "reply":
+                        visible_reply_count += 1
+                        deferred_no_reply_event = None
+                    if etype not in _NORMAL_DISPLAY_DELAY_EVENT_TYPES:
+                        yield event
+                        continue
+
+                    if pending_score_task is not None and etype in {"assistant_paragraph", "assistant_asset"}:
+                        from Backend.chat_modules.temp_group_continue import (
+                            _await_task_with_cancel_guard,
+                            _extract_event_message_id,
+                            discard_interrupted_undelivered_bubbles,
+                            filter_save_status_for_delivered,
+                        )
+                        try:
+                            cut_in_res = await _await_task_with_cancel_guard(
+                                pending_score_task,
+                                _multi_delivery_is_current,
+                            )
+                        except asyncio.CancelledError:
+                            if not planned_json_delivery:
+                                delivery_session.check_current(request)
+                            raise
+                        finally:
+                            pending_score_task = None
+
+                        if cut_in_res is not None:
+                            undelivered_ids = [
+                                mid for mid in (
+                                    _extract_event_message_id(events[vi]) for vi in pending_score_remaining
+                                )
+                                if mid
+                            ]
+                            await discard_interrupted_undelivered_bubbles(
+                                delivery_session,
+                                undelivered_ids,
+                                db_path=tg_db_path,
+                                conversation_id=str(getattr(request, "conversation_id", "") or ""),
+                            )
+                            pending_interrupter_for_turn = cut_in_res
+                            for tail_ev in events[pending_score_idx + 1:]:
+                                if isinstance(tail_ev, dict) and tail_ev.get("type") == "save_status":
+                                    yield filter_save_status_for_delivered(tail_ev, undelivered_ids)
+                            break
+
+                    for key in (
+                        "display_delay_seconds",
+                        "display_delay_ms",
+                        "display_at_server_ms",
+                        "server_now_ms",
+                        "delivery_paced",
+                    ):
+                        event.pop(key, None)
+                    delay_seconds = _normal_message_event_delay_seconds(event)
+                    if first_visible_event_pending:
+                        first_visible_event_pending = False
+                        delay_seconds = 0.0
+                    delay_ms = int(max(0.0, float(delay_seconds or 0.0)) * 1000)
+                    next_display_at_server_ms += delay_ms
+                    _annotate_normal_message_event_delay(
+                        event,
+                        server_now_ms=display_schedule_base_ms,
+                        display_at_server_ms=next_display_at_server_ms,
+                        delay_seconds=delay_seconds,
+                    )
+                    if not planned_json_delivery:
+                        await delivery_session.release(event, request, delay_seconds=delay_seconds)
+                    if etype in {"assistant_paragraph", "assistant_asset", "reply"}:
+                        visible_reply_count += 1
+                        deferred_no_reply_event = None
+                        ev_sid = str(
+                            event.get("speaker_character_id")
+                            or event.get("multi_reply_character_id")
+                            or getattr(request, "character_id", "")
+                            or ""
+                        ).strip()
+                        if ev_sid:
+                            if ev_sid != last_replied_speaker_id:
+                                last_replied_speaker_id = ev_sid
+                                last_reply_texts = []
+                            if etype == "assistant_paragraph":
+                                ev_text = str(event.get("content") or "").strip()
+                                if ev_text:
+                                    last_reply_texts.append(ev_text)
                     yield event
-                    continue
-                for key in (
-                    "display_delay_seconds",
-                    "display_delay_ms",
-                    "display_at_server_ms",
-                    "server_now_ms",
-                    "delivery_paced",
-                ):
-                    event.pop(key, None)
-                delay_seconds = _normal_message_event_delay_seconds(event)
-                if first_visible_event_pending:
-                    first_visible_event_pending = False
-                    delay_seconds = 0.0
-                delay_ms = int(max(0.0, float(delay_seconds or 0.0)) * 1000)
-                next_display_at_server_ms += delay_ms
-                _annotate_normal_message_event_delay(
-                    event,
-                    server_now_ms=display_schedule_base_ms,
-                    display_at_server_ms=next_display_at_server_ms,
-                    delay_seconds=delay_seconds,
-                )
-                if not planned_json_delivery:
-                    await delivery_session.release(event, request, delay_seconds=delay_seconds)
-                yield event
+
+                    if tg_session is not None and etype == "assistant_paragraph":
+                        remaining_vis = [vi for vi in visible_indices if vi > ev_idx]
+                        if remaining_vis:
+                            from Backend.chat_modules.temp_group_arbiter import count_spoken_bubbles
+                            from Backend.chat_modules.temp_group_continue import evaluate_mid_turn_cut_in_after_bubble
+                            if last_reply_texts and count_spoken_bubbles([last_reply_texts[-1]]) > 0:
+                                cur_sid = last_replied_speaker_id or str(getattr(request, "character_id", "") or "")
+                                cur_name = next(
+                                    (
+                                        str(p.get("name") or "")
+                                        for p in (tg_session.get("participants") or [])
+                                        if p.get("character_id") == cur_sid
+                                    ),
+                                    str(event.get("speaker_name") or cur_sid),
+                                )
+                                pending_score_remaining = remaining_vis
+                                pending_score_idx = ev_idx
+                                pending_score_task = asyncio.create_task(
+                                    evaluate_mid_turn_cut_in_after_bubble(
+                                        recent_messages=list(getattr(request, "messages", None) or []),
+                                        current_scene=tg_scene,
+                                        session=tg_session,
+                                        current_speaker_id=cur_sid,
+                                        current_speaker_name=cur_name,
+                                        delivered_bubbles=list(last_reply_texts),
+                                        remaining_bubble_count=len(remaining_vis),
+                                        main_character_id=str(getattr(request, "character_id", "") or ""),
+                                        main_name=tg_primary_name,
+                                        username=str(getattr(request, "username", "") or ""),
+                                        db_path=tg_db_path,
+                                    )
+                                )
+            finally:
+                if pending_score_task is not None and not pending_score_task.done():
+                    pending_score_task.cancel()
+                    await asyncio.gather(pending_score_task, return_exceptions=True)
 
         async def collect_child_events(reply_id: str, child_index: int, total_hint: int,
                                        *, is_auto_handoff: bool = False) -> dict[str, Any]:
@@ -488,6 +648,28 @@ async def _handle_normal_multi_speaker_request(
         async def maybe_queue_handoff(current_reply_id: str, handoff: dict[str, str], next_index: int) -> None:
             handoff_id = str((handoff or {}).get("reply_character_id") or "").strip()
             if not handoff_id:
+                return
+            if getattr(request, "_temp_group_active_for_turn", False) or getattr(request, "_normal_temp_group_auto_continue", False):
+                logger.info(
+                    "[NormalSpeaker] Stage3 handoff suppressed while temp group is active user=%s from=%s to=%s",
+                    getattr(request, "username", ""),
+                    current_reply_id[:12],
+                    handoff_id[:12],
+                )
+                return
+            from Backend.chat_modules.temp_group_session import is_temp_group_active, resolve_db_path
+            if is_temp_group_active(
+                resolve_db_path(),
+                str(getattr(request, "username", "") or ""),
+                str(getattr(request, "character_id", "") or ""),
+                str(getattr(request, "conversation_id", "") or ""),
+            ):
+                logger.info(
+                    "[NormalSpeaker] Stage3 handoff suppressed by active temp group session user=%s from=%s to=%s",
+                    getattr(request, "username", ""),
+                    current_reply_id[:12],
+                    handoff_id[:12],
+                )
                 return
             if next_index >= max_role_turns_without_user:
                 logger.info(
@@ -585,6 +767,20 @@ async def _handle_normal_multi_speaker_request(
                 break
             index += 1
             await maybe_queue_handoff(reply_id, result.get("handoff") or {}, index)
+
+        if getattr(request, "_temp_group_active_for_turn", False) or getattr(request, "_temp_group_dissolved_state", None) is not None:
+            from Backend.chat_modules.temp_group_continue import finalize_temp_group_after_normal_turn
+            trailing_temp_events = await finalize_temp_group_after_normal_turn(
+                request,
+                last_speaker_id=last_replied_speaker_id,
+                last_reply_text="\n".join(last_reply_texts),
+                visible_reply_count=visible_reply_count,
+                saw_error_or_cancel=saw_error_or_cancel,
+                saw_quota_exceeded=saw_quota_exceeded,
+                pending_interrupter=pending_interrupter_for_turn,
+            )
+            for tg_event in trailing_temp_events:
+                yield tg_event
 
         if visible_reply_count == 0 and not saw_error_or_cancel and not saw_quota_exceeded:
             from Backend.chat_modules.no_reply_notice import build_no_reply_fields

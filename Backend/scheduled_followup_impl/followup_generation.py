@@ -25,6 +25,10 @@ async def _run_step4_next_turn_prep_decision(
             conversation_id[:12],
         )
         return None
+    from .chat_modules.temp_group_session import is_temp_group_active, resolve_db_path
+    if is_temp_group_active(resolve_db_path(), username, character_id, conversation_id):
+        logger.info("[ScheduledFollowup] skip Step 4 active task: temp group active conv=%s", conversation_id[:12])
+        return None
     if _is_user_conversation_end(user_message):
         logger.info("[ScheduledFollowup] skip Step 4 active task: user ended conversation")
         return None
@@ -712,6 +716,14 @@ async def _validate_task_still_sendable(task: dict[str, Any]) -> dict[str, Any]:
         from .chat_modules.normal_lifecycle import scheduled_character_is_dead_on_connection
         if await scheduled_character_is_dead_on_connection(conn, task):
             return {"ok": False, "reason": "character_already_dead"}
+        from .chat_modules.temp_group_session import is_temp_group_active_on_connection
+        if await is_temp_group_active_on_connection(
+            conn,
+            str(task.get("username") or ""),
+            str(task.get("character_id") or ""),
+            str(task.get("conversation_id") or ""),
+        ):
+            return {"ok": False, "reason": "temp_group_active"}
         async with conn.execute(
             """
             SELECT c.is_hidden, u.id AS user_id

@@ -164,17 +164,23 @@ def save_recent_emotional_carryover(
 
 
 def _annotate_relationship_context(relationship_context):
-    """Attach precedence flags when an established romantic/partner stage is active."""
+    """Attach precedence flags for established romantic stages and delayed relationship_page summaries."""
     if not isinstance(relationship_context, dict):
         return relationship_context
     stage = str(relationship_context.get("relationship_stage") or "").strip().lower()
-    if stage not in _ESTABLISHED_ROMANTIC_STAGES:
+    has_page = isinstance(relationship_context.get("relationship_page"), dict) and bool(
+        relationship_context["relationship_page"]
+    )
+    if stage not in _ESTABLISHED_ROMANTIC_STAGES and not has_page:
         return relationship_context
-    return {
-        **relationship_context,
-        "authoritative_current_relationship": True,
-        "overrides_profile_single_status": True,
-    }
+    annotated = dict(relationship_context)
+    if stage in _ESTABLISHED_ROMANTIC_STAGES:
+        annotated["authoritative_current_relationship"] = True
+        annotated["overrides_profile_single_status"] = True
+    if has_page:
+        annotated["relationship_page_is_delayed_background"] = True
+        annotated["recent_messages_and_scene_override_relationship_page"] = True
+    return annotated
 
 
 def agent_planner_result(defaults, result, relationship_context=None, relationship_decision=None):

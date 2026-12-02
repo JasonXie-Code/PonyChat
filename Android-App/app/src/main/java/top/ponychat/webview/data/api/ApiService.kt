@@ -14,6 +14,17 @@ interface ApiService {
         @Query("conversation_id") conversationId: String,
     ): Response<ConversationSceneResponse>
 
+    @GET("api/conversation/temp-group")
+    suspend fun getConversationTempGroup(
+        @Query("character_id") characterId: String,
+        @Query("conversation_id") conversationId: String,
+    ): Response<TempGroupState>
+
+    @POST("api/conversation/temp-group/stop")
+    suspend fun stopConversationTempGroup(
+        @Body request: TempGroupStopRequest,
+    ): Response<TempGroupState>
+
     @POST("api/derpibooru/search")
     suspend fun searchBooru(@Body request: BooruSearchRequest): Response<BooruSearchResponse>
 

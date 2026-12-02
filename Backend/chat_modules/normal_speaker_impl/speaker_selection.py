@@ -300,11 +300,20 @@ def group_chat_writer_context(request: ChatRequest) -> dict[str, Any]:
     if not (is_guest_speaker(request) or auto_handoff
             or any(sid != main for sid in (*prior, *selected))):
         return {}
-    return {
+    ctx: dict[str, Any] = {
         "main_character": {"id": main, "name": main_display_name(request)},
         "current_speaker": {"id": speaker, "name": speaker_display_name(request)},
         "mention_only": not auto_handoff and _is_mention_only_user_text(_latest_visible_user_text(request)),
     }
+    cut_in = getattr(request, "_temp_group_cut_in_context", None)
+    if isinstance(cut_in, dict) and str(cut_in.get("speaker_id") or "").strip():
+        ctx["cut_in"] = {
+            "interrupted_speaker": str(
+                cut_in.get("interrupted_speaker_name") or cut_in.get("interrupted_speaker_id") or ""
+            ).strip(),
+            "hook": str(cut_in.get("cut_in_hook") or "").strip(),
+        }
+    return ctx
 
 
 def agent_speaker_context(request: ChatRequest) -> str:
@@ -319,9 +328,43 @@ def agent_speaker_context(request: ChatRequest) -> str:
     else:
         cause = SPEAKER_SELECTION_TEXT['cause_2']
     main, speaker = group['main_character'], group['current_speaker']
-    return SPEAKER_SELECTION_TEXT['agent_speaker_context_1'].format(
+    base = SPEAKER_SELECTION_TEXT['agent_speaker_context_1'].format(
         main['name'], main['id'], speaker['name'], speaker['id'], cause,
     )
+    cut_in = getattr(request, "_temp_group_cut_in_context", None)
+    if isinstance(cut_in, dict) and str(cut_in.get("speaker_id") or "").strip():
+        from .TempGroupPrompts import TEMP_GROUP_CUT_IN_CONTEXT, TEMP_GROUP_CUT_IN_HOOK_FALLBACK
+        participants = getattr(request, "_temp_group_participants", None) or []
+        names = "、".join(str(p.get("name") or p.get("character_id") or "") for p in participants if isinstance(p, dict))
+        interrupted_name = str(
+            cut_in.get("interrupted_speaker_name") or cut_in.get("interrupted_speaker_id") or main['name']
+        ).strip()
+        cut_in_hook = str(cut_in.get("cut_in_hook") or "").strip() or TEMP_GROUP_CUT_IN_HOOK_FALLBACK
+        base += "\n" + TEMP_GROUP_CUT_IN_CONTEXT.format(
+            participants=names or f"{main['name']}、{speaker['name']}",
+            interrupted_speaker=interrupted_name,
+            cut_in_hook=cut_in_hook,
+        )
+    elif getattr(request, "_normal_temp_group_auto_continue", False):
+        from .TempGroupPrompts import TEMP_GROUP_AUTO_CONTINUE_CONTEXT
+        participants = getattr(request, "_temp_group_participants", None) or []
+        names = "、".join(str(p.get("name") or p.get("character_id") or "") for p in participants if isinstance(p, dict))
+        last_sid = str(getattr(request, "_temp_group_last_speaker_id", "") or "")
+        last_name = next(
+            (str(p.get("name") or p.get("character_id") or "") for p in participants if isinstance(p, dict) and p.get("character_id") == last_sid),
+            last_sid or main['name'],
+        )
+        base += "\n" + TEMP_GROUP_AUTO_CONTINUE_CONTEXT.format(
+            participants=names or f"{main['name']}、{speaker['name']}",
+            last_speaker=last_name,
+        )
+    elif getattr(request, "_temp_group_active_for_turn", False):
+        from .TempGroupPrompts import TEMP_GROUP_ACTIVE_NOTE
+        participants = getattr(request, "_temp_group_participants", None) or []
+        names = "、".join(str(p.get("name") or p.get("character_id") or "") for p in participants if isinstance(p, dict))
+        if names:
+            base += "\n" + TEMP_GROUP_ACTIVE_NOTE.format(participants=names)
+    return base
 
 
 def requested_reply_character_id(request: ChatRequest) -> str:

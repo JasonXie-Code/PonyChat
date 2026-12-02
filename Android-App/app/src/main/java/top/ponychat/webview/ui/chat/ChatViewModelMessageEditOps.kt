@@ -207,12 +207,15 @@ fun ChatViewModel.retractMessage(messageId: String) {
 }
 
 fun ChatViewModel.enterExportMode() {
-    if (!_state.value.isStreaming)
+    if (!_state.value.isStreaming) {
+        cancelTempGroupAutoContinue("enter_export_mode")
         _state.value = _state.value.copy(isExportMode = true, exportSelectedIds = emptySet())
+    }
 }
 
 fun ChatViewModel.exitExportMode() {
     _state.value = _state.value.copy(isExportMode = false, exportSelectedIds = emptySet())
+    maybeStartTempGroupAutoContinue("exit_export_mode")
 }
 
 fun ChatViewModel.toggleExportSelection(messageId: String) {

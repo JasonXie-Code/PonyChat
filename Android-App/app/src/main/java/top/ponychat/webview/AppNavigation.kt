@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -89,6 +91,8 @@ import top.ponychat.webview.ui.music.MusicScreen
 import top.ponychat.webview.ui.chat.ChatScreen
 import top.ponychat.webview.ui.creation.CreationChatScreen
 import top.ponychat.webview.ui.chat.ChatViewModel
+import top.ponychat.webview.ui.chat.resetTempGroupState
+import top.ponychat.webview.ui.chat.terminateTempGroupForExit
 import top.ponychat.webview.ui.chat.clearFailedChatRoundIfNeeded
 import top.ponychat.webview.ui.chat.ConversationHistoryScreen
 import top.ponychat.webview.ui.chat.MemoryScreen
@@ -242,6 +246,14 @@ fun AppNavigation(
         val initialMode = when (mode) {
             "creation", "galgame", "galgame_lock" -> mode
             else -> "normal"
+        }
+        val previousCharacterId = prefs.lastCharacterId.takeIf(String::isNotBlank)
+        if (previousCharacterId != null && previousCharacterId != characterId) {
+            getChatVm(previousCharacterId, "normal").terminateTempGroupForExit("switch_character")
+        }
+        if (initialMode == "normal") {
+            // Entering a conversation from Character List must never auto-resume a stale temp group.
+            getChatVm(characterId, "normal").resetTempGroupState("enter_from_character_list")
         }
         openedCharacters[characterId] = character
         prefs.lastCharacterId = characterId
@@ -483,6 +495,16 @@ fun AppNavigation(
                 }
             }
             else -> {
+                if (navController.currentDestination?.route == Routes.CHAT) {
+                    val backEntry = navController.currentBackStackEntry
+                    val backCharId = backEntry?.savedStateHandle?.get<String>(CHAT_CHARACTER_ID)
+                        ?: prefs.lastCharacterId
+                    val backMode = backEntry?.savedStateHandle?.get<String>(CHAT_MODE)
+                        ?: prefs.chatMode
+                    if (backCharId.isNotBlank() && backMode == "normal") {
+                        getChatVm(backCharId, "normal").terminateTempGroupForExit("system_back_to_list")
+                    }
+                }
                 if (!navController.popBackStack()) {
                     (context as? Activity)?.finish()
                 }
@@ -793,10 +815,28 @@ fun AppNavigation(
                 val activeVm by rememberUpdatedState(vm)
                 // 切换模式时仍在同一个聊天页，离页清理只在聊天页退出时执行。
                 DisposableEffect(entry) {
-                    onDispose { activeVm?.clearFailedChatRoundIfNeeded() }
+                    val destroyObserver = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_DESTROY && hostActivity?.isChangingConfigurations != true) {
+                            activeVm?.terminateTempGroupForExit("chat_route_destroyed")
+                        }
+                    }
+                    entry.lifecycle.addObserver(destroyObserver)
+                    onDispose {
+                        entry.lifecycle.removeObserver(destroyObserver)
+                        if (
+                            entry.lifecycle.currentState == Lifecycle.State.DESTROYED &&
+                            hostActivity?.isChangingConfigurations != true
+                        ) {
+                            activeVm?.terminateTempGroupForExit("chat_route_disposed_destroyed")
+                        }
+                        activeVm?.clearFailedChatRoundIfNeeded()
+                    }
                 }
                 val onModeSelected: (String) -> Unit = { nextMode ->
                     if (navController.currentBackStackEntry === entry && nextMode != mode) {
+                        if (nextMode != "normal") {
+                            activeVm?.terminateTempGroupForExit("mode_changed")
+                        }
                         prefs.chatMode = nextMode
                         entry.savedStateHandle[CHAT_MODE] = nextMode
                     }
@@ -829,7 +869,10 @@ fun AppNavigation(
                             character = character,
                             allCharacters = characterState.characters,
                             prefs = prefs,
-                            onNavigateBack = { navController.popPage(entry) },
+                            onNavigateBack = {
+                                activeVm?.terminateTempGroupForExit("navigate_back_to_list")
+                                navController.popPage(entry)
+                            },
                             onNavigateToEditCharacter = {
                                 profileCharacter = character
                                 navController.navigate(Routes.CHARACTER_PROFILE)

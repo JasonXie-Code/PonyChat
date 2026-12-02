@@ -61,6 +61,7 @@ fun ChatViewModel.newConversation() {
 
     sentMessages.clear()
     resetNormalSendState()
+    resetTempGroupState("new_conversation")
     val newCid = newConversationId()
     DebugLog.d(TAG, "[HistoryDebug] newConversation: prevCid=$prevCid -> newCid=$newCid")
     // 立即分配新的对话 ID，确保本会话所有消息都属于同一会话，
@@ -99,6 +100,7 @@ fun ChatViewModel.applyNormalResetLocally(serverConversationId: String? = null) 
     autoSaveJob = null
     sentMessages.clear()
     resetNormalSendState()
+    resetTempGroupState("normal_reset")
     _state.value = _state.value.afterNormalReset(serverConversationId)
     clearCurrentNormalLocalCache()
 }
@@ -301,6 +303,7 @@ fun ChatViewModel.switchConversation(conversationId: String) {
     val username = prefs.username
 
     sentMessages.clear()
+    resetTempGroupState("switch_conversation")
     // 立即清空 messages，避免切换时短暂显示旧对话内容（中间态）
     _state.value = _state.value.copy(
         isLoadingHistory = true,
@@ -433,6 +436,7 @@ fun ChatViewModel.deleteConversation(conversationId: String) {
                     // 删除的是当前对话：清空消息并分配新 ID，
                     // 防止后续 triggerAutoSave 用旧 ID 把软删除的对话恢复。
                     sentMessages.clear()
+                    resetTempGroupState("delete_conversation")
                     _state.value = _state.value.copy(
                         messages = emptyList(),
                         inputText = "",

@@ -3,11 +3,13 @@ package top.ponychat.webview.ui.chat
 import android.util.Log
 import android.Manifest
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -453,6 +455,83 @@ internal fun ChatScreenContentBody(
             ChatEventBus.clearActiveChat()
             SyncWebSocketManager.clearActiveChat(activeCharId, activeMode, activeConversationId)
         }
+    }
+
+    DisposableEffect(activeCharId, activeMode, lifecycleOwnerChat, context) {
+        var sawPause = false
+        val syncNow: (Boolean) -> Unit = { resumedFromPause ->
+            val isResumed = lifecycleOwnerChat.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            val unlocked = isDeviceScreenInteractiveAndUnlocked(context)
+            viewModel.updateTempGroupLifecycleAndScreen(
+                isResumed = isResumed,
+                isScreenInteractiveAndUnlocked = unlocked,
+                resumedFromPause = resumedFromPause,
+            )
+        }
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    val wasPaused = sawPause
+                    sawPause = false
+                    syncNow(wasPaused)
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    sawPause = true
+                    viewModel.updateTempGroupLifecycleAndScreen(
+                        isResumed = false,
+                        isScreenInteractiveAndUnlocked = isDeviceScreenInteractiveAndUnlocked(context),
+                    )
+                }
+                else -> {}
+            }
+        }
+        val screenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> {
+                        sawPause = true
+                        viewModel.updateTempGroupLifecycleAndScreen(
+                            isResumed = lifecycleOwnerChat.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                            isScreenInteractiveAndUnlocked = false,
+                        )
+                    }
+                    Intent.ACTION_USER_PRESENT -> {
+                        sawPause = false
+                        viewModel.updateTempGroupLifecycleAndScreen(
+                            isResumed = lifecycleOwnerChat.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                            isScreenInteractiveAndUnlocked = isDeviceScreenInteractiveAndUnlocked(context),
+                            resumedFromPause = true,
+                        )
+                    }
+                }
+            }
+        }
+        val screenFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        lifecycleOwnerChat.lifecycle.addObserver(lifecycleObserver)
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                screenReceiver,
+                screenFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        syncNow(false)
+        onDispose {
+            lifecycleOwnerChat.lifecycle.removeObserver(lifecycleObserver)
+            runCatching { context.unregisterReceiver(screenReceiver) }
+            viewModel.updateTempGroupLifecycleAndScreen(
+                isResumed = false,
+                isScreenInteractiveAndUnlocked = false,
+            )
+        }
+    }
+
+    LaunchedEffect(showDisplaySettingsState.value) {
+        viewModel.updateTempGroupDisplaySettingsOpen(showDisplaySettingsState.value)
     }
 
     LaunchedEffect(viewModel) {

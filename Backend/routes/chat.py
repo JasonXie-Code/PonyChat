@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from ..chat_modules.service import handle_chat_request
 from ..chat_modules.random_event import RandomEventRequest, generate_random_event
 from ..chat_modules.state import mark_generation_cancelled
+from ..chat_modules.temp_group_continue import GroupContinueRequest, handle_temp_group_continue_request
 from ..config import logger, model_manager
 from ..utils import ChatRequest, MessageAttachment
 from ..websocket import generation_locker, manager
@@ -338,6 +339,27 @@ async def chat(
         return response
     return await handle_chat_request(
         body, x_client_id, x_chat_auth, active_model, use_json_protocol=use_json
+    )
+
+
+@router.post("/chat/group-continue")
+async def chat_group_continue(
+    body: GroupContinueRequest,
+    http_request: Request,
+    x_client_id: Optional[str] = Header(None),
+    x_chat_auth: Optional[str] = Header(None, alias="X-Chat-Auth"),
+):
+    active_model = model_manager.get_active_model()
+    if not active_model:
+        raise HTTPException(status_code=500, detail="No active model")
+    accept = http_request.headers.get("accept") or ""
+    use_json = _use_json_chat_protocol(accept)
+    return await handle_temp_group_continue_request(
+        body,
+        x_client_id,
+        x_chat_auth,
+        active_model,
+        use_json_protocol=use_json,
     )
 
 

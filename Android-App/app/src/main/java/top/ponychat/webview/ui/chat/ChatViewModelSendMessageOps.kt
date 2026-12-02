@@ -34,6 +34,7 @@ fun ChatViewModel.sendMessage(
     val currentMode = retryRequest?.mode ?: _state.value.mode
     if (currentMode == "normal") {
         if (text.isBlank()) return
+        cancelTempGroupAutoContinue("user_send", clearErrorSuppression = true)
         clearFailedChatRoundIfNeeded()
         startUsageTracking()
         if (appendUserTextMessage(text) != null) {
@@ -459,6 +460,12 @@ fun ChatViewModel.sendMessage(
                     is ChatDelta.CrisisTriggered -> {
                         if (prefs.crisisHotlineEnabled) _showCrisisHotlineDialog.value = true
                     }
+                    is ChatDelta.TempGroupStateEvent -> {
+                        if (currentMode == "normal") applyTempGroupState(delta.state, fromReenteredFetch = false)
+                    }
+                    is ChatDelta.SystemNotice -> {
+                        if (currentMode == "normal") appendUiOnlySystemNotice(delta.noticeKind, delta.noticeText)
+                    }
                 }
             }
         if (!isNormalMode && acceptedByServer && !galgameStreamResultReceived) {
@@ -493,6 +500,7 @@ fun ChatViewModel.resendLastUserMessage() {
     if (_state.value.mode == "normal") {
         val lastMsg = _state.value.messages.lastOrNull()
         if (lastMsg == null || !lastMsg.isUser()) return
+        cancelTempGroupAutoContinue("user_resend", clearErrorSuppression = true)
         startUsageTracking()
         _state.value = _state.value.copy(error = null, errorDebug = null)
         if (normalGenerationStarted || _state.value.isStreaming) {
@@ -851,6 +859,12 @@ fun ChatViewModel.resendLastUserMessage() {
                     }
                     is ChatDelta.CrisisTriggered -> {
                         if (prefs.crisisHotlineEnabled) _showCrisisHotlineDialog.value = true
+                    }
+                    is ChatDelta.TempGroupStateEvent -> {
+                        if (currentMode == "normal") applyTempGroupState(delta.state, fromReenteredFetch = false)
+                    }
+                    is ChatDelta.SystemNotice -> {
+                        if (currentMode == "normal") appendUiOnlySystemNotice(delta.noticeKind, delta.noticeText)
                     }
                 }
             }

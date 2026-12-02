@@ -1172,6 +1172,7 @@ fun ChatViewModel.stopStreaming() {
     android.util.Log.d("PonyStop", "[stopStreaming] 开始 mode=$snapMode currentJobId=${snapJobId ?: "null"} streamJob=$hadStreamJob")
     streamJob?.cancel()
     streamJob = null
+    cancelTempGroupAutoContinue("stop_streaming")
     stopReplyTimer()
     val character = _state.value.character
     val characterId = character?.id?.takeIf { it.isNotBlank() }

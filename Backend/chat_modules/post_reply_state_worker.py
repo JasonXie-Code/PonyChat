@@ -29,6 +29,93 @@ _UNRESOLVED_EMOTION_RE = re.compile(
     r'\bunresolved\b|\blingering\b|\bresent|\bhurt\b|\bupset\b',
     re.IGNORECASE,
 )
+_USER_DEPARTURE_RE = re.compile(
+    r'离开|走了|出去|出门|回房间|退场|起身走|先走|不在场|不在这|不在房间|换个地方|切场景|重置|退出扮演|'
+    r'\b(?:left|walked out|stepped out|leaving|reset)\b',
+    re.IGNORECASE,
+)
+_USER_POSTURE_CUE_RE = re.compile(
+    r'位置|姿势|坐|站|躺|趴|靠|跪|蹲|移|挪|走|过来|过去|起身|凑近|转身|换到',
+)
+_USER_MENTION_ONLY_RE = re.compile(r'^(?:\s*@[^\s@，,。！？!?:：]+)+\s*$')
+_PROFILE_NAME_LINE_RE = re.compile(r'(?m)^(?:名称|姓名|角色名)\s*[:：]\s*([^\n（(]{1,24})')
+
+
+def _known_character_names(payload) -> set[str]:
+    names: set[str] = set()
+    flags = payload.get('request_flags') or {}
+    if isinstance(flags, dict):
+        speaker_name = str(flags.get('_normal_speaker_character_name') or '').strip()
+        if len(speaker_name) >= 2:
+            names.add(speaker_name)
+    for row in payload.get('messages') or ():
+        if isinstance(row, dict) and row.get('role') == 'assistant':
+            sname = str(row.get('speaker_name') or '').strip()
+            if len(sname) >= 2:
+                names.add(sname)
+    profile = str(payload.get('profile') or '')
+    for match in _PROFILE_NAME_LINE_RE.finditer(profile):
+        pname = match.group(1).strip()
+        if len(pname) >= 2:
+            names.add(pname)
+    names.discard('用户')
+    names.discard('user')
+    return names
+
+
+def _protect_user_position_slot(patch, snapshot, payload, current_user_rows) -> None:
+    """Prevent accidental nulling or character-posture overwriting of user_position in group/ongoing turns."""
+    if not isinstance(patch, dict) or patch.get('reset'):
+        return
+    changes = patch.get('changes')
+    if not isinstance(changes, dict) or 'user_position' not in changes:
+        return
+    old_fields = (snapshot or {}).get('fields') or {}
+    old_user_pos = old_fields.get('user_position', {}).get('value') if isinstance(old_fields.get('user_position'), dict) else None
+    if not isinstance(old_user_pos, str) or not old_user_pos.strip():
+        return
+    new_user_pos = changes['user_position'].get('value')
+    user_text = '\n'.join(
+        str(row.get('content') or '') for row in (current_user_rows or ())
+        if isinstance(row, dict) and not row.get('system_instruction')
+    ).strip()
+    if new_user_pos is None:
+        if _USER_DEPARTURE_RE.search(user_text):
+            return
+        flags = payload.get('request_flags') or {}
+        assistant_speakers = {
+            str(row.get('speaker_character_id') or row.get('speaker_name') or '').strip()
+            for row in (payload.get('messages') or ())
+            if isinstance(row, dict) and row.get('role') == 'assistant'
+            and (row.get('speaker_character_id') or row.get('speaker_name'))
+        }
+        is_group_turn = (
+            bool(flags.get('_normal_speaker_is_guest'))
+            or (
+                bool(payload.get('scene_character_id'))
+                and bool(flags.get('_normal_speaker_character_id'))
+                and payload.get('scene_character_id') != flags.get('_normal_speaker_character_id')
+            )
+            or len(assistant_speakers) >= 2
+        )
+        is_mention_or_shortcut = (
+            not user_text
+            or bool(_USER_MENTION_ONLY_RE.match(user_text))
+            or all(bool(row.get('system_instruction')) for row in (current_user_rows or ()) if isinstance(row, dict))
+        )
+        if is_group_turn or is_mention_or_shortcut or not _USER_POSTURE_CUE_RE.search(user_text):
+            del changes['user_position']
+        return
+    if isinstance(new_user_pos, str):
+        stripped = new_user_pos.lstrip()
+        first_clause = re.split(r'[，,。；;]', stripped, maxsplit=1)[0]
+        if '用户' in first_clause or re.search(r'\buser\b', first_clause, re.IGNORECASE):
+            return
+        char_names = _known_character_names(payload) | {'角色'}
+        for name in char_names:
+            if stripped.startswith(name) and not old_user_pos.lstrip().startswith(name):
+                del changes['user_position']
+                return
 
 
 def _is_unresolved_emotion_self_thread(category, content) -> bool:
@@ -176,6 +263,8 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     patch = validate_patch(data['scene_patch'], allowed_scene_sources,
                            initial=not snapshot['fields'], previous=snapshot['fields'],
                            preserve_incomplete_positions=preserve_incomplete_positions)
+    current_user_rows = user_batch(payload['messages'])
+    _protect_user_position_slot(patch, snapshot, payload, current_user_rows)
     mode = payload.get('interaction_mode')
     if mode in ('instant_messaging', 'virtual_roleplay'):
         refs = payload['reply_ids'] or [m['message_id'] for m in payload['messages'] if m.get('message_id')][-1:]
@@ -184,7 +273,6 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     if not isinstance(memories, list) or len(memories) > 8:
         raise ValueError('memories必须是最多8项的数组，无需记忆时为空数组')
     required = set(payload.get('required_memory_ids', []))
-    current_user_rows = user_batch(payload['messages'])
     current_user_ids = {m.get('message_id') for m in current_user_rows
                         if not only_expression_directive(str(m.get('content') or ''))}
     if current_user_rows and not current_user_ids:

@@ -51,7 +51,11 @@ class BusinessTools:
             'type':'object','properties':{'source_message_id':{'type':'string','maxLength':256},
             'reason':{'type':'string','minLength':1,'maxLength':300}},
             'required':['source_message_id','reason'],'additionalProperties':False}, self.death)
-        if self.candidates and getattr(self.request, '_normal_enable_stage3_handoff_events', False):
+        temp_group_suppress_handoff = bool(
+            getattr(self.request, '_temp_group_active_for_turn', False)
+            or getattr(self.request, '_normal_temp_group_auto_continue', False)
+        )
+        if self.candidates and getattr(self.request, '_normal_enable_stage3_handoff_events', False) and not temp_group_suppress_handoff:
             capability('handoff_reply', AUTONOMOUS_BUSINESS_TEXT['register_3'], {
                 'type':'object','properties':{'reply_character_id':{'type':'string','enum':[r['reply_character_id'] for r in self.candidates]},
                 'reason':{'type':'string','minLength':1,'maxLength':300}},

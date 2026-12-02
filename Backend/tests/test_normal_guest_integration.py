@@ -21,8 +21,12 @@ def test_explicit_guest_flows_through_actual_handler_and_original_window(
         database, monkeypatch, already_running, use_renderer):
     from Backend.routes import auth
     from Backend import background_jobs
-    from Backend.chat_modules import state, normal_nonstream, semantic_reply_renderer
+    from Backend.chat_modules import state, normal_nonstream, semantic_reply_renderer, temp_group_session
     from Backend.chat_modules.service_impl import chat_request_helpers
+
+    # This test specifically exercises the legacy server-side handoff_reply chain
+    # when temporary group auto-continue is disabled.
+    monkeypatch.setattr(temp_group_session, "TEMP_GROUP_AUTO_CONTINUE_ENABLED", False)
 
     async def noop(*args, **kwargs): return None
     async def verify(_token): return "alice"

@@ -25,7 +25,22 @@ async def handle_chat_request(
     autonomous = (request.mode or "normal") == "normal" and not request.is_summary_request
     setattr(request, "_normal_autonomous_harness_requested", autonomous)
     if autonomous:
-        setattr(request, "_normal_enable_stage3_handoff_events", True)
+        setattr(
+            request,
+            "_normal_enable_stage3_handoff_events",
+            not bool(
+                getattr(request, "_temp_group_active_for_turn", False)
+                or getattr(request, "_normal_temp_group_auto_continue", False)
+            ),
+        )
+    if (
+        (request.mode or "normal") == "normal"
+        and not request.is_summary_request
+        and not bool(getattr(request, "_normal_multi_speaker_child", False))
+        and not bool(getattr(request, "_normal_internal_proactive_trigger", False))
+    ):
+        from Backend.chat_modules.temp_group_continue import supersede_active_temp_group_continue
+        supersede_active_temp_group_continue(username, character_id)
     is_internal_proactive = bool(getattr(request, "_normal_internal_proactive_trigger", False))
     proactive_debug_params = (
         getattr(request, "_normal_proactive_debug_params", None)

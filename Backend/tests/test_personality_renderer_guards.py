@@ -168,14 +168,14 @@ def test_stray_english_whitelist_does_not_leak_history_or_profile_prose(monkeypa
         timeout_seconds=8,
     ))
     assert report['status'] == 'rendered'
-    assert report['attempts'] == 1
-    assert len(calls) == 1
+    assert report['attempts'] == 2
+    assert len(calls) == 2
     assert _sent_texts(raw) == ['我刚才想起 HistoryLeak 和 ProfileWord，还记着 KeepMe 和 MBTI。']
     assert notices and notices[0]['reason'] == 'stray_semantic_english'
     assert set(notices[0]['words']) == {'HistoryLeak', 'ProfileWord'}
 
 
-def test_stray_english_never_falls_back_to_deepseek_or_retries_when_dirty(monkeypatch):
+def test_stray_english_rewrites_on_attempt1_and_never_falls_back_to_deepseek_when_stubborn(monkeypatch):
     plan = _base_plan()
     calls = []
     notices = []
@@ -196,11 +196,10 @@ def test_stray_english_never_falls_back_to_deepseek_or_retries_when_dirty(monkey
         timeout_seconds=8,
     ))
     assert report['status'] == 'rendered'
-    assert report['attempts'] == 1
-    assert len(calls) == 1
+    assert report['attempts'] == 2
+    assert len(calls) == 2
     assert _sent_texts(raw) == ['这碗汤今天真是 PLATES 还有 todavía 呢。']
-    assert len(notices) == 1
-    assert notices[0]['reason'] == 'stray_semantic_english'
+    assert [n['attempt'] for n in notices if n['reason'] == 'stray_semantic_english'] == [1, 2]
     assert set(notices[0]['words']) == {'PLATES', 'todavía'}
 
 
@@ -218,7 +217,6 @@ def test_stray_english_survives_exhausted_mock_without_raising(monkeypatch):
         timeout_seconds=8,
     ))
     assert report['status'] == 'rendered'
-    assert report['attempts'] == 1
     assert _sent_texts(raw) == ['今天有点 ticklish 呢。']
 
 

@@ -22,4 +22,5 @@ internal fun ChatUiState.afterNormalReset(serverConversationId: String?): ChatUi
     hasLoadedRelationshipSnapshot = false,
     isLoadingRelationshipSnapshot = false,
     relationshipSnapshotError = null,
+    tempGroupState = top.ponychat.webview.data.model.TempGroupState(),
 )

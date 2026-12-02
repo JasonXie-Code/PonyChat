@@ -202,6 +202,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     internal var replyRecoveryPollJob: Job? = null
     internal var normalAcceptedRecoveryJob: Job? = null
     internal var normalTransportRetryJob: Job? = null
+    internal var tempGroupRefreshJob: Job? = null
+    internal val tempGroupController = TempGroupAutoContinueController()
     internal val normalGenerationUserIds = mutableListOf<String>()
     internal var lastNormalUserSentAtMs = 0L
     internal val normalUploadingUserMessageIds = mutableSetOf<String>()
@@ -278,6 +280,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         streamJob?.cancel()
         streamJob = null
         resetNormalSendState()
+        resetTempGroupState("init_character")
         setMode(modeToApply)
         val current = _state.value
         _state.value = current.copy(
@@ -316,8 +319,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "galgame", "galgame_lock" -> mode
             else -> "normal"
         }
+        val prevMode = _state.value.mode
+        if (prevMode == "normal" && normalized != "normal") {
+            terminateTempGroupForExit("mode_changed")
+        }
         prefs.chatMode = normalized
         _state.value = _state.value.copy(mode = normalized)
+        if (normalized != "normal" || prevMode != normalized) {
+            resetTempGroupState("mode_changed")
+        }
     }
     /** 切换模式并重新加载当前角色对话（与 Web 端切换游戏/锁分后重载一致） */
     fun setModeAndReload(mode: String) {
@@ -398,6 +408,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (_state.value.mode == "normal") {
             refreshNewMessagesFromServer(includeRecent = true)
+            tempGroupController.errorSuppressed = false
+            maybeStartTempGroupAutoContinue("network_available")
         } else {
             refreshConversationFromServer()
         }
@@ -927,6 +939,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val existingTs = prefs.getModeLastChatTime(characterId, "normal")
             if (lastTs > existingTs) prefs.setModeLastChatTime(characterId, "normal", lastTs)
         }
+        maybeStartTempGroupAutoContinue("normal_history_loaded")
     }
     internal suspend fun loadConversationHistory(character: Character) {
         val username = prefs.username
@@ -1317,6 +1330,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     fun sendQuickMessage(text: String, systemInstruction: String, sentAtMs: Long? = null) {
         val content = text.trim()
         if (content.isBlank() || _state.value.mode != "normal") return
+        cancelTempGroupAutoContinue("user_send_quick", clearErrorSuppression = true)
         clearFailedChatRoundIfNeeded()
         startUsageTracking()
         appendUserTextMessage(content, systemInstruction, sentAtMs)
@@ -1370,6 +1384,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         prefs.unregisterChangeListener(prefsChangeListener)
         streamJob?.cancel()
+        tempGroupController.cancel("viewmodel_cleared")
+        tempGroupRefreshJob?.cancel()
         autoSaveJob?.cancel()
         historyLoadJob?.cancel()
         conversationListJob?.cancel()

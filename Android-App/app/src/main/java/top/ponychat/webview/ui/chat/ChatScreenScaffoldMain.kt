@@ -392,6 +392,10 @@ internal fun ChatScreenScaffoldMain(
         dismissKeyboard()
         dismissInputPanelsSignal.intValue += 1
     }
+    val isOnTempGroupChatPage = !relationshipPagerEnabled || relationshipPagerState.currentPage == CHAT_PAGE
+    LaunchedEffect(isOnTempGroupChatPage) {
+        viewModel.updateTempGroupOnChatPage(isOnTempGroupChatPage)
+    }
     val relationshipPageProgress by remember(relationshipPagerState, relationshipPagerEnabled) {
         derivedStateOf {
             if (!relationshipPagerEnabled) {
