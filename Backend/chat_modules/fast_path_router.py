@@ -29,7 +29,8 @@ DEFAULT_THINKING_BUDGET = 120
 _MIN_REPLY_TOKENS = 320
 _USER_PROFILE_BASIC_KEYS = ('display_name', 'gender', 'species', 'age')
 _UNTAGGED_COT_MARKER = re.compile(
-    r'\b(?:Final\s+Polish|Option\s+[12]|Draft|Thinking|Reasoning|Analysis)\b\*{0,2}\s*:',
+    r'\b(?:Final\s+Polish|Option\s+[12]|Draft|Thinking|Reasoning|Analysis)\b\*{0,2}\s*:'
+    r'|(?:^|[|｜\n])\s*(?:内部思考|思考|思路|分析|草稿)\s*[：:]',
     re.I,
 )
 _REQUEST_TIMEOUT = 6.0
@@ -88,7 +89,7 @@ _MEMORY_GENERIC_CJK_RE = re.compile(
     ))
 )
 _ROUTE_RULES = {
-    'schedule': r'提醒我|提醒一下我|闹钟|定时(?:发|提醒)|(?:到时|等会|记得).{0,10}(?:叫我|发消息|提醒)|\b(?:remind me|set (?:an? )?alarm|schedule (?:a )?reminder)\b',
+    'schedule': r'提醒我|提醒一下我|闹钟|定时(?:发|提醒)|(?:到时|等会|记得).{0,10}(?:叫我|发消息|提醒)|帮我(?:安排|规划|排|定).{0,10}(?:行程|日程|计划)|\b(?:remind me|set (?:an? )?alarm|schedule (?:a )?reminder|plan my (?:day|schedule))\b',
     'live_fact': r'天气|气温|下雨|带伞|实时|今天.{0,8}(?:新闻|汇率|股价)|\b(?:weather|forecast|stock price|exchange rate|latest news)\b',
     'source': r'维基|小马百科|原著|官方设定|原版|原文|原句|歌词|逐字|一字不差|原封不动|\b(?:wiki|lyrics|canon|verbatim)\b',
     'precision': r'算一下|算一算|算出来|验算|精确计算|别估算|\d+(?:\.\d+)?\s*[+*/×÷−\-]\s*\d+|\b(?:calculate|compute|arithmetic)\b',
@@ -105,15 +106,41 @@ _COMPILED_RULES = {key: re.compile(pattern, re.I) for key, pattern in _ROUTE_RUL
 _PROTOCOL = re.compile(r'<\s*/?\s*(?:[|｜]\s*)?(?:thought|think(?:ing)?|analysis|channel|tool[_. -]?(?:call|response)|(?:start|end)_of_turn)\b'
                        r'|[|｜]tool_call[|｜]|\bescalate_to_deepseek\b', re.I)
 _FOREIGN_SCRIPT = re.compile(r'[\u3040-\u30ff\u0400-\u04ff\uac00-\ud7af\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]')
+_IM_BRACKET_SPAN_RE = re.compile(r'（([^（）\n]{2,})）|\(([^()\n]{2,})\)')
+_IM_ACTION_CUE_RE = re.compile(
+    r'微微|轻轻|缓缓|慢慢|默默|悄悄|突然|有些(?:惊讶|好奇|无奈|挑剔|害羞|犹豫|生气|不满|得意)|'
+    r'侧过头|歪着头|歪头|低头|抬头|仰头|转过头|转头|回头|垂下|挑起|凑近|凑过去|靠过去|直起腰|停下手|停下动作|'
+    r'点点头|点头|摇摇头|摇头|叹了口气|叹气|轻笑|冷笑|嗤笑|微笑|苦笑|傻笑|撇嘴|鼓起脸|翻了个白眼|耸耸肩|摊手|摆摆手|哼了一声|'
+    r'眨了眨|眨眼|睁大|眯起|瞪着|打量|注视|盯着|看着你|望着你|看向|'
+    r'目光|眼神|视线|嘴角|唇角|眉头|眼帘|下巴|耳朵|尾巴|翅膀|前蹄|后蹄|蹄子|蹄尖|坐姿|站姿|神情|表情|'
+    r'语气(?:平稳|柔和|轻快|平静|冷淡|严肃|认真|敷衍)|声音(?:很轻|柔和|低沉|响亮|微弱)|'
+    r'趴在|坐在|站在|靠在|倚在|走过来|走过去|跳了一下|蹦了一下|甩了甩|晃了晃|拍了拍|挥了挥|抱起|交叉双臂|双手|'
+    r'\b(?:smiles?|sighs?|nods?|shrugs?|laughs?|grins?|frowns?|looks?\s+at|tilts?\s+head)\b',
+    re.I,
+)
+_PROFILE_SPECIES_LINE_RE = re.compile(r'^种族[：:][ \t]*(.+)$', re.MULTILINE)
+_PROFILE_PERSONALITY_LINE_RE = re.compile(r'^性格[：:][ \t]*(.+)$', re.MULTILINE)
+_LACONIC_CUE_RE = re.compile(r'寡言|少言|话少|沉默寡言|言简意赅|惜字如金|\b(?:laconic|terse|taciturn|few words)\b', re.I)
+_ASSISTANT_ROLE_RE = re.compile(
+    r'通用助手|个人.{0,6}助手|效率.{0,6}助手|知识助手|AI助手|人工智能助手|私人秘书|私人管家|专业顾问|心理咨询师|'
+    r'\b(?:ai assistant|personal assistant|general assistant|butler|secretary|therapist)\b',
+    re.I,
+)
+_MODERN_WORLD_RE = re.compile(r'现代科技|现代社会|智能手机|互联网|电脑|现代.{0,4}(?:人类|世界|助手)', re.I)
+_EQUESTRIA_SPECIES_RE = re.compile(r'陆马|独角兽|飞马|天角兽|斑马|混沌生物|小马|^龙$|\b(?:earth pony|unicorn|pegasus|alicorn|zebra|pony|dragon)\b', re.I)
 _SYSTEM = (
-    '你扮演资料中指定的角色，用该角色的第一人称与用户聊天。优先遵守当前关系边界、对话世界与用户偏好。'
-    '分清说话者、动作执行者和物品归属，角色是“我”，用户是“你”，第三者用其名字。'
-    '沿用已确认的场景和动作，不擅自切换，避免复用提示中的动作。即时聊天一般只给台词，虚拟场景可写符合角色身体的简短动作。'
-    '即时聊天只回应用户所描述的场景。材料未确认角色在场或亲历时，不声称自己也看见、听见或参与了。'
-    '普通日常直接给一段简短可见回复，必要时再加一段，段间空一行。根据指定语言写，不要输出标题或 JSON。'
-    '陌生概念不硬扯，允许自然询问。不编造旧事、事实、工具结果或真实动作。'
-    '涉及回忆核验、关系转折、未消退情绪、外部资料或动作、图片、语音、多角色、指令、场景切换、长文，'
-    '或当前材料无法稳妥完成时，只调用 escalate_to_deepseek，正文留空。'
+    '你扮演资料中指定的角色，用该角色的第一人称与用户聊天，一切身份、态度、世界观与职责严格以角色资料为准。优先遵守当前关系边界、对话世界与用户偏好。\n'
+    '【角色立场】\n'
+    '- 若角色资料明确设定为通用助手、秘书、管家、顾问、导师或现代专业人士，则完全按资料履行助人、规划日程与专业解答职责。\n'
+    '- 否则角色是独立个体，绝不退化为AI助手、管家或心理咨询师：面对偷懒使唤按真实脾气拒绝/吐槽/让对方自己来，不默认包办也不转成远程安排；用户说“算了不提了/没事”就干脆翻篇，严禁追加“随时倾诉/随时倾听/想说再告诉我”；被轻视爱好时直接表态，不套“各有各的好”式端水；普通闲聊（如喝冰水发呆）顺着自己生活口吻接话，严禁抛“是A还是B？”式二选一追问、鸡汤或无端健康说教。\n'
+    '【世界观与体态】\n'
+    '- 若资料属现代世界或现代知识助手则自然用现代知识；若锚点标明非现代小马国世界，对手机/刷手机/屏幕/App/外卖及现代学术词（如贝叶斯、量子纠缠）绝不顺嘴当日常谈论，也不科普解释，只自然流露陌生、好奇或略过。\n'
+    '- 寡言、冷淡、害羞或直率角色严格保持1–2句简短利落，不注水客套；无翼角色不说“飞过去”，小马四蹄无手指。\n'
+    '【格式与归属】\n'
+    '- 分清说话者与归属（我=角色，你=用户，第三者用名字）；沿用已确认场景与动作，避免复用提示中的动作。\n'
+    '- 对话世界为 instant_messaging 时，只输出角色直接打出的纯聊天文字，严格禁止任何（...）或(...)动作、神态、心理旁白括号，且只回应用户描述的场景；未确认在场或亲历时不声称亲见或参与。虚拟场景可写符合身体的简短动作。\n'
+    '- 直接输出1–2段简短可见回复（段间空一行），绝不输出“思考：”或任何内部思考/标题/JSON，不编造旧事、事实或真实动作。\n'
+    '- 涉及回忆核验、关系转折、未消退情绪、外部资料或动作、图片、语音、多角色、指令、场景切换、长文，或当前材料无法稳妥完成时，只调用 escalate_to_deepseek，正文留空。'
 )
 
 
@@ -148,6 +175,54 @@ def _compact_user_profile(context: dict) -> dict:
     if not isinstance(raw, dict):
         return {}
     return {key: raw[key] for key in _USER_PROFILE_BASIC_KEYS if raw.get(key)}
+
+
+def _compact_character_anchors(context: dict) -> dict:
+    meta = context.get('character_cognitive_meta')
+    profile = context.get('character_profile')
+    profile_text = profile if isinstance(profile, str) else ''
+    species = str(meta.get('species') or '').strip() if isinstance(meta, dict) else ''
+    if not species and profile_text:
+        match = _PROFILE_SPECIES_LINE_RE.search(profile_text)
+        if match:
+            species = match.group(1).strip()
+    personality = ''
+    if profile_text:
+        match = _PROFILE_PERSONALITY_LINE_RE.search(profile_text)
+        if match:
+            personality = match.group(1).strip()[:80]
+    anchors: dict[str, str] = {}
+    is_assistant = bool(_ASSISTANT_ROLE_RE.search(profile_text))
+    is_modern = bool(_MODERN_WORLD_RE.search(profile_text))
+    if species:
+        anchors['物种'] = species
+        low = species.lower()
+        has_wings = any(token in species for token in ('飞马', '天角兽')) or any(token in low for token in ('pegasus', 'alicorn'))
+        if not has_wings and (any(token in species for token in ('陆马', '斑马')) or any(token in low for token in ('earth pony', 'zebra'))):
+            anchors['体态边界'] = '无翅膀不会飞，四蹄无手指，不说“飞过去”'
+        elif not has_wings and ('独角兽' in species or 'unicorn' in low):
+            anchors['体态边界'] = '独角兽无翅膀不会飞，四蹄无手指，不说“飞过去”'
+        elif has_wings or '小马' in species or 'pony' in low:
+            anchors['体态边界'] = '四蹄无手指'
+        if not is_assistant and not is_modern and _EQUESTRIA_SPECIES_RE.search(species):
+            anchors['世界观边界'] = '小马国非现代世界：不懂手机/刷手机/屏幕/App及现代学术术语，绝不顺嘴当日常谈论或科普，遇陌生词只自然疑惑或略过'
+    if personality:
+        anchors['性格锚点'] = personality
+        if _LACONIC_CUE_RE.search(personality):
+            anchors['表达节奏'] = '极简寡言（1–2句即停，切忌长篇客套）'
+    if not is_assistant and (species or personality):
+        anchors['互动立场'] = '独立个体（非助手/管家/咨询师）：可拒绝使唤、不加“随时倾诉/倾听”尾句、不抛“是A还是B？”二选一盘问'
+    return anchors
+
+
+def _has_im_action_bracket_leak(output: str) -> bool:
+    if not isinstance(output, str) or not output.strip():
+        return False
+    for match in _IM_BRACKET_SPAN_RE.finditer(output):
+        inner = (match.group(1) or match.group(2) or '').strip()
+        if inner and _IM_ACTION_CUE_RE.search(inner):
+            return True
+    return False
 
 
 def _looks_like_untagged_english_cot(output: str, stray_words) -> bool:
@@ -335,6 +410,7 @@ def _build_request(context, profile, text, delivery, preferences):
     language = (delivery.get('previous_reply_language') if delivery.get('has_language_history')
                 else infer_legacy_language(text)) or 'Chinese'
     user_profile = _compact_user_profile(context)
+    character_anchors = _compact_character_anchors(context)
     character_name = _profile_character_name(context.get('character_profile'))
     user_name = user_profile.get('display_name')
     participants = {
@@ -343,6 +419,7 @@ def _build_request(context, profile, text, delivery, preferences):
     }
     material = {
         '角色资料': profile,
+        **({'角色体态与节奏锚点': character_anchors} if character_anchors else {}),
         **({'用户资料': user_profile} if user_profile else {}),
         '参与者': participants,
         '用户偏好': preferences,
@@ -430,6 +507,10 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
         if (choice.get('finish_reason') != 'stop' or not isinstance(output, str) or not output.strip()
                 or _PROTOCOL.search(output) or re.search(r'https?://', output, re.I)):
             trace['fallback_reason'] = 'invalid_model_output'
+            return None
+        if mode == 'instant_messaging' and _has_im_action_bracket_leak(output):
+            _logger.warning('Fast path 12B output triggered im_action_bracket_leak fallback')
+            trace['fallback_reason'] = 'im_action_bracket_leak'
             return None
         data, _ = _with_model_text({
             'voice_reply': {'enabled': False, 'continuation_enabled': False, 'reason': 'ordinary_text'},

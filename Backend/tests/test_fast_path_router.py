@@ -173,6 +173,8 @@ def test_thinking_request_options_max_tokens_headroom(monkeypatch):
     'Reasoning: keep reply concise and warm.\n\n早上好。',
     'Analysis: friendly greeting turn.\n\n早上好。',
     'Actually think this should sound much warmer today，早上好呀。',
+    '麦托什|思考：这些听起来像是很复杂的魔法，他会用简单的词回应。|\n不太懂。',
+    '内部思考：先确认用户意图再回复。\n\n好的。',
 ])
 async def test_untagged_english_cot_leak_triggers_fallback_on_chinese_turn(completion, leaked_output):
     _, result = completion
@@ -396,3 +398,64 @@ async def test_normal_entry_routes_without_discarding_pending_input(monkeypatch,
     else:
         assert not harnesses and turn['fast_path']['route_path'] == 'fast_path_12b'
         assert 'emotional_state' not in turn and turn['scene_patch'] is None
+
+
+@pytest.mark.asyncio
+async def test_character_cognitive_meta_and_species_cadence_anchors_forwarded(completion):
+    requests, result = completion
+    result['choice'] = model_choice('嗯。')
+    reply, trace, _ = await local_reply(context_extra={
+        'character_profile': '名称：麦托什\n种族：陆马\n性格：寡言、稳重、可靠',
+        'character_cognitive_meta': {'species': '陆马', 'gender': '雄性'},
+    })
+    assert reply is not None and trace['route_path'] == 'fast_path_12b'
+    anchors = json.loads(requests[0][1]['messages'][1]['content'])['角色体态与节奏锚点']
+    assert anchors['物种'] == '陆马'
+    assert '无翅膀不会飞' in anchors['体态边界'] and '飞过去' in anchors['体态边界']
+    assert '极简寡言' in anchors['表达节奏']
+    assert '小马国非现代世界' in anchors['世界观边界']
+    assert '独立个体' in anchors['互动立场']
+
+    requests.clear()
+    result['choice'] = model_choice('好的，我帮你把明天日程理顺。')
+    reply_ai, trace_ai, _ = await local_reply(context_extra={
+        'character_profile': '名称：小助\n身份：全能现代个人效率与知识助手\n种族：人类\n性格：耐心、专业、乐于助人',
+        'character_cognitive_meta': {'species': '人类'},
+    })
+    assert reply_ai is not None and trace_ai['route_path'] == 'fast_path_12b'
+    ai_anchors = json.loads(requests[0][1]['messages'][1]['content'])['角色体态与节奏锚点']
+    assert ai_anchors['物种'] == '人类'
+    assert '体态边界' not in ai_anchors
+    assert '表达节奏' not in ai_anchors
+    assert '世界观边界' not in ai_anchors
+    assert '互动立场' not in ai_anchors
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('leaked_im_output', [
+    '（微微侧过头，目光落在你身上，语气平稳且准确。）\n\n没关系，我们就跳过那件事。',
+    '嗯哼……（轻轻地垂下头，眼睛微微眨了一下，声音很轻）',
+    '（有些好奇地凑过去，眼睛亮晶晶的）\n\n嘿，发什么呆呢？',
+    '（我正趴在旁边，歪着头看着你，尾巴尖轻轻扫过地板。）\n\n怎么了？',
+])
+async def test_im_action_bracket_leak_triggers_fallback_in_instant_messaging(completion, leaked_im_output):
+    _, result = completion
+    result['choice'] = model_choice(leaked_im_output)
+    reply, trace, _ = await local_reply()
+    assert reply is None
+    assert trace['route_path'] == 'fallback_dual'
+    assert trace['fallback_reason'] == 'im_action_bracket_leak'
+
+
+@pytest.mark.asyncio
+async def test_benign_im_parenthetical_and_roleplay_action_brackets_remain_allowed(completion):
+    _, result = completion
+    result['choice'] = model_choice('既然不提了，那就不打扰你了（虽然我很好奇是什么事）。')
+    reply_im, trace_im, _ = await local_reply()
+    assert reply_im is not None and trace_im['route_path'] == 'fast_path_12b'
+
+    result['choice'] = model_choice('（微微侧过头看着你）外头风挺大的。')
+    reply_rp, trace_rp, _ = await local_reply(context_extra={
+        'current_scene': {'fields': {'interaction_mode': {'value': 'virtual_roleplay'}, 'location': {'value': '屋檐下'}}},
+    })
+    assert reply_rp is not None and trace_rp['route_path'] == 'fast_path_12b'

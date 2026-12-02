@@ -253,3 +253,41 @@ def test_physical_contact_and_containment_direction_rules_in_planner_and_writer(
         assert '包覆' in section
         assert '我包裹着你' in section
         assert '被你填满' in section
+
+
+def test_profile_first_anti_assistant_worldview_and_brevity_rules():
+    from Backend.chat_modules import fast_path_router
+
+    plan = AgentPlanPrompts.PLAN_CONTRACT_CORE
+    for phrase in (
+        '若档案属于现代人类社会或明确设定为通用/专业知识助手，则按档案自然运用对应现代常识与学科知识',
+        '刷手机',
+        '发光屏幕',
+        '【自主立场、拒绝权与篇幅还原】',
+        '若档案明确将角色设定为通用助手、秘书、管家、顾问、导师或心理咨询师，则完全按档案履行助人、规划日程与解答职责',
+        '远程管家',
+        '算了不提了/没事',
+        '二选一追问',
+        'suggested_bubble_range: "1-2"',
+        '无翼角色绝不以“飞过去”',
+    ):
+        assert phrase in plan
+
+    assert '在手机即时聊天里' not in WriterPrompts.INSTANT_WRITING
+    for section in (WriterPrompts.RENDER_CONTRACT, WriterPrompts.INSTANT_WRITING):
+        assert '除非 `required` 明确包含或角色档案明确设定为助手/顾问' in section
+        assert '随时当你的倾听者' in section or '随时倾听' in section
+        assert '发光的屏幕' in section
+        assert '无翼角色不说“飞过去”' in section
+    assert '不说“飞过去”' in WriterPrompts.INSTANT_ANATOMY
+
+    fp_sys = fast_path_router._SYSTEM
+    for phrase in (
+        '若角色资料明确设定为通用助手、秘书、管家、顾问、导师或现代专业人士',
+        '绝不退化为AI助手、管家或心理咨询师',
+        '刷手机',
+        '1–2句简短利落',
+        '严格禁止任何（...）或(...)动作、神态、心理旁白括号',
+        '无翼角色不说“飞过去”',
+    ):
+        assert phrase in fp_sys
