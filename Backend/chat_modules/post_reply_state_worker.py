@@ -168,7 +168,12 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     if (not isinstance(data, dict)
             or set(data) - {'emotional_state'} != {'scene_patch', 'memories', 'followup_decision'}):
         raise ValueError('后台必须返回scene_patch、memories、followup_decision，并可补充emotional_state')
-    patch = validate_patch(data['scene_patch'], set(payload['evidence']),
+    allowed_scene_sources = set(payload['evidence']) | {
+        ref for field in (snapshot or {}).get('fields', {}).values()
+        if isinstance(field, dict)
+        for ref in field.get('source_message_ids', ())
+    }
+    patch = validate_patch(data['scene_patch'], allowed_scene_sources,
                            initial=not snapshot['fields'], previous=snapshot['fields'],
                            preserve_incomplete_positions=preserve_incomplete_positions)
     mode = payload.get('interaction_mode')
@@ -232,9 +237,10 @@ def validate_result(data, payload, replies, store, business, snapshot, *,
     return patch
 
 
-def commit_result(path, job, payload, store, business, snapshot, patch):
+def commit_result(path, job, payload, store, business, snapshot, patch, scene_store=None):
     from .autonomous_scene_state import commit_scene
     from .autonomous_schedule import persist_schedules
+    active_scene_store = scene_store or store
     with closing(connect(path)) as conn, conn:
         conn.execute('BEGIN IMMEDIATE')
         current = conn.execute('SELECT status FROM normal_post_reply_jobs WHERE id=?', (job['id'],)).fetchone()
@@ -245,7 +251,7 @@ def commit_result(path, job, payload, store, business, snapshot, patch):
                          (int(time.time()*1000), job['id']))
             return
         store.commit_on_connection(conn, generation_is_current=lambda: True)
-        commit_scene(conn, store, snapshot, patch, payload['reply_ids'])
+        commit_scene(conn, active_scene_store, snapshot, patch, payload['reply_ids'])
         _persist_emotional_state_on_connection(conn, job, payload)
         # A new user message supersedes optional follow-up for the older reply.
         anchor = conn.execute('SELECT MAX(sequence_number) FROM messages WHERE conversation_id=? '
@@ -298,8 +304,15 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
         return
     store = AgentMemoryStore(path, username=job['username'], character_id=job['character_id'],
                             conversation_id=job['conversation_id'], allowed_sources=payload['evidence'])
+    scene_character_id = payload.get('scene_character_id') or payload.get('main_character_id') or job['character_id']
+    scene_store = (
+        AgentMemoryStore(path, username=job['username'], character_id=scene_character_id,
+                         conversation_id=job['conversation_id'], allowed_sources=payload['evidence'])
+        if scene_character_id != job['character_id']
+        else store
+    )
     try:
-        snapshot = await asyncio.to_thread(load_scene, store)
+        snapshot = await asyncio.to_thread(load_scene, scene_store)
         business = await business_for(job, payload)
         from .autonomous_followup import eligibility
         if model_config is None:
@@ -355,7 +368,7 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
                 async with aiosqlite.connect(path) as conn:
                     if (await proactive_reply_limit_reached(conn, job['conversation_id'])).get('reached'):
                         business.schedules.clear()
-            await asyncio.to_thread(commit_result, path, job, payload, store, business, snapshot, patch)
+            await asyncio.to_thread(commit_result, path, job, payload, store, business, snapshot, patch, scene_store)
         except BaseException as exc:
             usage = usage or getattr(exc, 'harness_usage', {})
             if usage:
@@ -367,4 +380,6 @@ async def _process(path, job, *, harness_runner=None, model_config=None,
                 await asyncio.shield(asyncio.to_thread(record, path, job['username'], job['character_id'],
                                                        'post_reply', usage))
     finally:
+        if scene_store is not store:
+            scene_store.discard()
         store.discard()

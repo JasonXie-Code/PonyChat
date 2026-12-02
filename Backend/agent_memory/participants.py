@@ -98,16 +98,71 @@ def share_reply_experience_on_connection(conn, request):
         bump(conn, username, speaker, delay=0)
 
 
-def group_scene_rows(rows, *, main_character_id, max_utterances=8):
-    """Bound newly shared scene context; one speaker's adjacent bubbles are one turn."""
-    utterances = []
-    for row in rows:
-        speaker = (row.get('speaker_character_id') or main_character_id) if row.get('role') == 'assistant' else ''
-        if utterances and speaker and utterances[-1][0] == speaker:
-            utterances[-1][1].append(row)
-        else:
-            utterances.append((speaker, [row]))
-    return [row for _, group in utterances[-max_utterances:] for row in group]
+def _filter_private_thought_rows(rows, *, main_character_id, speaker_character_id=None):
+    """Exclude other speakers' private thought instruction and monologue turns."""
+    result = []
+    n = len(rows)
+    i = 0
+    while i < n:
+        row = rows[i]
+        if isinstance(row, dict) and row.get('role') == 'user' and row.get('system_instruction') == 'thought':
+            j = i + 1
+            while j < n and isinstance(rows[j], dict) and rows[j].get('role') == 'user':
+                j += 1
+            if j >= n:
+                # Trailing unreplied user batch belongs to the active turn.
+                result.append(row)
+                i += 1
+                continue
+            first_reply = rows[j]
+            if isinstance(first_reply, dict) and first_reply.get('role') == 'assistant':
+                responder = first_reply.get('speaker_character_id') or main_character_id
+                later_instruction = any(
+                    isinstance(rows[k], dict) and rows[k].get('system_instruction')
+                    for k in range(i + 1, j)
+                )
+                if not later_instruction:
+                    if speaker_character_id and responder == speaker_character_id:
+                        result.append(row)
+                        i += 1
+                        continue
+                    for k in range(i + 1, j):
+                        if not (isinstance(rows[k], dict) and rows[k].get('system_instruction') == 'thought'):
+                            result.append(rows[k])
+                    end = j
+                    while (end < n and isinstance(rows[end], dict)
+                           and rows[end].get('role') == 'assistant'
+                           and (rows[end].get('speaker_character_id') or main_character_id) == responder):
+                        end += 1
+                    i = end
+                    continue
+            i += 1
+            continue
+        result.append(row)
+        i += 1
+    return result
+
+
+def group_scene_rows(rows, *, main_character_id, speaker_character_id=None, max_rounds=12):
+    """Bound newly shared scene context to recent non-thought exchanges (rounds).
+
+    Excludes other speakers' private thought description turns before counting
+    rounds, so private inner monologues neither leak to guests nor consume any
+    of the `max_rounds` exchange slots.
+    """
+    from ..chat_modules.history_rounds import recent_round_messages
+
+    filtered = _filter_private_thought_rows(
+        rows, main_character_id=main_character_id, speaker_character_id=speaker_character_id
+    )
+    if not filtered:
+        return []
+    # Keep up to `max_rounds` preceding completed exchanges plus the current
+    # unreplied user batch when present (matching NORMAL_RECENT_ROUNDS + 1).
+    has_trailing_user = filtered[-1].get('role') == 'user'
+    has_prior_assistant = any(r.get('role') == 'assistant' for r in filtered)
+    limit = max_rounds + 1 if (has_trailing_user and has_prior_assistant) else max_rounds
+    return recent_round_messages(filtered, limit)
 
 
 def read_group_experience(path, *, username, character_id, query='', before_message_id=None,

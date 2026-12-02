@@ -70,9 +70,17 @@ def test_explicit_guest_flows_through_actual_handler_and_original_window(
     with sqlite3.connect(database.db_path) as conn:
         conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,sequence_number) "
                      "VALUES('secret','secret','c1','user','很早的主角色私聊秘密',1,0)")
-        for index in range(9):
+        conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,sequence_number,speaker_character_id) "
+                     "VALUES('secret-reply','secret-reply','c1','assistant','我保密。',2,0,'twilight')")
+        # Eleven completed public exchanges before m1+old-reply (12 rounds total before @碧琪),
+        # keeping 'secret' strictly outside the 12-round guest window.
+        for index in range(11):
+            base_ts = 10 + index * 20
             conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,sequence_number) "
-                         "VALUES(?,?,'c1','user','公开话题',?,?)", (f'past{index}', f'past{index}', index+2, index+1))
+                         "VALUES(?,?,'c1','user','公开话题',?,?)", (f'past{index}', f'past{index}', base_ts, index * 2 + 1))
+            conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,sequence_number,speaker_character_id) "
+                         "VALUES(?,?,'c1','assistant','公开回复',?,?,'twilight')",
+                         (f'past-reply-{index}', f'past-reply-{index}', base_ts + 5, index * 2 + 2))
         conn.execute("INSERT INTO messages(id,message_id,conversation_id,role,content,timestamp,speaker_character_id) "
                      "VALUES('old-reply','old-reply','c1','assistant','我们继续这个话题。',1500,'twilight')")
         for cid, name in (("twilight", "暮光闪闪"), ("pinkie", "碧琪")):

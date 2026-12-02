@@ -262,7 +262,8 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         # Include one possible already-persisted current user batch; the Agent
         # separates it and retains twenty preceding complete exchanges.
         trusted_rows = await read_history(config.DB_PATH, username=request.username,
-            character_id=request.character_id, conversation_id=request.conversation_id, round_limit=NORMAL_RECENT_ROUNDS + 1)
+            character_id=request.character_id, conversation_id=request.conversation_id,
+            round_limit=(30 if speaker != request.character_id else NORMAL_RECENT_ROUNDS + 1))
         history = _merge_trusted_history(visible_messages(trusted_rows), history)
     if reply_batch is not None:
         pending = [row for row in history if row['role'] == 'user' and row.get('message_id') in reply_batch.input_ids]
@@ -270,17 +271,25 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         history = [row for row in history if row.get('message_id') not in pending_ids] + pending
     if speaker != request.character_id:
         from ..agent_memory.participants import group_scene_rows
-        history = group_scene_rows(history, main_character_id=request.character_id)
+        history = group_scene_rows(history, main_character_id=request.character_id, speaker_character_id=speaker)
         shared_ids = {row.get('message_id') for row in history}
         trusted_rows = [row for row in trusted_rows if row.get('message_id') in shared_ids]
+    from .normal_speaker import group_chat_writer_context
+    group_chat_ctx = group_chat_writer_context(request)
+    if group_chat_ctx:
+        from .autonomous_normal import _backfill_group_speakers
+        history = _backfill_group_speakers(history, group_chat_ctx)
     from .autonomous_delivery import agent_delivery_guidance, voice_delivery_capability
     environment += '\n' + agent_delivery_guidance(history, speaker=speaker, main=request.character_id)
     request._normal_voice_available = await asyncio.to_thread(voice_delivery_capability, request.username, speaker)
     store = None
+    scene_store = None
+    memory_enabled = getattr(request, "memory_enabled", True) is not False
     if request.username:
-        await asyncio.to_thread(configure, config.DB_PATH, request.username, speaker,
-                                getattr(request, "memory_enabled", True) is not False)
-    if getattr(request, "memory_enabled", True) is not False and request.username and request.conversation_id:
+        await asyncio.to_thread(configure, config.DB_PATH, request.username, speaker, memory_enabled)
+        if speaker != request.character_id:
+            await asyncio.to_thread(configure, config.DB_PATH, request.username, request.character_id, memory_enabled)
+    if memory_enabled and request.username and request.conversation_id:
         from ..agent_memory.participants import grant_turn
         await asyncio.to_thread(grant_turn, config.DB_PATH, username=request.username,
             main_character_id=request.character_id, speaker_character_id=speaker,
@@ -289,7 +298,14 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         store = AgentMemoryStore(config.DB_PATH, username=request.username, character_id=speaker,
                                 conversation_id=request.conversation_id, allowed_sources=[])
         store.allow_visible_sources(str(m["message_id"]) for m in trusted_rows if m.get("message_id"))
+        if speaker != request.character_id:
+            scene_store = AgentMemoryStore(config.DB_PATH, username=request.username, character_id=request.character_id,
+                                           conversation_id=request.conversation_id, allowed_sources=[])
+            scene_store.allow_visible_sources(str(m["message_id"]) for m in trusted_rows if m.get("message_id"))
+        else:
+            scene_store = store
     request._autonomous_memory_store = store
+    request._autonomous_scene_store = scene_store
     import os
     request._defer_reply_state = store is not None and os.getenv("PONYCHAT_DEFER_REPLY_STATE", "1") == "1"
 
@@ -385,7 +401,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         from ..agent_memory.fragment_context import build_fragment_context
         memory_fragments = await asyncio.to_thread(build_fragment_context, store) if store is not None else None
         from .autonomous_scene_state import load_scene
-        scene_state = await asyncio.to_thread(load_scene, store) if store is not None else None
+        scene_state = await asyncio.to_thread(load_scene, scene_store) if scene_store is not None else None
         relationship_context = (await asyncio.to_thread(project_relationship, config.DB_PATH, request.username, speaker)
                                 if request.username and speaker else None)
         effective_relationship_context = _annotate_relationship_context(relationship_context)
@@ -467,6 +483,8 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             live.close_failed_input()
         if web_images:
             web_images.discard()
+        if scene_store is not None and scene_store is not store:
+            scene_store.discard()
         if store is not None:
             store.discard()
         attempt = getattr(request, '_autonomous_attempt_usage', {'incomplete':True})
@@ -491,6 +509,19 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
     request._autonomous_harness = True
     request._autonomous_scene_snapshot = scene_state
     request._autonomous_scene_patch = result.get('scene_patch')
+    foreground_scene = result.get('foreground_physical_scene')
+    if (scene_store is not None and request._autonomous_scene_patch is None
+            and result.get('interaction_mode') == 'virtual_roleplay'
+            and isinstance(foreground_scene, dict)):
+        from .autonomous_scene_state import is_location_transition
+        if is_location_transition(scene_state, foreground_scene):
+            from .autonomous_contracts import user_batch as _fg_user_batch
+            fg_user_ids = [str(m['message_id']) for m in _fg_user_batch(history) if m.get('message_id')]
+            request._autonomous_foreground_scene_sync = {
+                'physical_scene': foreground_scene,
+                'source_message_ids': fg_user_ids,
+                'interaction_mode': 'virtual_roleplay',
+            }
     emotional_state = result.get('emotional_state')
     if isinstance(emotional_state, dict) and (emotional_state.get('emotion') or emotional_state.get('inner_stance')):
         request._autonomous_emotional_state = {**emotional_state, 'updated_at_ms': int(time.time() * 1000)}
@@ -511,6 +542,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             'messages': context, 'profile': reference_profile or profile,
             'bubble_count': result['bubble_count'],
             'interaction_mode': result.get('interaction_mode'),
+            'scene_character_id': request.character_id,
             'emotional_state': getattr(request, '_autonomous_emotional_state', None),
             'required_memory_ids': [m['message_id'] for m in batch if m.get('message_id')
                 and _explicit_memory_request(str(m.get('content') or ''))],
@@ -618,6 +650,26 @@ def finalize_autonomous_memory(request, *, save_ok, generation_is_current):
             except Exception:
                 pass
     store = getattr(request, "_autonomous_memory_store", None)
+    scene_store = getattr(request, "_autonomous_scene_store", None) or store
+    if (save_ok and generation_is_current() and scene_store is not None
+            and getattr(request, "_autonomous_foreground_scene_sync", None)
+            and not getattr(request, "_autonomous_scene_transition_committed", False)):
+        fg_sync = request._autonomous_foreground_scene_sync
+        try:
+            from ..agent_memory.schema import connect as connect_memory_db
+            from .autonomous_scene_state import commit_foreground_scene_transition
+            reply_ids = list(getattr(request, "_autonomous_pending_reply_message_ids", ()) or ())
+            with closing(connect_memory_db(scene_store.path)) as conn, conn:
+                conn.execute("BEGIN IMMEDIATE")
+                if commit_foreground_scene_transition(
+                    conn, scene_store, fg_sync["physical_scene"],
+                    source_message_ids=fg_sync.get("source_message_ids") or (),
+                    reply_ids=reply_ids,
+                    interaction_mode=fg_sync.get("interaction_mode", "virtual_roleplay"),
+                ):
+                    request._autonomous_scene_transition_committed = True
+        except Exception:
+            pass
     if store is None:
         return []
     try:
@@ -632,4 +684,6 @@ def finalize_autonomous_memory(request, *, save_ok, generation_is_current):
                     target_period={"category": "daily", "period": datetime.now(LOCAL).date().isoformat()})
         return saved
     finally:
+        if scene_store is not None and scene_store is not store:
+            scene_store.discard()
         store.discard()

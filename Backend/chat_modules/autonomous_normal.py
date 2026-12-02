@@ -43,8 +43,10 @@ from .slow_reply import (
 )
 from .semantic_reply_renderer import MODEL as REPLY_RENDERER_MODEL, RENDERER_CONFIG_KEY, PLAN_CONTRACT
 from .semantic_reply_renderer import (
-    THOUGHT_PERSPECTIVE_FEEDBACK, SemanticRenderError, reply_constraint_violation, reply_emoji_constraints,
-    render_semantic_reply, staged_media_reply_issue, thought_antecedent_names, thought_perspective_issue,
+    THOUGHT_PERSPECTIVE_FEEDBACK, SemanticRenderError, _profile_character_name,
+    reply_constraint_violation, reply_emoji_constraints, render_semantic_reply,
+    sanitize_unrequested_self_verbatim, staged_media_reply_issue, thought_antecedent_names,
+    thought_perspective_issue,
 )
 from .semantic_delivery import (
     ATTACHMENT_RECEIPT_FEEDBACK, reanchor_semantic_delivery, reconcile_media_plan, semantic_delivery_attachments,
@@ -304,6 +306,35 @@ _DEGRADED_KEEP_KEYS = (
 )
 
 
+def _backfill_group_speakers(rows, group_chat):
+    """Backfill missing main-character speaker metadata on assistant rows in group turns."""
+    if not isinstance(group_chat, dict) or not group_chat:
+        return rows
+    main = group_chat.get('main_character') or {}
+    current = group_chat.get('current_speaker') or {}
+    main_id = main.get('id')
+    if not main_id:
+        return rows
+    names = {
+        actor['id']: actor['name']
+        for actor in (main, current)
+        if isinstance(actor, dict) and actor.get('id') and actor.get('name')
+    }
+    updated = []
+    for row in rows:
+        if isinstance(row, dict) and row.get('role') == 'assistant':
+            speaker_id = row.get('speaker_character_id') or main_id
+            needs_id = not row.get('speaker_character_id')
+            needs_name = not row.get('speaker_name') and speaker_id in names
+            if needs_id or needs_name:
+                row = dict(row)
+                row['speaker_character_id'] = speaker_id
+                if needs_name:
+                    row['speaker_name'] = names[speaker_id]
+        updated.append(row)
+    return updated
+
+
 def _reply_constraints(batch_text: str, expected_count: int | None, *, description: bool, instruction=None) -> dict:
     constraints = {"required_bubble_count": expected_count, "paragraph_unit": "one_bubble"}
     if instruction is not None:
@@ -389,6 +420,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
     relationship_revision_sources = set()
     relationship_update_lock = asyncio.Lock()
     captured_emotional_state = None
+    captured_physical_scene = None
     expressions = ReplyExpressions()
     user_expression = expressions.observe_user(window, batch)
 
@@ -633,6 +665,12 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
             batch_text, re.I))
         web_image_tools.register(capability)
     request = getattr(business_tools, 'request', None)
+    group_chat = {}
+    if request is not None:
+        from .normal_speaker import group_chat_writer_context
+        group_chat = group_chat_writer_context(request)
+    if group_chat:
+        window = _backfill_group_speakers(window, group_chat)
     is_spirit_reply = bool(getattr(request, '_normal_dead_spirit_reply', False))
     is_description = not is_spirit_reply and bool(getattr(getattr(business_tools, 'shortcut', None), 'description', False))
     expected_count = 1 if is_spirit_reply else (3 if is_description else requested_reply_count(batch_text))
@@ -1015,6 +1053,10 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             extracted_emotion = _extract_emotional_carryover_state(packet_state)
                             if extracted_emotion is not None:
                                 captured_emotional_state = extracted_emotion
+                            turn_mode = (result.get('reply_renderer_context') or {}).get('interaction_mode')
+                            if (turn_mode == 'virtual_roleplay' and isinstance(packet_obj, dict)
+                                    and isinstance(packet_obj.get('physical_scene'), dict)):
+                                captured_physical_scene = dict(packet_obj['physical_scene'])
                             planned_bubble_count = semantic_plan.get('bubble_count') if isinstance(semantic_plan, dict) else None
                             staged_attachments = (semantic_delivery_attachments(
                                 **attachment_tools, bubble_count=planned_bubble_count)
@@ -1067,13 +1109,30 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                             if violation:
                                 raise ValueError('未满足 reply_text_constraints 中的输出约束：' + violation)
                         if renderer_trace.get('status') != 'rendered':
-                            if shortcut and getattr(shortcut, 'description_kind', None) == 'thought':
+                            has_thought_part = any(
+                                part.get('kind') == 'thought'
+                                for bubble in json.loads(envelope).get('bubbles', ())
+                                for part in bubble.get('parts', ())
+                            )
+                            if not is_spirit_reply and (
+                                (shortcut and getattr(shortcut, 'description_kind', None) == 'thought')
+                                or has_thought_part
+                            ):
                                 perspective = fallback_constraints or {}
+                                active_thought_names = fallback_thought_names or thought_antecedent_names(
+                                    {}, [],
+                                    {
+                                        'character_profile': character_profile,
+                                        'recent_raw_messages': prompt_data.get('recent_raw_messages', []),
+                                        'user_profile': user_profile,
+                                        'group_chat': group_chat,
+                                    },
+                                )
                                 if thought_perspective_issue(
                                         envelope, self_reference=perspective.get('description_self_reference', '我'),
                                         user_reference=perspective.get('description_user_reference', '你'),
                                         verbatim=perspective.get('verbatim', ()),
-                                        **fallback_thought_names):
+                                        **active_thought_names):
                                     raise ValueError(THOUGHT_PERSPECTIVE_FEEDBACK)
                             if media_issue := staged_media_reply_issue(
                                     envelope, prompt_data.get('delivery_attachments', []),
@@ -1111,15 +1170,26 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                         packet = semantic_plan['semantic_packet']
                         fallback_bubble_count = semantic_plan['bubble_count']
                         fallback_delivery = {key: semantic_plan[key] for key in ('voice_reply', 'reply_language')}
-                        fallback_constraints = {key: packet[key] for key in ('verbatim', 'forbidden')}
-                        if shortcut and getattr(shortcut, 'description_kind', None) == 'thought':
-                            slots = [part for bubble in semantic_plan['bubbles'] for part in bubble['parts']]
-                            fallback_thought_names = thought_antecedent_names(packet, slots, render_context)
+                        fallback_self_reference = description_self_reference(
+                            packet.get('description_self_pronoun_evidence'), prompt_data['current_user_batch'], instruction)
+                        fallback_character_name = (
+                            (group_chat.get('current_speaker') or {}).get('name')
+                            or _profile_character_name(prompt_data.get('character_profile'))
+                        )
+                        clean_verbatim = sanitize_unrequested_self_verbatim(
+                            packet['verbatim'],
+                            character_name=fallback_character_name,
+                            self_reference=fallback_self_reference,
+                            user_rows=prompt_data['current_user_batch'],
+                            instruction=instruction,
+                        )
+                        packet['verbatim'] = clean_verbatim
+                        fallback_constraints = {'verbatim': clean_verbatim, 'forbidden': packet['forbidden']}
+                        slots = [part for bubble in semantic_plan['bubbles'] for part in bubble['parts']]
+                        fallback_thought_names = thought_antecedent_names(packet, slots, render_context)
                         fallback_constraints['description_user_reference'] = description_user_reference(
                             packet.get('description_user_pronoun_evidence'), prompt_data['current_user_batch'], instruction,
                             display_name=(render_context.get('user_profile') or {}).get('display_name'))
-                        fallback_self_reference = description_self_reference(
-                            packet.get('description_self_pronoun_evidence'), prompt_data['current_user_batch'], instruction)
                         if fallback_self_reference != '我':
                             fallback_constraints['description_self_reference'] = fallback_self_reference
                         if not long_text and prompt_data['reply_constraints'].get('required_sentence_count') == 1:
@@ -1170,6 +1240,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 "input_message_ids": [m.get("message_id") for m in window + batch],
                                 "memory_store": memory_store, "relationship_state_update": relationship_state_update,
                                 "emotional_state": captured_emotional_state,
+                                "foreground_physical_scene": captured_physical_scene,
                                 "image_observation": json.loads(envelope).get('image_observation'),
                                 "reply_dedup_report": {"status": "agent_owned"}, "reply_dedup_repairs": 0,
                                 "json_closers_recovered": json_closers_recovered,

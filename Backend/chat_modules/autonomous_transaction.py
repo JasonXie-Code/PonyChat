@@ -76,11 +76,25 @@ def install_memory_transaction(request, store, business=None):
                 request._autonomous_committed_memories = saved
                 from ..agent_memory.participants import share_reply_experience_on_connection
                 share_reply_experience_on_connection(raw, request)
+                scene_store = getattr(request, '_autonomous_scene_store', None) or store
                 scene_patch = getattr(request, '_autonomous_scene_patch', None)
-                if store is not None and scene_patch is not None:
+                reply_ids = list(getattr(request, '_autonomous_pending_reply_message_ids', ()) or ())
+                if scene_store is not None and scene_patch is not None:
                     from .autonomous_scene_state import commit_scene
-                    commit_scene(raw, store, request._autonomous_scene_snapshot, scene_patch,
-                                 list(getattr(request, '_autonomous_pending_reply_message_ids', ()) or ()))
+                    commit_scene(raw, scene_store, request._autonomous_scene_snapshot, scene_patch, reply_ids)
+                elif scene_store is not None and getattr(request, '_autonomous_foreground_scene_sync', None):
+                    fg_sync = request._autonomous_foreground_scene_sync
+                    from .autonomous_scene_state import commit_foreground_scene_transition
+                    try:
+                        if commit_foreground_scene_transition(
+                            raw, scene_store, fg_sync['physical_scene'],
+                            source_message_ids=fg_sync.get('source_message_ids') or (),
+                            reply_ids=reply_ids,
+                            interaction_mode=fg_sync.get('interaction_mode', 'virtual_roleplay'),
+                        ):
+                            request._autonomous_scene_transition_committed = True
+                    except Exception:
+                        pass
                 if business:
                     from .autonomous_schedule import persist_schedules
                     persist_schedules(raw, business)

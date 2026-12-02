@@ -31,7 +31,7 @@ from .semantic_delivery import (
 )
 from .semantic_reply_plan import MAX_CHAT_BUBBLES, _plan
 from .story_questions import story_question_violations
-from .scene_location import fill_location_ancestors, location_for_writer
+from .scene_location import fill_location_ancestors, location_for_writer, reconcile_confirmed_location
 from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
@@ -279,20 +279,53 @@ def reply_constraint_violation(envelope: str, constraints: dict) -> str | None:
     return None
 
 
+def sanitize_unrequested_self_verbatim(verbatim, *, character_name: str = '', self_reference: str = '我',
+                                       user_rows=(), instruction=None) -> list[str]:
+    """Strip unrequested self-name entries from verbatim when self_reference == '我'."""
+    if not isinstance(verbatim, list):
+        return []
+    if self_reference != '我' or not verbatim:
+        return list(verbatim)
+    self_name = character_name.strip() if isinstance(character_name, str) else ''
+    if not self_name:
+        return list(verbatim)
+    sources = [
+        str(row.get('content') or '') for row in (user_rows or ())
+        if isinstance(row, dict) and row.get('role') == 'user'
+    ]
+    if isinstance(instruction, dict) and isinstance(instruction.get('content'), str):
+        sources.append(instruction['content'])
+    if any(self_name in text for text in sources):
+        return list(verbatim)
+    self_folded = self_name.casefold()
+    return [
+        item for item in verbatim
+        if not (isinstance(item, str) and item.strip().casefold() == self_folded)
+    ]
+
+
 def thought_perspective_issue(envelope, *, self_reference, user_reference, verbatim, third_party_names=(),
-                              participant_names=()):
-    """In first-person thoughts, ask for an explicit referent for other people."""
+                              participant_names=(), self_name=''):
+    """In first-person thoughts, ask for an explicit referent for other people and reject unquoted self-naming."""
     if self_reference != '我':
         return False
     names = tuple(name.casefold() for name in third_party_names if len(name) >= 2)
+    clean_self_name = self_name.strip() if isinstance(self_name, str) else ''
     for bubble in json.loads(envelope)['bubbles']:
         for part in bubble['parts']:
             if part['kind'] != 'thought':
                 continue
             prose = part['text']
             for literal in verbatim:
-                prose = prose.replace(literal, ' ', 1)
+                if literal:
+                    prose = prose.replace(literal, ' ', 1)
             prose = _DESCRIPTION_QUOTATION.sub(' ', prose)
+            if len(clean_self_name) >= 2 and clean_self_name.casefold() in prose.casefold():
+                if clean_self_name.isascii():
+                    if re.search(rf'(?<![A-Za-z0-9_]){re.escape(clean_self_name)}(?![A-Za-z0-9_])', prose, re.IGNORECASE):
+                        return True
+                else:
+                    return True
             for match in _THOUGHT_PRONOUN.finditer(prose):
                 if match[0] == user_reference:
                     continue
@@ -306,7 +339,7 @@ def thought_perspective_issue(envelope, *, self_reference, user_reference, verba
 
 
 def _profile_character_name(profile):
-    name_line = re.search(r'^名称：[ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
+    name_line = re.search(r'^名称[：:][ \t]*(.+)$', profile, re.MULTILINE) if isinstance(profile, str) else None
     return name_line[1].strip() if name_line else ''
 
 
@@ -343,7 +376,8 @@ def thought_antecedent_names(packet, slots, context):
     participants = sorted({name.strip().casefold() for name in (character_name, user_name)
                            if isinstance(name, str) and name.strip()}, key=len, reverse=True)
     return {'participant_names': participants,
-            'third_party_names': _extract_third_party_names(packet, slots, context, participants)}
+            'third_party_names': _extract_third_party_names(packet, slots, context, participants),
+            'self_name': character_name.strip() if isinstance(character_name, str) else ''}
 
 
 def _transcript(rows, instruction_ids, group_chat=None):
@@ -1095,9 +1129,11 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
         packet['physical_scene'] = fallback_scene
     scene = packet.get('physical_scene') or {}
     if is_roleplay and (known_location := location_for_writer(context.get('current_scene'))):
-        material['confirmed_location'] = known_location
-        if scene.get('location'):
-            scene['location'] = fill_location_ancestors(scene['location'], known_location)
+        filtered_location = reconcile_confirmed_location(scene.get('location'), known_location)
+        if filtered_location:
+            material['confirmed_location'] = filtered_location
+        if scene.get('location') and filtered_location:
+            scene['location'] = fill_location_ancestors(scene['location'], filtered_location)
     placements = None if thought_only else scene.get('body_placements')
     describe_posture_only = not thought_only and scene.get('describe_posture_only', False)
     use_agent_material_only = thought_only or describe_posture_only
@@ -1124,6 +1160,13 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                                                 display_name=profile.get('display_name') if isinstance(profile, dict) else None)
     self_reference = description_self_reference(packet.pop('description_self_pronoun_evidence', None),
                                                 current_batch, instruction)
+    packet['verbatim'] = sanitize_unrequested_self_verbatim(
+        packet['verbatim'],
+        character_name=character_name,
+        self_reference=self_reference,
+        user_rows=current_batch,
+        instruction=instruction,
+    )
     request_rows = [{'role': 'user', 'content': instruction['content']}] if instruction else material['current_user_batch']
     emoji = reply_emoji_constraints(packet, request_rows, shortcut=is_description or is_story,
                                    approved_options=context.get('approved_emoji_options', ()))
@@ -1355,10 +1398,17 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
             phase = 'reply_envelope'
             envelope, _ = reply_envelope(raw_reply, preserve_text=True)
             phase = 'semantic_constraints'
-            if thought_only and thought_perspective_issue(
-                    envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim'],
-                    **thought_names):
-                raise SemanticRenderError('thought_perspective', THOUGHT_PERSPECTIVE_FEEDBACK)
+            has_thought_part = thought_only or any(
+                part.get('kind') == 'thought'
+                for bubble in json.loads(envelope).get('bubbles', ())
+                for part in bubble.get('parts', ())
+            )
+            if has_thought_part:
+                active_thought_names = thought_names or thought_antecedent_names(packet, slots, context)
+                if thought_perspective_issue(
+                        envelope, self_reference=self_reference, user_reference=user_reference, verbatim=packet['verbatim'],
+                        **active_thought_names):
+                    raise SemanticRenderError('thought_perspective', THOUGHT_PERSPECTIVE_FEEDBACK)
             if issue := staged_media_reply_issue(envelope, attachments, packet['verbatim'], user_rows=current_batch):
                 feedback = (ATTACHMENT_RECEIPT_FEEDBACK if issue == 'staged_media_receipt'
                             else '附件已备好，会随回复单独发出。正文省略发送失败、替代说明和附件占位符。')

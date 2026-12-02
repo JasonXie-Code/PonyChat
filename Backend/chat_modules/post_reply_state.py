@@ -51,7 +51,8 @@ def enqueue_on_connection(conn, request, store):
             if ref:
                 allowed[mid] = ref
     payload = {**draft, 'epoch': store.epoch, 'reply_ids': reply_ids, 'evidence': allowed,
-               'main_character_id': request.character_id}
+               'main_character_id': request.character_id,
+               'scene_character_id': draft.get('scene_character_id') or request.character_id}
     now = int(time.time()*1000)
     ensure(conn)
     conn.execute('INSERT OR IGNORE INTO normal_post_reply_jobs '

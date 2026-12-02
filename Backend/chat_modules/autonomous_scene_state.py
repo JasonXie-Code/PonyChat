@@ -9,7 +9,11 @@ import sqlite3
 
 from ..agent_memory import evidence
 from ..agent_memory.schema import connect
-from .scene_location import LOCATION_LEVELS, apply_location_changes, visible_location
+from .scene_location import (
+    LOCATION_LEVELS, apply_location_changes, fill_location_ancestors,
+    location_for_writer, location_transition_detected, reconcile_confirmed_location,
+    visible_location,
+)
 
 log = logging.getLogger(__name__)
 
@@ -103,7 +107,7 @@ def read_scene_for_user(db_path, username, character_id, conversation_id):
             'fields': {key: item['value'] for key, item in scene['fields'].items()}}
 
 
-def commit_scene(conn, store, snapshot, patch, reply_ids):
+def commit_scene(conn, store, snapshot, patch, reply_ids, *, check_destination=True):
     """Called inside the reply transaction: rollback/cancellation also rolls back the card."""
     state = conn.execute('SELECT epoch,enabled FROM agent_memory_state WHERE username=? AND character_id=?',
                          (store.username, store.character_id)).fetchone()
@@ -123,9 +127,8 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
     locations, location_sources = {}, {}
     for key, item in patch['changes'].items():
         if '$reply' in item['source_message_ids'] and not reply_ids:
-            # 本轮没有保存任何 assistant 段落（回复级重复保护清空，或零文本静默交付）：
-            # 丢弃依赖 $reply 的字段，不让整笔回复事务失败。该字段下一轮按新原文重新判定，
-            # 其它不依赖 $reply 的字段照常提交。
+            # No assistant bubble saved in this turn: drop $reply-dependent fields
+            # without aborting the reply transaction; keep other fields.
             continue
         refs = []
         for ref in item['source_message_ids']:
@@ -153,7 +156,7 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
             fields.pop(key, None)
         else:
             fields[key] = {'value': item['value'], 'evidence': manifest}
-    fields = apply_location_changes(fields, locations, location_sources)
+    fields = apply_location_changes(fields, locations, location_sources, check_destination=check_destination)
     if len(fields) > 48:
         raise ValueError('Scene card exceeds 48 fields')
     conn.execute('''INSERT INTO normal_agent_scene_cards
@@ -162,3 +165,69 @@ def commit_scene(conn, store, snapshot, patch, reply_ids):
         epoch=excluded.epoch,revision=excluded.revision,fields_json=excluded.fields_json''',
         (store.username, store.character_id, store.conversation_id, store.epoch, revision + 1,
          json.dumps(fields, ensure_ascii=False)))
+
+
+_FOREGROUND_SYNC_FIELDS = ('surroundings', 'character_position', 'user_position', 'contact')
+
+
+def is_location_transition(old_scene, physical_scene) -> bool:
+    """Return True when foreground physical_scene.location moves to a distinct room or place."""
+    if not isinstance(old_scene, dict) or not isinstance(physical_scene, dict):
+        return False
+    old_fields = old_scene.get('fields')
+    if not isinstance(old_fields, dict) or not old_fields:
+        return False
+    return location_transition_detected(old_fields, physical_scene.get('location'))
+
+
+def build_foreground_transition_patch(old_scene, physical_scene, *, source_message_ids,
+                                      interaction_mode='virtual_roleplay'):
+    """Build a reset=True scene patch for an immediate foreground room/location transition."""
+    if not is_location_transition(old_scene, physical_scene):
+        return None
+    refs = list(dict.fromkeys(str(mid) for mid in (source_message_ids or ()) if mid))[:8]
+    if not refs:
+        refs = ['$reply']
+    raw_location = str(physical_scene.get('location') or '').strip()[:600]
+    if not raw_location:
+        return None
+    known = location_for_writer(old_scene)
+    filtered_known = reconcile_confirmed_location(raw_location, known)
+    resolved_location = fill_location_ancestors(raw_location, filtered_known)[:600]
+    changes = {
+        'location': {'value': resolved_location, 'source_message_ids': refs},
+    }
+    if interaction_mode in ('instant_messaging', 'virtual_roleplay'):
+        changes['interaction_mode'] = {'value': interaction_mode, 'source_message_ids': refs}
+    for key in _FOREGROUND_SYNC_FIELDS:
+        val = physical_scene.get(key)
+        if isinstance(val, str) and val.strip():
+            changes[key] = {'value': val.strip()[:600], 'source_message_ids': refs}
+    return {'reset': True, 'changes': changes}
+
+
+def commit_foreground_scene_transition(conn, scene_store, physical_scene, *, source_message_ids,
+                                       reply_ids=(), interaction_mode='virtual_roleplay') -> bool:
+    """Atomically commit a foreground room-transition reset against the live scene row."""
+    if scene_store is None or not isinstance(physical_scene, dict):
+        return False
+    state = conn.execute('SELECT epoch,enabled FROM agent_memory_state WHERE username=? AND character_id=?',
+                         (scene_store.username, scene_store.character_id)).fetchone()
+    if not state or state['epoch'] != scene_store.epoch or not state['enabled']:
+        return False
+    row = _row(conn, scene_store)
+    live_fields = _valid_fields(conn, scene_store, json.loads(row['fields_json'])) if row else {}
+    live_scene = {
+        'revision': row['revision'] if row else 0,
+        'fields': visible_location({key: {'value': item['value'], 'source_message_ids': list(item['evidence'])}
+                                    for key, item in live_fields.items()}),
+    }
+    patch = build_foreground_transition_patch(
+        live_scene, physical_scene,
+        source_message_ids=source_message_ids,
+        interaction_mode=interaction_mode,
+    )
+    if patch is None:
+        return False
+    commit_scene(conn, scene_store, live_scene, patch, reply_ids, check_destination=False)
+    return True

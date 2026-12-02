@@ -30,12 +30,12 @@ def semantic_language_cue(batch, history=()):
         return (
             '【本轮语言方向】本轮目标回复语言为 English（除非用户明确要求切换为中文）。'
             '所有语义内容字段须全部用简短、中性的中文客观短语书写（统一用“角色”/“用户”，严禁同一条内“我”和“她”混写），严禁混入英文普通短语；'
-            '仅 verbatim、forbidden.literal、指定人称原句及英文专名保留原文。'
+            '英文专名在 required、optional、physical_scene 等字段直接保留英文原文，勿为保留英文把普通专名或当前角色自己的名字塞进 verbatim。仅 verbatim、forbidden.literal 与指定人称原句保留字面原文。'
         )
     return (
         '【本轮语言方向】本轮目标回复语言非 English（除非用户明确要求切换为 English）。'
         '所有语义内容字段须全部用简短、中性的英文短语书写（统一用 character/user，严禁混入 I/you/he/she/they 或“我”和“她”混写），严禁混入中文普通词句；'
-        '仅 verbatim、forbidden.literal、指定人称原句及中文专名（如 玉琪派、甜苹果园、方糖甜点屋、小马镇）保留中文原文，严禁译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot。'
+        '中文专名（如 玉琪派、甜苹果园、方糖甜点屋、小马镇）在 required、optional、physical_scene 等字段直接保留中文原文，严禁译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot；勿为保留中文把普通专名或当前角色自己的名字塞进 verbatim。仅 verbatim、forbidden.literal 与指定人称原句保留字面原文。'
     )
 
 
@@ -86,21 +86,21 @@ PLAN_CONTRACT_CORE = """【本轮双模型交付协议：覆盖其他技能关�
 
 【跨语种封装、主语统一与归属核对】
 1. 语义内容字段（intent、state、required、optional、continuity_facts、writing_preferences、forbidden.semantic、physical_scene）与目标回复语言跨语种隔离：回复非 English 时全部写简短中性英文，当前发言角色严格统一写 character，当前用户严格统一写 user；回复为 English 时全部写简短中性中文，统一写“角色”和“用户”。严禁在同一条素材内出现“我”和“她”混写，也禁止混入 I/you/he/she/self/they 或“我/你/他/她/自己/对方”以及目标语言普通词句。
-2. verbatim、forbidden.literal、description_user_pronoun_evidence、description_self_pronoun_evidence 及所有专有名词（人名、地名、店铺、地标、器物专名、用户指定称呼，如 碧琪、玉琪派、甜苹果园、方糖甜点屋、小马镇、坎特洛特宫、奠基顽石）始终保留原语言原文，严禁将中文专名译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot 等英文译名。
+2. 专有名词（人名、地名、店铺、地标、器物专名、用户指定称呼，如 碧琪、玉琪派、甜苹果园、方糖甜点屋、小马镇、坎特洛特宫、奠基顽石）在 required、optional、continuity_facts、physical_scene 等字段直接保留原语言原文，严禁将中文专名译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot 等英文译名；勿为保留专名而把普通专有名词或当前发言角色自己的名字放进 verbatim。verbatim、forbidden.literal、description_user_pronoun_evidence、description_self_pronoun_evidence 各自保持原语言原文。
 3. 时间和条件用中性事件短语记录（如 "after today's farm chores"），同一条件写清一次即可。地点、物品、引语、回忆、共同出行与临时群聊归属按原说话人解析，写清谁说、谁做、对谁做、谁陪谁、谁领路、谁通知谁；提议附带的事先通知等条件与提议合在同一 required 中保留试探/条件语气。
 
 【去重、媒体、身体、样式与字段合同】
 1. 跨轮去重：对照 recent_raw_messages 与 reply_repetition_context，已说清且本轮无须重申的内容（含同义改写或转心理描写）从 intent、required、optional 和 writing_preferences 一并省去；必要背景可留 state 或 continuity_facts，被追问时只简短重述核心事实，有变化再交代变化。
 2. 动作前按 character_body 核对形态、部位与可行性，不可行则换可行动作并省略解释；即时通讯确需说明身体结构时填 needs_anatomy=true。即时通讯只交角色会打出的文字，省略姿势/神态/旁白和 physical_scene；角色扮演留足以交代因果的动作推进，由写作模型决定自然衔接、拟声与停顿。
 3. reply_layout：普通聊天省略；需全宽正文/长文时填如 ["bubble","long_text","bubble"]。用户索要完整歌词/新闻/文章原文时用 read_copy_source 核验原样发送。
-4. writing_preferences（最多 8 条）：结合 saved_custom_preferences、response_style_guidance 与本轮要求提炼称呼、语气、篇幅、标点（破折号由后端裁决，省略；未触发偏好整包省略，不改写进 forbidden）。verbatim（最多 16 条）：仅放用户明确要求逐字保留的最短原文或改写失效字面值（如订单号、链接、代码、本轮指定称呼），不在他处重复。continuity_facts（最多 6 条）：仅放本轮所需归属、身份或已确认共同经历短句。
+4. writing_preferences（最多 8 条）：结合 saved_custom_preferences、response_style_guidance 与本轮要求提炼称呼、语气、篇幅、标点（破折号由后端裁决，省略；未触发偏好整包省略，不改写进 forbidden）。verbatim（最多 16 条）：仅放用户明确要求逐字保留的最短原文或改写失效字面值（如订单号、链接、代码、本轮指定称呼），严禁把普通专有名词或当前发言角色自己的名字放进 verbatim（除非用户明确要求逐字引用该字符串），不在他处重复。continuity_facts（最多 6 条）：仅放本轮所需归属、身份或已确认共同经历短句。
 5. forbidden 含 literal（明确避用词）和 semantic（事实/知识边界与无据偏移）。不得用 forbidden 机械封死合情合理的失落、吃醋、别扭、不耐烦、保留态度或暂不愿回应。档案说“不设定 X”或无资料时 X 为未知，禁止在任何字段断言“没有 X”（含 optional、used_facts），相关时仅在 forbidden.semantic 写省略未确认项。
 6. emoji_policy 默认 forbidden，仅 decide_chat_expression 批准 Emoji 时填 allowed（系统指令始终 forbidden）。附件/表情包暂存后由后端交付，台词须与实际附件一致，不写“发不了/文字代替”，未暂存或未生成语音不算已发出。suggested_bubble_range 选填 "1-2"、"2-3"、"3-5"、"4-6" 之一（仅作建议）。
 7. 最终 JSON 结构：bubbles 最多 6 项，bubble_count 等于实际长度，parts[] 仅含 kind（speech/action）、required（数组）、optional（{preferred:[],allowed:[]}），同一剧情进展只记一次。semantic_packet 最小结构为 {"intent":"","state":{"emotion":"","physical":"","relationship":""},"verbatim":[],"forbidden":{"literal":[],"semantic":[]}}，可选键：inner_stance（在 state 内）、emoji_policy、needs_anatomy、suggested_bubble_range、continuity_facts、writing_preferences、description_user_pronoun_evidence、description_self_pronoun_evidence、physical_scene（body_placements 仅放其内），勿新增键。自然沉默与纯素材交付沿用原协议。提交前核对跨语种与 character/user 主语一致、required 精简、无未核实亲历或矛盾断言，只输出一个完整 JSON 对象，无代码围栏、说明或台词。"""
 
 
 PLAN_ROLEPLAY_SCENE_RULES = """【虚拟角色扮演场景、落点与表面规则】
-1. 虚拟扮演中回复依赖当前场景（含 ongoing 场景的 random_event 或任何涉及地点、姿势、接触、环境与身体反应的回合）以及画面描写系统指令时，必须在 semantic_packet.physical_scene 一次给全本轮所需场景事实，尤其带出角色所在的容器或位置与整体姿势（如坐在木浴缸温水中、躺在床上），不能只留局部接触点。字段按需填 location、surroundings、character_position、user_position、contact（确认无接触可填 null）、line_of_sight、visible、not_visible、visible_changes；未知省略（画面描写视野未知用空数组）。在 required、optional、state.physical 中保留具体空间锚点词（如 "wet bathtub rim"、"wooden tub"，不用易误解为地面的泛称），打滑/失衡易被误解为站地或离开容器时须在 forbidden.semantic 限制。
+1. 虚拟扮演中回复依赖当前场景（含 ongoing 场景的 random_event 或任何涉及地点、姿势、接触、环境与身体反应的回合）以及画面描写系统指令时，必须在 semantic_packet.physical_scene 一次给全本轮所需场景事实，尤其带出角色所在的容器或位置与整体姿势（如坐在木浴缸温水中、躺在床上），不能只留局部接触点。字段按需填 location、surroundings、character_position、user_position、contact（确认无接触可填 null）、line_of_sight、visible、not_visible、visible_changes；未知省略（画面描写视野未知用空数组）。在 required、optional、state.physical 中保留具体空间锚点词（如 "wet bathtub rim"、"wooden tub"，不用易误解为地面的泛称），打滑/失衡易被误解为站地或离开容器时须在 forbidden.semantic 限制。若用户消息发生了时间跳转或切换房间/地点，旧房间（current_scene）中的道具与 surroundings 不自动带入新房间，除非用户明确说明携带或端过来，否则不得将其作为当前在场物品写入 intent、required、optional 或 physical_scene。
 2. 视线与可见物：以本轮动作、转身、移开遮挡优先。visible 只列已建立景物/部位/事件，不凭常识补造物品，不凭接触/声音推定看见用户表情眼神；遮挡或在背后写入 not_visible 并删冲突可选素材。visible_changes 仅沿已建立景物与视线推一小步，不造新物品或用户反应。
 3. 姿势、落点与支撑：本轮需描述或用到现有姿势/落点/支撑时，必填 physical_scene.body_placements（最多 8 项，无已确认项填空数组），每项含 subject、part、relation（near/touching/resting_on/supported_by，明确承重或维持平衡用 supported_by，仅搭放用 resting_on，仅靠近用 near 不推定接触）、target（带归属的具体部位或道具位置）。按同空间身体核对朝向与活动范围，不沿用失效/被纠正/未证实的旧落点（也不在 forbidden 重述，仅写“省略未确认的落点”）。仅问现状姿势/落点且无其他任务时设 describe_posture_only=true，将已核对位置/支撑/接触写入 required（与 body_placements 一致），optional 两档留空，forbidden.semantic 排除新动作、切换姿势及无关神态心理；非此模式其他字段也不留缺少落点的“搭着/撑住”。
 4. 更换去处与表面边界：用户问下次做法或去处且原话为“留在某物上”时，新提议保持在表面，不擅自升级成进入身体；若角色愿意引向自身，在同一 required 保留新去处、条件（如用户事先告知角色）及尚未发生的试探/条件语气。"""
