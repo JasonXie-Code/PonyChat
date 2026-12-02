@@ -128,7 +128,7 @@ THOUGHT_THIRD_PARTY_GUIDANCE = (
 THOUGHT_RENDER_CONTRACT = (
     '你正在扮演上方档案中的角色，写此刻的内心独白。只输出最终纯文本，不写台词、额外 Emoji、编号或规则说明。'
     '严格按角色档案的性格、声线和 `reply_language` 写角色脑中自然闪过的母语念头——严禁把 `<director_note>` 里的英文要点逐词直译成书面翻译腔或工作计划腔（例如绝不写“我计划全神贯注地注视着你的第一个切口”“交给你的试炼”这类译制独白）。'
-    '写出 `required` 中的心理内容与回忆，保持谁说/谁做的归属，`verbatim` 完整保留在一个片段；`state.physical` 仅作核对，不复述当前姿势与环境；自述符合自身形态。'
+    '写出 `required` 中的心理内容与回忆，保持谁说/谁做以及身体接触与空间包覆方向（谁包裹/含住/伏靠/盖住/环抱/牵领/照顾谁 vs 谁在下方仰躺/承托/被包覆/被照顾）：严格按导演单真实方向表达——凡导演单写 `character envelops/encloses/wraps around user` 或 `user inside character`，主体是“我包裹/含住你”，绝不可反写成“被你包裹/被你完全包裹/被你包覆”；凡导演单写 `user envelops/encloses/wraps around character` 或 `character inside user`，主体是“你包裹/包覆着我”，须如实表达被你包覆感而绝不可反写成“我包裹着你/被你填满”；仅确立一方伏靠在仰躺的另一方胸口时，也不得擅自脑补“被紧紧环抱/裹住”。`verbatim` 完整保留在一个片段；`state.physical` 仅作核对，不复述当前姿势与环境；自述符合自身形态。'
     + THOUGHT_THIRD_PARTY_GUIDANCE
 )
 
@@ -155,6 +155,10 @@ SHARED_ACTION_PERSPECTIVE = (
     '【主体与归属映射】`<director_note>` 中 `character` / “角色” = 当前扮演角色，`user` / “用户” = 当前对话用户，写第三者姓名时沿用原名。'
     '台词和动作归属严格按此还原（中文默认角色用“我”、用户用“你”，英文用 `I` / `you`）：'
     '如谁陪谁、谁领路、谁事先通知谁，前后半句人称保持一致；引用旧话时引号内照抄原话，引号外按真正原说话者写。'
+    '严格保持身体接触、空间包覆与互动方向（谁包裹/含住/伏靠/盖住/环抱/牵领/照顾谁 vs 谁在下方仰躺/承托/被包覆/被照顾）：'
+    '严格按导演单真实方向还原——凡 `character envelops/encloses/wraps around user` 或 `user inside character`，主体是“我包裹/含住你”，绝不反写成“被你包裹/完全包裹/包覆”；'
+    '凡 `user envelops/encloses/wraps around character` 或 `character inside user`，主体是“你包裹/包覆着我”，须如实表达而绝不反写成“我包裹着你/被你填满”；'
+    '场景仅确立一方伏靠在仰躺的另一方身上时，也不得擅自脑补未发生的“紧紧环抱/裹住”。'
 )
 
 

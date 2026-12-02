@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from Backend.chat_modules import AgentPlanPrompts, AgentPrompts
+from Backend.chat_modules import AgentPlanPrompts, AgentPrompts, WriterPrompts
 from Backend.chat_modules import autonomous_normal, autonomous_prompt_skills
 
 
@@ -225,3 +225,31 @@ def test_plan_contract_conditional_injection_and_optional_boundary():
     assert len(manuals['delivery']) < 800
     assert 'voice_available=false' in manuals['voice_reply']
     assert len(manuals['voice_reply']) < 300
+
+
+def test_physical_contact_and_containment_direction_rules_in_planner_and_writer():
+    # Planner core: strict character/user pronoun consistency (no she/her mix)
+    assert '禁止混入 I/you/he/she/her/his/him/self/they' in AgentPlanPrompts.PLAN_CONTRACT_CORE
+
+    # Planner roleplay + thought contracts: explicit symmetric active transitive verbs, forbidding passive-participle ambiguity
+    for section in (AgentPlanPrompts.PLAN_ROLEPLAY_SCENE_RULES, AgentPlanPrompts.PLAN_THOUGHT_RULES):
+        assert '接触与空间方向' in section
+        assert '主动及物动词' in section
+        assert 'character envelops/encloses user inside character' in section
+        assert 'user envelops/encloses character inside user' in section
+        assert 'joined with' in section
+        assert 'is/remains wrapped around' in section
+        assert 'tightly held' in section
+        assert 'wrapped by user' in section
+        assert 'she/her' in section
+
+    # Writer shared perspective + thought render contract: symmetric preservation of containment & contact direction
+    for section in (WriterPrompts.SHARED_ACTION_PERSPECTIVE, WriterPrompts.THOUGHT_RENDER_CONTRACT):
+        assert '身体接触' in section
+        assert '空间包覆' in section
+        assert 'character envelops/encloses/wraps around user' in section
+        assert 'user envelops/encloses/wraps around character' in section
+        assert '被你包裹' in section
+        assert '包覆' in section
+        assert '我包裹着你' in section
+        assert '被你填满' in section

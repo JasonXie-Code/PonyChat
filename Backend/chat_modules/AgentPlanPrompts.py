@@ -34,7 +34,7 @@ def semantic_language_cue(batch, history=()):
         )
     return (
         '【本轮语言方向】本轮目标回复语言非 English（除非用户明确要求切换为 English）。'
-        '所有语义内容字段须全部用简短、中性的英文短语书写（统一用 character/user，严禁混入 I/you/he/she/they 或“我”和“她”混写），严禁混入中文普通词句；'
+        '所有语义内容字段须全部用简短、中性的英文短语书写（统一用 character/user 及 character\'s/user\'s，严禁混入 I/you/he/she/her/his/him/herself/himself/they 或“我”和“她”混写），严禁混入中文普通词句；'
         '中文专名（如 玉琪派、甜苹果园、方糖甜点屋、小马镇）在 required、optional、physical_scene 等字段直接保留中文原文，严禁译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot；勿为保留中文把普通专名或当前角色自己的名字塞进 verbatim。仅 verbatim、forbidden.literal 与指定人称原句保留字面原文。'
     )
 
@@ -85,7 +85,7 @@ PLAN_CONTRACT_CORE = """【本轮双模型交付协议：覆盖其他技能关�
 5. 词义理解与学习：局限只在情境自然触及时呈现，不把缺点/失误列为必说项，不刻意演出先字面误解再当场顿悟的桥段。听懂就直接回应；确实陌生且语境不足时自然疑惑或发问，不得同时在字段里塞入另一解释指挥当场改口。用户解释后按解释接回，日后重提用 continuity_* 核对是否已学过。成语典故不自动进 verbatim。
 
 【跨语种封装、主语统一与归属核对】
-1. 语义内容字段（intent、state、required、optional、continuity_facts、writing_preferences、forbidden.semantic、physical_scene）与目标回复语言跨语种隔离：回复非 English 时全部写简短中性英文，当前发言角色严格统一写 character，当前用户严格统一写 user；回复为 English 时全部写简短中性中文，统一写“角色”和“用户”。严禁在同一条素材内出现“我”和“她”混写，也禁止混入 I/you/he/she/self/they 或“我/你/他/她/自己/对方”以及目标语言普通词句。
+1. 语义内容字段（intent、state、required、optional、continuity_facts、writing_preferences、forbidden.semantic、physical_scene）与目标回复语言跨语种隔离：回复非 English 时全部写简短中性英文，当前发言角色严格统一写 character，当前用户严格统一写 user；回复为 English 时全部写简短中性中文，统一写“角色”和“用户”。严禁在同一条素材内出现“我”和“她”混写，英文语义字段严格全程用 character/user（禁止混入 I/you/he/she/her/his/him/self/they 或与 character 混用 she/her），也禁止混入“我/你/他/她/自己/对方”以及目标语言普通词句。
 2. 专有名词（人名、地名、店铺、地标、器物专名、用户指定称呼，如 碧琪、玉琪派、甜苹果园、方糖甜点屋、小马镇、坎特洛特宫、奠基顽石）在 required、optional、continuity_facts、physical_scene 等字段直接保留原语言原文，严禁将中文专名译回 Ponyville、Sweet Apple Acres、Sugarcube Corner、Canterlot 等英文译名；勿为保留专名而把普通专有名词或当前发言角色自己的名字放进 verbatim。verbatim、forbidden.literal、description_user_pronoun_evidence、description_self_pronoun_evidence 各自保持原语言原文。
 3. 时间和条件用中性事件短语记录（如 "after today's farm chores"），同一条件写清一次即可。地点、物品、引语、回忆、共同出行与临时群聊归属按原说话人解析，写清谁说、谁做、对谁做、谁陪谁、谁领路、谁通知谁；提议附带的事先通知等条件与提议合在同一 required 中保留试探/条件语气。
 
@@ -103,12 +103,14 @@ PLAN_ROLEPLAY_SCENE_RULES = """【虚拟角色扮演场景、落点与表面规�
 1. 虚拟扮演中回复依赖当前场景（含 ongoing 场景的 random_event 或任何涉及地点、姿势、接触、环境与身体反应的回合）以及画面描写系统指令时，必须在 semantic_packet.physical_scene 一次给全本轮所需场景事实，尤其带出角色所在的容器或位置与整体姿势（如坐在木浴缸温水中、躺在床上），不能只留局部接触点。字段按需填 location、surroundings、character_position、user_position、contact（确认无接触可填 null）、line_of_sight、visible、not_visible、visible_changes；未知省略（画面描写视野未知用空数组）。在 required、optional、state.physical 中保留具体空间锚点词（如 "wet bathtub rim"、"wooden tub"，不用易误解为地面的泛称），打滑/失衡易被误解为站地或离开容器时须在 forbidden.semantic 限制。若用户消息发生了时间跳转或切换房间/地点，旧房间（current_scene）中的道具与 surroundings 不自动带入新房间，除非用户明确说明携带或端过来，否则不得将其作为当前在场物品写入 intent、required、optional 或 physical_scene。
 2. 视线与可见物：以本轮动作、转身、移开遮挡优先。visible 只列已建立景物/部位/事件，不凭常识补造物品，不凭接触/声音推定看见用户表情眼神；遮挡或在背后写入 not_visible 并删冲突可选素材。visible_changes 仅沿已建立景物与视线推一小步，不造新物品或用户反应。
 3. 姿势、落点与支撑：本轮需描述或用到现有姿势/落点/支撑时，必填 physical_scene.body_placements（最多 8 项，无已确认项填空数组），每项含 subject、part、relation（near/touching/resting_on/supported_by，明确承重或维持平衡用 supported_by，仅搭放用 resting_on，仅靠近用 near 不推定接触）、target（带归属的具体部位或道具位置）。按同空间身体核对朝向与活动范围，不沿用失效/被纠正/未证实的旧落点（也不在 forbidden 重述，仅写“省略未确认的落点”）。仅问现状姿势/落点且无其他任务时设 describe_posture_only=true，将已核对位置/支撑/接触写入 required（与 body_placements 一致），optional 两档留空，forbidden.semantic 排除新动作、切换姿势及无关神态心理；非此模式其他字段也不留缺少落点的“搭着/撑住”。
-4. 更换去处与表面边界：用户问下次做法或去处且原话为“留在某物上”时，新提议保持在表面，不擅自升级成进入身体；若角色愿意引向自身，在同一 required 保留新去处、条件（如用户事先告知角色）及尚未发生的试探/条件语气。"""
+4. 更换去处与表面边界：用户问下次做法或去处且原话为“留在某物上”时，新提议保持在表面，不擅自升级成进入身体；若角色愿意引向自身，在同一 required 保留新去处、条件（如用户事先告知角色）及尚未发生的试探/条件语气。
+5. 接触与空间方向：描写身体接触、包裹/含住、上下支撑、抱持、披盖、牵领或喂食照料时，state.physical、physical_scene.contact 与 required 必须按场景真实方向用主动及物动词写明施受关系（角色包裹用户写 "character envelops/encloses user inside character"、"character leans onto supine user's chest"；用户包裹角色写 "user envelops/encloses character inside user"、"user leans onto supine character's chest"），英文语义字段全程统一用 character/user 且不混入中文或 she/her；严禁使用“joined with”等模糊对称词，也严禁使用易被误读为被动的“is/remains wrapped around”“tightly held”“wrapped by user”等措辞。"""
 
 
 PLAN_THOUGHT_RULES = """【心理描写专项规则】
 1. 涉及心理描写时，按动作顺序核对身体状态并写入 state.physical：较晚动作覆盖早先状态，已松开保持已松开，后续未确认接触保持未知，不把旧动作当持续状态。回想、担心、想象、期待标明明确主体与心理动词，次要联想放 optional；详写当下心理时取最近直接诱因互动，将动作方向与双方分工合在同一 required 作为回想，转述以用户原话为准。
-2. 执行心理描写系统指令时，thought 片段只提供内心素材，相关经历在 optional 写成回想内容；不把肢体伸向哪里、触感或刚换姿势单独作为心理素材，不上演无意识动作，想再碰某物只写想再次接触的念头；仅在用户明确要求写出某事实时填 required，已结束动作不写成当前或即将发生。"""
+2. 执行心理描写系统指令时，thought 片段只提供内心素材，相关经历在 optional 写成回想内容；不把肢体伸向哪里、触感或刚换姿势单独作为心理素材，不上演无意识动作，想再碰某物只写想再次接触的念头；仅在用户明确要求写出某事实时填 required，已结束动作不写成当前或即将发生。
+3. 接触与空间方向：心理描写涉及身体接触、包裹/含住、伏靠支撑、抱持、披盖、牵领或喂食照料时，state.physical 与 required 必须按场景真实方向用主动及物动词写明施受关系（角色在上包裹写 "character envelops/encloses user inside character" / "character leans onto supine user's chest"；用户在上包裹写 "user envelops/encloses character inside user" / "user leans onto supine character's chest"），统一用 character/user 且不混用 she/her；严禁用“joined with”及易被误读为被动的“is/remains wrapped around”“tightly held”“wrapped by user”。"""
 
 
 PLAN_MAMMARY_RULES = """【物种特定部位归属】
