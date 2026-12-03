@@ -29,6 +29,10 @@ except Exception:
     ARBITER_ENDPOINT = "http://127.0.0.1:18797/v1/chat/completions"
 
 SPEAKING_SCORE_THRESHOLD = 5
+MID_TURN_CUT_IN_MIN_SCORE = 8
+MID_TURN_CUT_IN_MIN_MARGIN = 2
+MID_TURN_CUT_IN_HIGH_SCORE = 9
+MID_TURN_MIN_SPOKEN_CHARS = 9
 PAUSE_OVERRIDE_MIN_SCORE = 6
 IMMEDIATE_REPEAT_PENALTY = 4
 CONSECUTIVE_REPEAT_PENALTY = 7
@@ -41,7 +45,24 @@ PERSONA_EXCERPT_MAX_CHARS = 320
 _THINK_BLOCK_RE = re.compile(r"<(?:think|thinking)>[\s\S]*?(?:</(?:think|thinking)>|$)", re.IGNORECASE)
 _FENCE_JSON_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)```", re.IGNORECASE)
 _ACTION_PAREN_RE = re.compile(r"（[^）]*）|\([^)]*\)")
+_SPOKEN_CHAR_RE = re.compile(r"[\u3400-\u9fffA-Za-z0-9]")
 _PERSONA_EXCERPT_CACHE: dict[tuple[str, str, str], str] = {}
+
+
+def spoken_dialogue_char_count(text: str | None) -> int:
+    """Count spoken CJK/alphanumeric characters outside action parentheses."""
+    raw = str(text or "").strip()
+    if not raw or raw == "(asset)":
+        return 0
+    spoken = _ACTION_PAREN_RE.sub("", raw).strip()
+    if not spoken:
+        return 0
+    return len(_SPOKEN_CHAR_RE.findall(spoken))
+
+
+def is_bubble_eligible_for_mid_turn_cut_in(text: str | None) -> bool:
+    """Return True when the latest bubble has enough spoken dialogue to justify a mid-turn cut-in check."""
+    return spoken_dialogue_char_count(text) >= MID_TURN_MIN_SPOKEN_CHARS
 
 
 def count_spoken_bubbles(delivered_bubbles: list[str] | None) -> int:
@@ -708,8 +729,11 @@ def evaluate_bubble_score_decision(
 
     should_interrupt = bool(
         best_other_id
-        and best_other_score > current_score
-        and best_other_score >= SPEAKING_SCORE_THRESHOLD
+        and best_other_score >= MID_TURN_CUT_IN_MIN_SCORE
+        and (
+            (best_other_score - current_score) >= MID_TURN_CUT_IN_MIN_MARGIN
+            or (best_other_score >= MID_TURN_CUT_IN_HIGH_SCORE and best_other_score > current_score)
+        )
     )
     cut_in_hook = ""
     if should_interrupt and best_other_id:

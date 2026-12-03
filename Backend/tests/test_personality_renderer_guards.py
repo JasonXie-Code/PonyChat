@@ -149,7 +149,11 @@ def test_stray_english_whitelist_does_not_leak_history_or_profile_prose(monkeypa
 
     async def complete(request, _timeout):
         calls.append(request)
-        return _model_response('我刚才想起 HistoryLeak 和 ProfileWord，还记着 KeepMe 和 MBTI。')
+        if len(calls) == 1:
+            return _model_response('我刚才想起 HistoryLeak 和 ProfileWord，还记着 KeepMe 和 Fluttershy。')
+        payload = json.loads(request['messages'][1]['content'])
+        assert set(payload['flagged_tokens']) == {'HistoryLeak', 'ProfileWord'}
+        return _model_response('not json fallback')
 
     async def write(stage, data):
         if stage == 'GEMMA_RENDER_NOTICE':
@@ -168,21 +172,26 @@ def test_stray_english_whitelist_does_not_leak_history_or_profile_prose(monkeypa
         timeout_seconds=8,
     ))
     assert report['status'] == 'rendered'
-    assert report['attempts'] == 2
+    assert report['attempts'] == 1
     assert len(calls) == 2
-    assert _sent_texts(raw) == ['我刚才想起 HistoryLeak 和 ProfileWord，还记着 KeepMe 和 MBTI。']
-    assert notices and notices[0]['reason'] == 'stray_semantic_english'
+    assert _sent_texts(raw) == ['我刚才想起 HistoryLeak 和 ProfileWord，还记着 KeepMe 和 Fluttershy。']
+    assert notices and notices[0]['reason'] == 'foreign_token_review_fallback'
     assert set(notices[0]['words']) == {'HistoryLeak', 'ProfileWord'}
 
 
-def test_stray_english_rewrites_on_attempt1_and_never_falls_back_to_deepseek_when_stubborn(monkeypatch):
+def test_stray_english_reviews_per_bubble_and_never_falls_back_to_deepseek_when_stubborn(monkeypatch):
     plan = _base_plan()
     calls = []
     notices = []
 
     async def complete(request, _timeout):
         calls.append(request)
-        return _model_response('这碗汤今天真是 PLATES 还有 todavía 呢。')
+        if len(calls) == 1:
+            return _model_response('这碗汤今天真是 PLATES 还有 todavía 呢。')
+        return _model_response(json.dumps({
+            'verdict': 'rewrite',
+            'rewritten_text': '这碗汤今天真是 PLATES 还有 todavía 呢。',
+        }, ensure_ascii=False))
 
     async def write(stage, data):
         if stage == 'GEMMA_RENDER_NOTICE':
@@ -196,11 +205,17 @@ def test_stray_english_rewrites_on_attempt1_and_never_falls_back_to_deepseek_whe
         timeout_seconds=8,
     ))
     assert report['status'] == 'rendered'
-    assert report['attempts'] == 2
+    assert report['attempts'] == 1
     assert len(calls) == 2
     assert _sent_texts(raw) == ['这碗汤今天真是 PLATES 还有 todavía 呢。']
-    assert [n['attempt'] for n in notices if n['reason'] == 'stray_semantic_english'] == [1, 2]
-    assert set(notices[0]['words']) == {'PLATES', 'todavía'}
+    assert notices == [{
+        'kind': 'gemma_render_notice',
+        'reason': 'foreign_token_review_fallback',
+        'model': renderer.MODEL,
+        'attempt': 1,
+        'bubble_index': 1,
+        'words': ['PLATES', 'todavía'],
+    }]
 
 
 def test_stray_english_survives_exhausted_mock_without_raising(monkeypatch):

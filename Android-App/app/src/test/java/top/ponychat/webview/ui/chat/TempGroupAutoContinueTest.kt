@@ -408,4 +408,152 @@ class TempGroupAutoContinueTest {
         assertFalse(shouldShowTempGroupTitleSuffix("galgame_lock", activeGroupState(active = true)))
         assertFalse(shouldShowTempGroupTitleSuffix("creation", activeGroupState(active = true)))
     }
+
+    @Test
+    fun exitDuringNormalStreaming_notifiesStopRemoteEvenBeforeTempGroupStateArrives() {
+        // Explicit tempGroupActive always triggers stop
+        assertTrue(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "normal",
+                tempGroupActive = true,
+                isStreaming = false,
+                isNormalGenerationStarted = false,
+            )
+        )
+        // Normal mode mid-stream or generation-started triggers stop even when tempGroupState.active is still false
+        assertTrue(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "normal",
+                tempGroupActive = false,
+                isStreaming = true,
+                isNormalGenerationStarted = false,
+            )
+        )
+        assertTrue(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "normal",
+                tempGroupActive = false,
+                isStreaming = false,
+                isNormalGenerationStarted = true,
+            )
+        )
+        // Idle normal mode without active temp group does not notify remote
+        assertFalse(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "normal",
+                tempGroupActive = false,
+                isStreaming = false,
+                isNormalGenerationStarted = false,
+            )
+        )
+        // Non-normal modes streaming without active temp group do not notify remote
+        assertFalse(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "galgame",
+                tempGroupActive = false,
+                isStreaming = true,
+                isNormalGenerationStarted = true,
+            )
+        )
+        assertFalse(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "galgame_lock",
+                tempGroupActive = false,
+                isStreaming = true,
+                isNormalGenerationStarted = true,
+            )
+        )
+        assertFalse(
+            shouldNotifyStopTempGroupOnExit(
+                mode = "creation",
+                tempGroupActive = false,
+                isStreaming = true,
+                isNormalGenerationStarted = true,
+            )
+        )
+
+        val controller = TempGroupAutoContinueController()
+        var stopCalls = 0
+        val wasActiveMidStream = shouldNotifyStopTempGroupOnExit(
+            mode = "normal",
+            tempGroupActive = false,
+            isStreaming = true,
+            isNormalGenerationStarted = false,
+        )
+        val cleared = controller.terminateForExit(
+            reason = "exit_to_character_list",
+            wasActive = wasActiveMidStream,
+        ) {
+            stopCalls += 1
+        }
+        assertEquals(1, stopCalls)
+        assertTrue(controller.terminatedForExit)
+        assertFalse(cleared.active)
+        assertFalse(cleared.shouldAutoContinue)
+
+        // Duplicate exit callback after stream teardown is idempotent
+        val wasActiveAfterTeardown = shouldNotifyStopTempGroupOnExit(
+            mode = "normal",
+            tempGroupActive = cleared.active,
+            isStreaming = false,
+            isNormalGenerationStarted = false,
+        )
+        controller.terminateForExit(
+            reason = "chat_route_destroyed",
+            wasActive = wasActiveAfterTeardown,
+        ) {
+            stopCalls += 1
+        }
+        assertEquals(1, stopCalls)
+    }
+
+    @Test
+    fun terminatedForExit_blocksStaleActiveServerEventsUntilUserSendOrReset() {
+        val controller = TempGroupAutoContinueController()
+        val activeState = activeGroupState(active = true, shouldAutoContinue = true)
+        val pausedActiveState = activeGroupState(active = true, shouldAutoContinue = false)
+        val inactiveState = activeGroupState(active = false, shouldAutoContinue = false)
+
+        // Before exit, server states are accepted
+        assertFalse(controller.terminatedForExit)
+        assertFalse(controller.shouldIgnoreServerState(activeState))
+        assertFalse(controller.shouldIgnoreServerState(inactiveState))
+
+        // After exit, stale active events from in-flight streams or fetches are ignored,
+        // while inactive events remain allowed
+        controller.terminateForExit(
+            reason = "exit_to_character_list",
+            wasActive = true,
+        ) {}
+        assertTrue(controller.terminatedForExit)
+        assertTrue(controller.shouldIgnoreServerState(activeState))
+        assertTrue(controller.shouldIgnoreServerState(pausedActiveState))
+        assertFalse(controller.shouldIgnoreServerState(inactiveState))
+
+        // Unrelated cancellations (leaving chat page / lifecycle pause) do NOT clear terminatedForExit
+        controller.cancel("left_chat_page")
+        assertTrue(controller.terminatedForExit)
+        assertTrue(controller.shouldIgnoreServerState(activeState))
+
+        controller.cancel("lifecycle_or_screen_blocked")
+        assertTrue(controller.terminatedForExit)
+        assertTrue(controller.shouldIgnoreServerState(activeState))
+
+        // Starting a new user message clears terminatedForExit so new group state is accepted
+        controller.cancel("user_send", clearErrorSuppression = true)
+        assertFalse(controller.terminatedForExit)
+        assertFalse(controller.shouldIgnoreServerState(activeState))
+
+        // Re-exiting sets terminatedForExit again; reset() clears it for a fresh conversation load
+        controller.terminateForExit(
+            reason = "exit_to_character_list",
+            wasActive = false,
+        ) {}
+        assertTrue(controller.terminatedForExit)
+        assertTrue(controller.shouldIgnoreServerState(activeState))
+
+        controller.reset("load_conversation")
+        assertFalse(controller.terminatedForExit)
+        assertFalse(controller.shouldIgnoreServerState(activeState))
+    }
 }

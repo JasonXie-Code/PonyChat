@@ -58,30 +58,19 @@ async def stop_conversation_temp_group(body: TempGroupStopRequest,
                                        x_chat_auth: str | None = Header(None, alias='X-Chat-Auth')):
     from .auth import auth_token_verify
     from ..config import DB_PATH
-    from ..chat_modules.temp_group_continue import supersede_active_temp_group_continue
-    from ..chat_modules.temp_group_session import (
-        dissolve_temp_group,
-        inactive_wire_state,
-        resolve_db_path,
-        to_wire_state,
-    )
+    from ..chat_modules.temp_group_continue import handle_temp_group_stop
     username = await auth_token_verify((x_chat_auth or '').strip())
     if not username:
         raise HTTPException(status_code=401, detail='请先登录')
     response.headers['Cache-Control'] = 'no-store'
     character_id = body.character_id.strip()
     conversation_id = body.conversation_id.strip()
-    supersede_active_temp_group_continue(username, character_id)
-    session = await asyncio.to_thread(
-        dissolve_temp_group,
-        resolve_db_path(DB_PATH),
+    return await handle_temp_group_stop(
         username,
         character_id,
         conversation_id,
+        db_path=DB_PATH,
     )
-    if session is None:
-        return inactive_wire_state()
-    return to_wire_state(session, should_auto_continue=False)
 
 
 @router.get('/agent/status')

@@ -2080,7 +2080,7 @@ def test_mid_turn_pure_action_lead_in_bubble_skips_cut_in_check(monkeypatch):
     assert res_action_tail is None
     assert scorer_called == []
 
-    # When latest bubble has spoken text -> scorer runs normally!
+    # When latest bubble has enough spoken text (>= 9 chars) -> scorer runs normally!
     res_spoken_tail = asyncio.run(
         temp_group_continue.evaluate_mid_turn_cut_in_after_bubble(
             recent_messages=[],
@@ -2088,7 +2088,7 @@ def test_mid_turn_pure_action_lead_in_bubble_skips_cut_in_check(monkeypatch):
             session=session,
             current_speaker_id="pinkie_pie__u_1",
             current_speaker_name="碧琪",
-            delivered_bubbles=["别担心，我支持珍奇的计划！", "（我回头欢快地嚷着）我马上去拿工具！"],
+            delivered_bubbles=["别担心，我支持珍奇的计划！", "（我回头欢快地嚷着）我马上去楼下拿工具把彩带挂好！"],
             remaining_bubble_count=1,
             main_character_id="pinkie_pie__u_1",
             main_name="碧琪",
@@ -2097,6 +2097,111 @@ def test_mid_turn_pure_action_lead_in_bubble_skips_cut_in_check(monkeypatch):
     assert res_spoken_tail is not None
     assert res_spoken_tail["speaker_id"] == "rainbow_dash__u_1"
     assert len(scorer_called) == 1
+
+    # Ultra-short spoken bubble (<= 8 chars, e.g. shy "嗯哼……城堡。") -> skips cut-in check!
+    res_ultra_short = asyncio.run(
+        temp_group_continue.evaluate_mid_turn_cut_in_after_bubble(
+            recent_messages=[],
+            current_scene={},
+            session=session,
+            current_speaker_id="pinkie_pie__u_1",
+            current_speaker_name="碧琪",
+            delivered_bubbles=["嗯哼……城堡。"],
+            remaining_bubble_count=1,
+            main_character_id="pinkie_pie__u_1",
+            main_name="碧琪",
+        )
+    )
+    assert res_ultra_short is None
+    assert len(scorer_called) == 1
+
+
+def test_mid_turn_cut_in_decisive_margin_blocks_cozy_jitter_but_allows_quarrels():
+    participants = [
+        {"character_id": "pinkie", "name": "碧琪", "is_primary": True},
+        {"character_id": "marble", "name": "玉琪派", "is_primary": False},
+    ]
+
+    # 8 vs 7 -> marginal cozy jitter MUST NOT interrupt
+    res_8_7 = temp_group_arbiter.evaluate_bubble_score_decision(
+        {"scores": {"pinkie": {"score": 7, "hook": ""}, "marble": {"score": 8, "hook": "紫色条纹"}}, "succeeded_count": 2},
+        participants=participants,
+        current_speaker_id="pinkie",
+    )
+    assert res_8_7["should_interrupt"] is False
+
+    # 7 vs 6 -> below min score 8 MUST NOT interrupt
+    res_7_6 = temp_group_arbiter.evaluate_bubble_score_decision(
+        {"scores": {"pinkie": {"score": 6, "hook": ""}, "marble": {"score": 7, "hook": "附和"}}, "succeeded_count": 2},
+        participants=participants,
+        current_speaker_id="pinkie",
+    )
+    assert res_7_6["should_interrupt"] is False
+
+    # 8 vs 6 -> decisive 2-point margin at score 8 MUST interrupt (strong debate spark)
+    res_8_6 = temp_group_arbiter.evaluate_bubble_score_decision(
+        {"scores": {"pinkie": {"score": 6, "hook": ""}, "marble": {"score": 8, "hook": "反方案"}}, "succeeded_count": 2},
+        participants=participants,
+        current_speaker_id="pinkie",
+    )
+    assert res_8_6["should_interrupt"] is True
+    assert res_8_6["interrupter_id"] == "marble"
+
+    # 9 vs 8 -> heated quarrel high score (>= 9 and > current) MUST interrupt
+    res_9_8 = temp_group_arbiter.evaluate_bubble_score_decision(
+        {"scores": {"pinkie": {"score": 8, "hook": ""}, "marble": {"score": 9, "hook": "直接冒犯"}}, "succeeded_count": 2},
+        participants=participants,
+        current_speaker_id="pinkie",
+    )
+    assert res_9_8["should_interrupt"] is True
+    assert res_9_8["interrupter_id"] == "marble"
+
+
+def test_agent_memory_review_defers_while_temp_group_active_and_handles_revision_conflict(tmp_path):
+    from Backend.agent_memory import jobs as mem_jobs
+
+    db_path = _init_temp_db(tmp_path)
+    mem_jobs.initialize(str(db_path))
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "INSERT INTO messages (id, message_id, conversation_id, role, content, timestamp, sequence_number) "
+            "VALUES ('m_tg_1', 'm_tg_1', 'conv_1', 'user', '早上好呀', 1000, 1)"
+        )
+        conn.execute(
+            "UPDATE agent_memory_state SET due_at = 0 WHERE username = 'alice' AND character_id = 'pinkie_pie__u_1'"
+        )
+        conn.commit()
+
+    activate_or_add_participants(
+        db_path,
+        "alice",
+        "pinkie_pie__u_1",
+        "conv_1",
+        primary_name="碧琪",
+        guest_participants=[{"character_id": "marble_pie__u_1", "name": "玉琪派", "is_primary": False}],
+    )
+
+    # While temp group is active, background archive review MUST NOT claim this character pair!
+    assert mem_jobs.claim(str(db_path), relationship_only=False) is None
+
+    # Once dissolved, background archive review CAN claim normally.
+    dissolve_temp_group(db_path, "alice", "pinkie_pie__u_1", "conv_1")
+    claimed = mem_jobs.claim(str(db_path), relationship_only=False)
+    assert claimed is not None and claimed["character_id"] == "pinkie_pie__u_1"
+
+    # Simulate concurrent message deletion/insertion (mid-turn cut-in) bumping revision while review ran.
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("DELETE FROM messages WHERE message_id = 'm_tg_1'")
+        conn.commit()
+    mem_jobs.finish(
+        str(db_path),
+        claimed,
+        error="MemoryConflictError: Memory scope changed or reset while task was running",
+    )
+    st = mem_jobs.status(str(db_path), "alice", "pinkie_pie__u_1")
+    assert st["last_error"] is None
+    assert st["attempts"] == 0
+    assert st["running"] is False
 
 
 def test_cancellation_after_first_visible_bubble_still_advances_speaker_turn(tmp_path, monkeypatch):

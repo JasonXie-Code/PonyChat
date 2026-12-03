@@ -35,7 +35,8 @@ from .scene_location import fill_location_ancestors, location_for_writer, reconc
 from .system_instructions import RANDOM_EVENT_CONTINUATION, description_self_reference, description_user_reference
 from .source_verbatim import LIMIT as SOURCE_VERBATIM_LIMIT
 from .WriterPrompts import (
-    BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING, DESCRIPTION_TARGET_WRITING,
+    BODY_PLACEMENT_EN_PHRASES, BODY_PLACEMENT_PHRASES, BODY_PLACEMENT_WRITING,
+    CHINESE_FOREIGN_TOKEN_REVIEW_SYSTEM, DESCRIPTION_TARGET_WRITING,
     DESCRIPTION_WRITING, GROUP_CHAT_WRITING, INNER_STANCE_WRITING, INSTANT_ANATOMY, INSTANT_WRITING,
     MAMMARY_LOCATION_WRITING, PHYSICAL_SCENE_WRITING,
     POSTURE_ONLY_WRITING, ROLEPLAY_WRITING, ROLEPLAY_DIALOGUE_FORMAT, ROLEPLAY_DIALOGUE_REMINDER,
@@ -74,6 +75,12 @@ _NAMED_THIRD_PARTY = re.compile(
     r'[「“]?([\u3400-\u9fff·]{2,12})(?![\u3400-\u9fff·])'
 )
 _CHINESE_LANG_NAMES = frozenset({'chinese', 'zh', 'zh-cn', 'zh-tw', 'zh-hans', 'zh-hant', '中文', '简体中文', '繁体中文'})
+_LATIN_DIACRITIC_CHAR = r'\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF\u0300-\u036F'
+_FOREIGN_LATIN_WORD = re.compile(
+    rf"(?:[A-Za-z{_LATIN_DIACRITIC_CHAR}]*[{_LATIN_DIACRITIC_CHAR}][A-Za-z{_LATIN_DIACRITIC_CHAR}'’]*|"
+    rf"[A-Za-z{_LATIN_DIACRITIC_CHAR}]+['’][A-Za-z{_LATIN_DIACRITIC_CHAR}]+|"
+    rf"[A-Za-z]{{2,}}(?:['’][A-Za-z]+)*)"
+)
 # 匹配英文缩略词（如 haven't / I'm）、含非 ASCII 拉丁重音/越南语字母的任意长度串语词（如 đón / để / là / todavía），
 # 以及 3 字母及以上拉丁串语词与全大写乱码（如 PLATES / datang）
 _ENGLISH_WORD = re.compile(
@@ -81,9 +88,10 @@ _ENGLISH_WORD = re.compile(
     r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+['’][A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+|"
     r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]{3,}(?:['’][A-Za-z\u00C0-\u024F\u1E00-\u1EFF]+)*)"
 )
-# 匹配中文回复中意外混入的非拉丁外语字符（俄文/韩文/日文假名/泰文/阿拉伯文/天城文及 2 字母以上希腊词）
+# 匹配中文回复中意外混入的非拉丁外语字符（俄文/希伯来文/阿拉伯文/南亚文字/泰老缅/韩文/日文假名及 2 字母以上希腊词）
 _NON_LATIN_FOREIGN_SCRIPT = re.compile(
-    r"[\u0400-\u04FF\uAC00-\uD7AF\u3040-\u30FF\u0E00-\u0E7F\u0600-\u06FF\u0900-\u097F]+|[\u0370-\u03FF]{2,}"
+    r"[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u0900-\u0DFF\u0E00-\u0EFF\u1000-\u109F"
+    r"\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\uAC00-\uD7AF]+|[\u0370-\u03FF]{2,}"
 )
 _URL_SPAN = re.compile(r'https?://\S+', re.IGNORECASE)
 _FENCED_CODE = re.compile(r'```[\s\S]*?```')
@@ -218,12 +226,53 @@ def _allowed_english_words(allowed_sources=()) -> set[str]:
     return allowed
 
 
+def _is_chinese_reply_language(reply_language) -> bool:
+    lang = str((reply_language or {}).get('language') if isinstance(reply_language, dict)
+               else (reply_language or '')).strip().lower()
+    return lang in _CHINESE_LANG_NAMES
+
+
+def _foreign_tokens_in_text(text: str, *, verbatim=(), allowed=frozenset()) -> list[str]:
+    visible = text
+    if visible.lstrip().startswith('{') and visible.rstrip().endswith('}'):
+        return []
+    for literal in verbatim:
+        if literal:
+            visible = visible.replace(literal, ' ')
+    visible = _FENCED_CODE.sub(' ', visible)
+    visible = _URL_SPAN.sub(' ', visible)
+    visible = _CODE_SPAN.sub(' ', visible)
+    flagged: list[str] = []
+    for word in _FOREIGN_LATIN_WORD.findall(visible):
+        if word.lower() not in allowed and word not in flagged:
+            flagged.append(word)
+    for token in _NON_LATIN_FOREIGN_SCRIPT.findall(visible):
+        if token.lower() not in allowed and token not in flagged:
+            flagged.append(token)
+    return flagged
+
+
+def _allowed_identity_foreign_tokens(allowed_sources=()) -> set[str]:
+    allowed: set[str] = set()
+    for source in allowed_sources:
+        if isinstance(source, str) and source:
+            allowed.update(word.lower() for word in _FOREIGN_LATIN_WORD.findall(source))
+            allowed.update(token.lower() for token in _NON_LATIN_FOREIGN_SCRIPT.findall(source))
+    return allowed
+
+
+def unexpected_foreign_tokens_in_bubble(text: str, *, reply_language, verbatim=(), allowed_sources=()) -> list[str]:
+    """Detect unexpected foreign/other-language tokens in a single Chinese bubble for 12B review."""
+    if not _is_chinese_reply_language(reply_language):
+        return []
+    allowed = _allowed_identity_foreign_tokens(allowed_sources)
+    return _foreign_tokens_in_text(text, verbatim=verbatim, allowed=allowed)
+
+
 def stray_semantic_english_words(envelope, *, reply_language, verbatim, semantic_sources=(), allowed_sources=()):
     """Catch stray foreign/garbled Latin words in Chinese replies (even when semantic notes are pure Chinese)."""
     _ = semantic_sources  # 保留参数签名以兼容既有调用方
-    lang = str((reply_language or {}).get('language') if isinstance(reply_language, dict)
-               else (reply_language or '')).strip().lower()
-    if lang not in _CHINESE_LANG_NAMES:
+    if not _is_chinese_reply_language(reply_language):
         return []
     visible = render_envelope(json.loads(envelope))
     allowed = _allowed_english_words(allowed_sources)
@@ -943,115 +992,243 @@ def _fallback_physical_scene(context: dict) -> dict:
     return result
 
 
-async def _repair_stray_english_bubbles(
+def _parse_foreign_token_review_json(raw_output: str) -> tuple[str, str] | None:
+    if not isinstance(raw_output, str) or not raw_output.strip():
+        return None
+    cleaned = _THINK_BLOCK_RE.sub('', raw_output)
+    cleaned = _THINK_FENCE_RE.sub('', cleaned).strip()
+    if fenced := _FENCED_JSON_RE.search(cleaned):
+        cleaned = fenced.group(1).strip()
+    candidates = [cleaned]
+    start = cleaned.find('{')
+    end = cleaned.rfind('}')
+    if start >= 0:
+        snippet = cleaned[start:end + 1] if end > start else cleaned[start:]
+        if snippet not in candidates:
+            candidates.append(snippet)
+    parsed = None
+    for candidate in candidates:
+        for attempt_text in (candidate, close_complete_json(candidate)):
+            try:
+                value = json.loads(attempt_text)
+            except (ValueError, RecursionError):
+                continue
+            if isinstance(value, dict):
+                parsed = value
+                break
+        if parsed is not None:
+            break
+    if not isinstance(parsed, dict):
+        return None
+    verdict = str(parsed.get('verdict') or '').strip().lower()
+    if verdict == 'pass':
+        return ('pass', '')
+    if verdict == 'rewrite':
+        rewritten = parsed.get('rewritten_text')
+        if isinstance(rewritten, str) and rewritten.strip():
+            return ('rewrite', rewritten.strip())
+    return None
+
+
+def _recent_user_messages_for_review(recent_messages, current_batch, *, limit: int = 4) -> list[str]:
+    messages: list[str] = []
+    for row in (*recent_messages, *current_batch):
+        if not isinstance(row, dict) or row.get('role') != 'user' or row.get('system_instruction'):
+            continue
+        text = str(row.get('content') or '').strip()
+        if text:
+            messages.append(text[:240])
+    return messages[-limit:]
+
+
+def _has_unpermitted_im_action_parens(text: str, verbatim) -> bool:
+    visible = text
+    for literal in verbatim:
+        if literal:
+            visible = visible.replace(literal, ' ')
+    return bool(_ACTION_PARENS_SPAN_RE.search(visible))
+
+
+async def review_chinese_foreign_tokens_per_bubble(
     composed: dict,
+    raw_reply: str,
+    envelope: str,
     *,
-    allowed_words: set[str],
+    reply_language,
+    allowed_sources,
     verbatim,
     character_name: str,
+    instant_messaging: bool,
     kind: str,
     packet: dict,
     emoji: dict,
     reply_constraints: dict,
     attachments,
+    recent_messages,
     current_batch,
     shortcut_validator,
+    attempt: int,
     started: float,
     timeout_seconds: float,
 ) -> tuple[dict, str, str]:
-    """对含异常外语词/乱码的单个气泡执行轻量、低温 Gemma 局部改写，不触发回退。"""
-    current = composed
-    repaired_count = 0
-    for idx, bubble in enumerate(current.get('bubbles', ())):
-        if repaired_count >= 2:
-            break
+    """Per-bubble 12B semantic review and targeted single-bubble rewrite for Chinese replies."""
+    if not _is_chinese_reply_language(reply_language):
+        return composed, raw_reply, envelope
+    allowed_tokens = _allowed_identity_foreign_tokens(allowed_sources)
+    flagged_items: list[tuple[int, str, list[str]]] = []
+    for idx, bubble in enumerate(composed.get('bubbles', ())):
         parts = bubble.get('parts') or ()
         if not parts:
             continue
         orig_text = str(parts[0].get('text') or '')
-        bubble_leaked = _stray_english_in_text(orig_text, verbatim=verbatim, allowed=allowed_words)
-        if not bubble_leaked:
-            continue
+        flagged = _foreign_tokens_in_text(orig_text, verbatim=verbatim, allowed=allowed_tokens)
+        if flagged:
+            flagged_items.append((idx, orig_text, flagged))
+    if not flagged_items:
+        return composed, raw_reply, envelope
+
+    recent_user_messages = _recent_user_messages_for_review(recent_messages, current_batch)
+    mode_label = 'instant_messaging' if instant_messaging else 'virtual_roleplay'
+
+    async def _review_one(idx: int, orig_text: str, flagged: list[str]):
         remaining = timeout_seconds - (time.monotonic() - started)
         if remaining <= 0.2:
-            break
+            return (idx, orig_text, flagged, 'fallback', '')
         preserved = [v for v in verbatim if isinstance(v, str) and v and v in orig_text]
-        repair_system = (
-            f'你正在为角色「{character_name or "当前角色"}」做单条中文聊天气泡的局部纠错。'
-            '仅把句子里混入的异常外语词或乱码自然改写成符合角色口吻的地道中文；'
-            '其余句子、标点、语气和动作括号保持不变，不新增内容、不解释。'
-            'preserve_verbatim 中的字符串必须按原样一字不改地保留。'
-            '只输出改写后的这一条气泡纯文本。'
-        )
-        repair_payload = {
-            'original_bubble': orig_text,
-            'stray_words_to_replace': bubble_leaked[:8],
+        review_payload = {
+            'bubble_text': orig_text,
+            'flagged_tokens': flagged[:12],
+            'recent_user_messages': recent_user_messages,
+            'character_name': character_name or '',
+            'interaction_mode': mode_label,
+            **({'bubble_kind': kind} if kind != 'speech' else {}),
             **({'preserve_verbatim': preserved} if preserved else {}),
         }
-        repair_request = {
+        review_request = {
             'model': MODEL,
             'messages': [
-                {'role': 'system', 'content': repair_system},
-                {'role': 'user', 'content': json.dumps(repair_payload, ensure_ascii=False)},
+                {'role': 'system', 'content': CHINESE_FOREIGN_TOKEN_REVIEW_SYSTEM},
+                {'role': 'user', 'content': json.dumps(review_payload, ensure_ascii=False)},
             ],
             'chat_template_kwargs': {'enable_thinking': False},
-            'temperature': 0.2,
+            'temperature': 0.15,
             'top_p': 0.9,
             'top_k': 20,
-            'repeat_penalty': 1.05,
-            'max_tokens': min(512, max(128, len(orig_text) * 2 + 64)),
+            'max_tokens': 320,
         }
         try:
-            repair_resp = await asyncio.wait_for(_complete(repair_request, remaining), remaining)
-            choice = repair_resp['choices'][0]
+            review_resp = await asyncio.wait_for(_complete(review_request, remaining), remaining)
+            choice = review_resp['choices'][0]
             if choice.get('finish_reason') == 'length':
-                continue
-            repaired_text = choice['message']['content']
-            if not isinstance(repaired_text, str) or not repaired_text.strip():
-                continue
+                return (idx, orig_text, flagged, 'fallback', '')
+            parsed = _parse_foreign_token_review_json(choice['message']['content'])
+            if parsed is None:
+                return (idx, orig_text, flagged, 'fallback', '')
+            verdict, rewritten = parsed
+            return (idx, orig_text, flagged, verdict, rewritten)
         except asyncio.CancelledError:
             raise
         except Exception:
+            return (idx, orig_text, flagged, 'fallback', '')
+
+    results = await asyncio.gather(*(_review_one(*item) for item in flagged_items))
+    current = composed
+    current_raw = raw_reply
+    current_env = envelope
+
+    for idx, orig_text, flagged, verdict, rewritten in results:
+        if verdict == 'pass':
+            await write('GEMMA_RENDER_NOTICE', {
+                'kind': 'gemma_render_notice',
+                'reason': 'foreign_token_review_pass',
+                'model': MODEL,
+                'attempt': attempt,
+                'bubble_index': idx + 1,
+                'words': flagged[:8],
+            })
             continue
-        repaired_text = _strip_thinking_blocks(repaired_text.replace('\r\n', '\n').replace('\r', '\n').strip(), verbatim)
-        repaired_text = _strip_leaked_protocol_json(repaired_text, verbatim)
-        if kind != 'speech' and _spoken_text(repaired_text):
-            repaired_text = f'（{repaired_text}）'
+        if verdict != 'rewrite' or not rewritten:
+            await write('GEMMA_RENDER_NOTICE', {
+                'kind': 'gemma_render_notice',
+                'reason': 'foreign_token_review_fallback',
+                'model': MODEL,
+                'attempt': attempt,
+                'bubble_index': idx + 1,
+                'words': flagged[:8],
+            })
+            continue
+
+        bubble = current['bubbles'][idx]
+        candidate_text = _strip_thinking_blocks(
+            rewritten.replace('\r\n', '\n').replace('\r', '\n').strip(), verbatim,
+        )
+        candidate_text = _strip_leaked_protocol_json(candidate_text, verbatim)
+        stripped_label = strip_generated_speaker_labels(candidate_text)
+        if _verbatim_preserved(candidate_text, stripped_label, verbatim):
+            candidate_text = stripped_label
+        if kind != 'speech' and _spoken_text(candidate_text):
+            candidate_text = f'（{candidate_text}）'
         if bubble.get('purpose') == 'answer_user':
-            plain = normal_plain_text(repaired_text)
+            plain = normal_plain_text(candidate_text)
             if not plain:
+                await write('GEMMA_RENDER_NOTICE', {
+                    'kind': 'gemma_render_notice',
+                    'reason': 'foreign_token_review_fallback',
+                    'model': MODEL,
+                    'attempt': attempt,
+                    'bubble_index': idx + 1,
+                    'words': flagged[:8],
+                })
                 continue
-            if _verbatim_preserved(repaired_text, plain, verbatim):
-                repaired_text = plain
-            repaired_text = _repair_unclosed_parens_single(repaired_text, verbatim)
-            repaired_text = _sanitize_answer_bubble_text(repaired_text, verbatim)
-        if not repaired_text.strip() or not _verbatim_preserved(orig_text, repaired_text, verbatim):
-            continue
-        new_leaked = _stray_english_in_text(repaired_text, verbatim=verbatim, allowed=allowed_words)
-        if len(new_leaked) >= len(bubble_leaked):
-            continue
-        candidate_bubbles = [
-            ({**b, 'parts': [{**b['parts'][0], 'text': repaired_text}]} if i == idx else b)
-            for i, b in enumerate(current['bubbles'])
-        ]
-        candidate = {**current, 'bubbles': candidate_bubbles}
-        try:
-            cand_raw = json.dumps(candidate, ensure_ascii=False)
-            cand_env, _ = reply_envelope(cand_raw, preserve_text=True)
-            if staged_media_reply_issue(cand_env, attachments, verbatim, user_rows=current_batch):
-                continue
-            if reply_constraint_violation(cand_env, {**packet, **emoji, **reply_constraints}):
-                continue
-            delivery_metadata(cand_raw)
-            if shortcut_validator is not None and shortcut_validator(json.loads(cand_env)):
-                continue
-        except (ValueError, TypeError, KeyError):
-            continue
-        current = candidate
-        repaired_count += 1
-    final_raw = json.dumps(current, ensure_ascii=False)
-    final_env, _ = reply_envelope(final_raw, preserve_text=True)
-    return current, final_raw, final_env
+            if _verbatim_preserved(candidate_text, plain, verbatim):
+                candidate_text = plain
+            candidate_text = _repair_unclosed_parens_single(candidate_text, verbatim)
+            candidate_text = _sanitize_answer_bubble_text(candidate_text, verbatim)
+
+        valid_rewrite = bool(candidate_text.strip()) and _verbatim_preserved(orig_text, candidate_text, verbatim)
+        if valid_rewrite and instant_messaging and kind == 'speech':
+            if _has_unpermitted_im_action_parens(candidate_text, verbatim):
+                valid_rewrite = False
+        if valid_rewrite:
+            new_flagged = _foreign_tokens_in_text(candidate_text, verbatim=verbatim, allowed=allowed_tokens)
+            orig_set = {tok.lower() for tok in flagged}
+            new_set = {tok.lower() for tok in new_flagged}
+            if len(new_flagged) >= len(flagged) or not (new_set <= orig_set):
+                valid_rewrite = False
+
+        applied = False
+        if valid_rewrite:
+            candidate_bubbles = [
+                ({**b, 'parts': [{**b['parts'][0], 'text': candidate_text}]} if i == idx else b)
+                for i, b in enumerate(current['bubbles'])
+            ]
+            candidate = {**current, 'bubbles': candidate_bubbles}
+            try:
+                cand_raw = json.dumps(candidate, ensure_ascii=False)
+                cand_env, _ = reply_envelope(cand_raw, preserve_text=True)
+                if (
+                    not staged_media_reply_issue(cand_env, attachments, verbatim, user_rows=current_batch)
+                    and not reply_constraint_violation(cand_env, {**packet, **emoji, **reply_constraints})
+                    and (shortcut_validator is None or not shortcut_validator(json.loads(cand_env)))
+                ):
+                    delivery_metadata(cand_raw)
+                    current = candidate
+                    current_raw = cand_raw
+                    current_env = cand_env
+                    applied = True
+            except (ValueError, TypeError, KeyError):
+                applied = False
+
+        await write('GEMMA_RENDER_NOTICE', {
+            'kind': 'gemma_render_notice',
+            'reason': 'foreign_token_bubble_rewritten' if applied else 'foreign_token_review_fallback',
+            'model': MODEL,
+            'attempt': attempt,
+            'bubble_index': idx + 1,
+            'words': flagged[:8],
+        })
+
+    return current, current_raw, current_env
 
 
 def _extract_overused_action_cues(context: dict) -> list[str]:
@@ -1350,17 +1527,26 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
     }
     if len(reply_layout) > 1:
         request['grammar'] = _message_array_grammar(len(reply_layout))
+    group_name_sources: list[str] = []
+    if isinstance(group_chat, dict):
+        for p in (group_chat.get('participants') or ()):
+            if isinstance(p, dict) and p.get('name'):
+                group_name_sources.append(str(p['name']))
+        for info_key in ('current_speaker', 'main_character'):
+            info = group_chat.get(info_key)
+            if isinstance(info, dict) and info.get('name'):
+                group_name_sources.append(str(info['name']))
     stray_allowed_sources = (
         character_name, user_name,
         *_profile_name_sources(raw_character_profile),
         *(str(v) for v in raw_user_profile.values()),
+        *group_name_sources,
         *(str(row.get('content') or '') for row in current_batch
           if isinstance(row, dict) and row.get('role') == 'user'),
         *(str(asset.get('name') or '') for asset in attachments if isinstance(asset, dict)),
     )
     started = time.monotonic()
     story_rewrite_fallback = None
-    stray_rewrite_fallback = None
     for attempt in (1, 2):
         await write('GEMMA_RENDER_REQUEST', {
             'kind': 'gemma_render_request', 'status': 'dispatching', 'model': MODEL,
@@ -1436,21 +1622,6 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 error = shortcut_validator(json.loads(envelope))
                 if error:
                     raise SemanticRenderError('shortcut_delivery_invalid', error)
-            if leaked_en := stray_semantic_english_words(
-                    envelope, reply_language=data.get('reply_language'), verbatim=packet['verbatim'],
-                    semantic_sources=_semantic_note_texts(packet, all_required, material.get('optional')),
-                    allowed_sources=stray_allowed_sources):
-                await write('GEMMA_RENDER_NOTICE', {
-                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english',
-                    'model': MODEL, 'attempt': attempt, 'words': leaked_en[:8],
-                })
-                if attempt == 1 and time.monotonic() - started < timeout_seconds:
-                    stray_rewrite_fallback = raw_reply, response
-                    raise SemanticRenderError(
-                        'stray_semantic_english',
-                        f'正文中混入了外语词（{", ".join(leaked_en[:4])}），请严格使用目标语言自然改写，'
-                        '保留全部原意、情绪与逐字引文，不残留任何未允许的外语词。',
-                    )
             if story_question_budget:
                 visible_bubbles = render_envelope_parts(json.loads(envelope))
                 question_budget = story_question_violations(visible_bubbles, verbatim=packet['verbatim'])
@@ -1468,6 +1639,25 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                             {'role': 'user', 'content': _STORY_QUESTION_REWRITE},
                         ]}
                         continue
+            composed, raw_reply, envelope = await review_chinese_foreign_tokens_per_bubble(
+                composed, raw_reply, envelope,
+                reply_language=data.get('reply_language'),
+                allowed_sources=stray_allowed_sources,
+                verbatim=packet['verbatim'],
+                character_name=character_name,
+                instant_messaging=instant_messaging,
+                kind=kind,
+                packet=packet,
+                emoji=emoji,
+                reply_constraints=reply_constraints,
+                attachments=attachments,
+                recent_messages=recent_messages,
+                current_batch=current_batch,
+                shortcut_validator=shortcut_validator,
+                attempt=attempt,
+                started=started,
+                timeout_seconds=timeout_seconds,
+            )
             if formatted:
                 await write('GEMMA_RENDER_RESULT', {
                     'kind': 'gemma_render_result', 'status': 'success', 'model': MODEL,
@@ -1476,7 +1666,7 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                 })
             break
         except Exception as exc:
-            has_attempt2_fallback = story_rewrite_fallback is not None or (attempt == 2 and stray_rewrite_fallback is not None)
+            has_attempt2_fallback = story_rewrite_fallback is not None
             if not has_attempt2_fallback and not isinstance(
                     exc, (httpx.HTTPError, asyncio.TimeoutError, ValueError, TypeError, KeyError, IndexError)):
                 raise
@@ -1495,19 +1685,12 @@ async def render_semantic_reply(raw: str, context: dict, *, timeout_seconds: flo
                     'model': MODEL, 'attempt': attempt, 'error_type': reason,
                 })
                 break
-            if attempt == 2 and stray_rewrite_fallback is not None:
-                raw_reply, response = stray_rewrite_fallback
-                await write('GEMMA_RENDER_NOTICE', {
-                    'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english_rewrite_failed',
-                    'model': MODEL, 'attempt': attempt, 'error_type': reason,
-                })
-                break
             if attempt == 2 or phase == 'transport' or time.monotonic() - started >= timeout_seconds:
                 raise SemanticRenderError(reason) from exc
             correction = (f'上一次输出未通过 {phase} 校验（{reason}）。'
                           + (detail if phase in {'decode_output', 'reply_envelope', 'shortcut_delivery'}
                              or reason.startswith('staged_media_')
-                             or reason in {'thought_perspective', 'stray_semantic_english'} else '')
+                             or reason == 'thought_perspective' else '')
                           + ('台词只保留一句完整的话。' if reason == 'plain_sentence_count' else '')
                           + ('去掉额外 Emoji，逐字引文里的原符号照常保留。' if reason == 'forbidden_emoji' else '')
                           + ('从 delivery.emoji_options 选一个候选原样使用一次。' if reason == 'unapproved_emoji_choice' else '')

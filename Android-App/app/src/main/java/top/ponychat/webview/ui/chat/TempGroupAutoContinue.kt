@@ -9,9 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import top.ponychat.webview.data.model.Character
 import top.ponychat.webview.data.model.ChatMessage
@@ -29,6 +27,13 @@ internal fun shouldShowTempGroupTitleSuffix(
     mode: String,
     tempGroupState: TempGroupState,
 ): Boolean = mode == "normal" && tempGroupState.active
+
+internal fun shouldNotifyStopTempGroupOnExit(
+    mode: String,
+    tempGroupActive: Boolean,
+    isStreaming: Boolean,
+    isNormalGenerationStarted: Boolean,
+): Boolean = tempGroupActive || (mode == "normal" && (isStreaming || isNormalGenerationStarted))
 
 internal data class TempGroupForegroundEnvironment(
     val isActivityResumed: Boolean = false,
@@ -82,6 +87,7 @@ internal class TempGroupAutoContinueController {
         private set
     var reenteredPending: Boolean = false
     var errorSuppressed: Boolean = false
+    var terminatedForExit: Boolean = false
     var activeJob: Job? = null
 
     fun isInFlight(): Boolean = activeJob?.isActive == true
@@ -92,11 +98,15 @@ internal class TempGroupAutoContinueController {
         if (clearErrorSuppression) {
             errorSuppressed = false
         }
+        if (reason == "user_send") {
+            terminatedForExit = false
+        }
     }
 
     fun reset(reason: String) {
         cancel(reason, clearErrorSuppression = true)
         reenteredPending = false
+        terminatedForExit = false
     }
 
     /**
@@ -111,6 +121,7 @@ internal class TempGroupAutoContinueController {
     ): TempGroupState {
         val shouldNotifyRemote = wasActive || isInFlight()
         reset(reason)
+        terminatedForExit = true
         if (shouldNotifyRemote) {
             onStopRemote()
         }
@@ -162,6 +173,9 @@ internal class TempGroupAutoContinueController {
         }
         return true
     }
+
+    fun shouldIgnoreServerState(state: TempGroupState): Boolean =
+        state.active && terminatedForExit
 
     fun onTempGroupStateFromServer(
         state: TempGroupState,
@@ -244,6 +258,7 @@ internal fun ChatViewModel.applyTempGroupState(
     cancelIfInactive: Boolean = true,
 ) {
     if (_state.value.mode != "normal") return
+    if (tempGroupController.shouldIgnoreServerState(next)) return
     tempGroupController.onTempGroupStateFromServer(
         next,
         fromReenteredFetch = fromReenteredFetch,
@@ -290,7 +305,12 @@ fun ChatViewModel.terminateTempGroupForExit(reason: String = "exit_to_character_
     val snapshot = _state.value
     val characterId = snapshot.character?.id?.takeIf { it.isNotBlank() }
     val conversationId = snapshot.conversationId?.takeIf { it.isNotBlank() }
-    val wasActive = snapshot.tempGroupState.active
+    val wasActive = shouldNotifyStopTempGroupOnExit(
+        mode = snapshot.mode,
+        tempGroupActive = snapshot.tempGroupState.active,
+        isStreaming = snapshot.isStreaming,
+        isNormalGenerationStarted = normalGenerationStarted,
+    )
     tempGroupRefreshJob?.cancel()
     tempGroupRefreshJob = null
     val cleared = tempGroupController.terminateForExit(
@@ -298,13 +318,8 @@ fun ChatViewModel.terminateTempGroupForExit(reason: String = "exit_to_character_
         wasActive = wasActive,
     ) {
         if (characterId != null && conversationId != null) {
-            val stopRunner: suspend () -> Unit = {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 chatRepo.stopTempGroupSession(characterId, conversationId)
-            }
-            if (viewModelScope.isActive) {
-                viewModelScope.launch(NonCancellable) { stopRunner() }
-            } else {
-                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { stopRunner() }
             }
         }
     }

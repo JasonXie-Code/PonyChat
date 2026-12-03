@@ -113,6 +113,19 @@ def claim(path, *, username=None,character_id=None,relationship_only=None):
           WHERE enabled=1 AND activated=1 AND (last_review_day IS NULL OR last_review_day<>?)''',(today,today))
         sql = 'SELECT * FROM agent_memory_state WHERE enabled=1 AND revision>reviewed_revision AND due_at<=? AND lease_until<=?'
         args = [time.time(),time.time()]
+        if relationship_only is not True:
+            has_tg = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='normal_temp_group_sessions' LIMIT 1"
+            ).fetchone()
+            if has_tg:
+                # Defer background archive review while a temporary group chat is actively exchanging
+                # bubbles (and possibly truncating undelivered bubbles on mid-turn cut-in).
+                sql += (
+                    ' AND (relationship_requested=1 OR target_period IS NOT NULL OR NOT EXISTS ('
+                    'SELECT 1 FROM normal_temp_group_sessions s JOIN users u ON u.id=s.user_id '
+                    'WHERE u.username=agent_memory_state.username '
+                    'AND s.character_id=agent_memory_state.character_id AND s.active=1))'
+                )
         if relationship_only is not None:
             sql += ' AND relationship_requested=?'; args.append(int(relationship_only))
         if username:
@@ -132,14 +145,23 @@ def finish(path,job,*,saved_count=0,needs_more=False,error=None,relationship_sav
         if not row or row['lease']!=job['lease']:
             return
         expected = job['revision'] + bool(saved_count)
-        if error and row['relationship_requested'] and row['revision'] != expected and row['epoch'] == job['epoch']:
-            # New chat evidence superseded this snapshot: regenerate promptly,
-            # rather than treating ordinary contention as a two-minute failure.
-            conn.execute('UPDATE agent_memory_state SET lease=NULL,lease_until=0,last_error=NULL,due_at=unixepoch() WHERE username=? AND character_id=?',
-                         (job['username'],job['character_id']))
-            conn.commit()
-            _wake_workers()
-            return
+        if error and row['revision'] != expected and row['epoch'] == job['epoch']:
+            if row['relationship_requested']:
+                # New chat evidence superseded this snapshot: regenerate promptly,
+                # rather than treating ordinary contention as a two-minute failure.
+                conn.execute('UPDATE agent_memory_state SET lease=NULL,lease_until=0,last_error=NULL,due_at=unixepoch() WHERE username=? AND character_id=?',
+                             (job['username'],job['character_id']))
+                conn.commit()
+                _wake_workers()
+                return
+            if str(error).startswith('MemoryConflictError'):
+                # Live chat turns or mid-turn cut-in bubble deletions updated messages while review ran.
+                # Release cleanly and wait for the quiet window instead of counting as an error backoff.
+                defer_due = max(int(row['due_at'] or 0), int(time.time()) + 180)
+                conn.execute('UPDATE agent_memory_state SET lease=NULL,lease_until=0,last_error=NULL,due_at=? WHERE username=? AND character_id=? AND lease=?',
+                             (defer_due,job['username'],job['character_id'],job['lease']))
+                conn.commit()
+                return
         completed = not error and not needs_more and row['revision']==expected and row['epoch']==job['epoch']
         if relationship_saved and not error and row['revision']==expected and row['epoch']==job['epoch']:
             conn.execute('UPDATE agent_memory_state SET relationship_requested=0 WHERE username=? AND character_id=?',
@@ -198,7 +220,11 @@ async def worker_loop():
                     if cfg and await run_one(config.DB_PATH,cfg,profile,relationship_only=relationship_only) is not None:
                         continue
                 except Exception as exc:
-                    config.logger.warning('[AgentMemoryReview] %s',type(exc).__name__)
+                    from .store import MemoryConflictError
+                    if isinstance(exc, MemoryConflictError):
+                        config.logger.info('[AgentMemoryReview] deferred after concurrent chat change: %s', exc)
+                    else:
+                        config.logger.warning('[AgentMemoryReview] %s',type(exc).__name__)
                 try:
                     await asyncio.wait_for(event.wait(), timeout=15)
                 except asyncio.TimeoutError:

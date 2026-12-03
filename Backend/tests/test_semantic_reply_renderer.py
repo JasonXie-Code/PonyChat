@@ -1284,22 +1284,26 @@ def test_roleplay_deduplicates_required_speech_and_action_and_formats_mixed_body
     assert "别碰那块石头" in raw
 
 
-def test_stray_semantic_english_rewrites_on_attempt1_and_falls_back_on_attempt2(monkeypatch):
+def test_stray_semantic_english_reviews_per_bubble_and_falls_back_gracefully(monkeypatch):
     plan = agent_plan()
     plan["semantic_packet"]["intent"] = "character watches user carefully and notes the code"
     plan["semantic_packet"]["verbatim"] = ["AlphaCode"]
     plan["bubbles"][0]["parts"][1]["required"] = ["character acknowledges user seeing the silk carefully"]
     calls = []
     notices = []
-    outputs = iter([
-        "Jason，但 Seeing 你这么认真，我记下了 AlphaCode。",
-        "Jason，见你这么认真，我记下了 AlphaCode。",
-    ])
 
     async def complete(request, _timeout):
         calls.append(request)
-        assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
-        return model_response(next(outputs))
+        if len(calls) == 1:
+            assert [m["role"] for m in request["messages"]] == ["system", "user", "assistant", "user"]
+            return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+        review_payload = json.loads(request["messages"][1]["content"])
+        assert review_payload["flagged_tokens"] == ["Seeing"]
+        assert review_payload["interaction_mode"] == "instant_messaging"
+        return model_response(json.dumps({
+            "verdict": "rewrite",
+            "rewritten_text": "Jason，见你这么认真，我记下了 AlphaCode。",
+        }, ensure_ascii=False))
 
     async def write(stage, data):
         if stage == "GEMMA_RENDER_NOTICE":
@@ -1321,19 +1325,19 @@ def test_stray_semantic_english_rewrites_on_attempt1_and_falls_back_on_attempt2(
         },
         timeout_seconds=8,
     ))
-    assert report["attempts"] == 2
+    assert report["attempts"] == 1
     assert len(calls) == 2
-    assert "Seeing" in calls[1]["messages"][0]["content"]
     assert "Seeing" not in raw and "Jason" in raw and "AlphaCode" in raw
     assert notices == [{
         "kind": "gemma_render_notice",
-        "reason": "stray_semantic_english",
+        "reason": "foreign_token_bubble_rewritten",
         "model": renderer.MODEL,
         "attempt": 1,
+        "bubble_index": 1,
         "words": ["Seeing"],
     }]
 
-    # Clean Chinese reply takes only 1 attempt (0 extra latency).
+    # Clean Chinese reply takes only 1 call (0 reviewer calls, 0 extra latency).
     clean_calls = []
 
     async def complete_clean(request, _timeout):
@@ -1355,11 +1359,15 @@ def test_stray_semantic_english_rewrites_on_attempt1_and_falls_back_on_attempt2(
     assert len(clean_calls) == 1
     assert "AlphaCode" in clean_raw
 
-    # Stubborn stray token on attempt 2 logs notice and returns gracefully without crashing.
+    # Invalid/stubborn reviewer output falls back gracefully without crashing.
     stubborn_notices = []
+    stubborn_calls = []
 
     async def complete_stubborn(request, _timeout):
-        return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+        stubborn_calls.append(request)
+        if len(stubborn_calls) == 1:
+            return model_response("Jason，但 Seeing 你这么认真，我记下了 AlphaCode。")
+        return model_response("not valid json")
 
     async def write_stubborn(stage, data):
         if stage == "GEMMA_RENDER_NOTICE":
@@ -1377,9 +1385,283 @@ def test_stray_semantic_english_rewrites_on_attempt1_and_falls_back_on_attempt2(
         },
         timeout_seconds=8,
     ))
-    assert stubborn_report["attempts"] == 2
+    assert stubborn_report["attempts"] == 1
+    assert len(stubborn_calls) == 2
     assert "Seeing" in stubborn_raw
-    assert [n["attempt"] for n in stubborn_notices] == [1, 2]
+    assert stubborn_notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "foreign_token_review_fallback",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "bubble_index": 1,
+        "words": ["Seeing"],
+    }]
+
+
+def test_per_bubble_foreign_review_rewrites_only_vietnamese_glitch_bubble_in_3_bubble_reply(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    b1 = "（我踮着蹄尖走到旧书桌旁）你猜我刚才发现了什么？"
+    b2_bad = "然后我 cứ 轻轻拉开那个旧抽屉，里面居然躺着一颗亮晶晶的弹珠！"
+    b2_good = "然后我就轻轻拉开那个旧抽屉，里面居然躺着一颗亮晶晶的弹珠！"
+    b3 = "（我兴奋地晃了晃尾巴）我们快拿去窗边照照看！"
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            return model_response("\n\n".join([b1, b2_bad, b3]))
+        payload = json.loads(request["messages"][1]["content"])
+        assert payload["bubble_text"] == b2_bad
+        assert payload["flagged_tokens"] == ["cứ"]
+        assert payload["interaction_mode"] == "virtual_roleplay"
+        assert request["temperature"] == 0.15
+        assert request["max_tokens"] == 320
+        assert request["chat_template_kwargs"] == {"enable_thinking": False}
+        return model_response(json.dumps({"verdict": "rewrite", "rewritten_text": b2_good}, ensure_ascii=False))
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "virtual_roleplay",
+            "character_profile": "名称：碧琪",
+            "current_user_batch": [{"role": "user", "content": "你找到什么啦？"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 2  # 1 render + 1 reviewer call ONLY for bubble 2
+    texts = [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]]
+    assert texts == [b1, b2_good, b3]
+    assert notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "foreign_token_bubble_rewritten",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "bubble_index": 2,
+        "words": ["cứ"],
+    }]
+
+
+@pytest.mark.parametrize(("bad_bubble", "expected_flagged", "good_bubble"), [
+    (
+        "（我轻轻踮起脚尖）我们快点出发吧，别吵醒지正在睡觉的 Jason。",
+        ["지"],
+        "（我轻轻踮起脚尖）我们快点出发吧，别吵醒正在睡觉的 Jason。",
+    ),
+    (
+        "（我给了玉琪派一个眼神 cue）这套颜色跟你的鬃毛特别 match！",
+        ["cue", "match"],
+        "（我给了玉琪派一个眼神示意）这套颜色跟你的鬃毛特别搭！",
+    ),
+])
+def test_per_bubble_foreign_review_rewrites_korean_and_stray_english_glitches(
+        monkeypatch, bad_bubble, expected_flagged, good_bubble):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            return model_response(bad_bubble)
+        payload = json.loads(request["messages"][1]["content"])
+        assert payload["flagged_tokens"] == expected_flagged
+        return model_response(json.dumps({"verdict": "rewrite", "rewritten_text": good_bubble}, ensure_ascii=False))
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "virtual_roleplay",
+            "character_profile": "名称：碧琪",
+            "user_profile": {"display_name": "Jason"},
+            "current_user_batch": [{"role": "user", "content": "准备好了吗？"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 2
+    assert [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]] == [good_bubble]
+    assert notices[0]["reason"] == "foreign_token_bubble_rewritten"
+    assert notices[0]["words"] == expected_flagged
+
+
+def test_per_bubble_foreign_review_passes_proper_nouns_unchanged(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    bubble = "我一般用 iPhone 听歌，周末偶尔在 Steam 上玩会儿小游戏。"
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            return model_response(bubble)
+        payload = json.loads(request["messages"][1]["content"])
+        assert payload["flagged_tokens"] == ["iPhone", "Steam"]
+        assert payload["recent_user_messages"] == ["你平时用什么听歌和玩游戏呀？"]
+        return model_response(json.dumps({"verdict": "pass", "rewritten_text": ""}, ensure_ascii=False))
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：云宝",
+            "current_user_batch": [{"role": "user", "content": "你平时用什么听歌和玩游戏呀？"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 2
+    assert [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]] == [bubble]
+    assert notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "foreign_token_review_pass",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "bubble_index": 1,
+        "words": ["iPhone", "Steam"],
+    }]
+
+
+def test_per_bubble_foreign_review_passes_user_requested_foreign_phrase_unchanged(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    bubble = "哈哈简单！用法语说你好就是 Bonjour，念起来是不是特别轻快？"
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            return model_response(bubble)
+        payload = json.loads(request["messages"][1]["content"])
+        assert payload["flagged_tokens"] == ["Bonjour"]
+        assert payload["recent_user_messages"] == ["教我用法语说你好"]
+        return model_response(json.dumps({"verdict": "pass", "rewritten_text": ""}, ensure_ascii=False))
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：碧琪",
+            "current_user_batch": [{"role": "user", "content": "教我用法语说你好"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 2
+    assert [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]] == [bubble]
+    assert notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "foreign_token_review_pass",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "bubble_index": 1,
+        "words": ["Bonjour"],
+    }]
+
+
+def test_per_bubble_foreign_review_skips_clean_chinese_reply_with_zero_reviewer_calls(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    bubble = "（我欢快地蹦了两下）今天下午我们一起烤蓝莓司康吧！"
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        return model_response(bubble)
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "virtual_roleplay",
+            "character_profile": "名称：碧琪",
+            "current_user_batch": [{"role": "user", "content": "下午做点什么好呢？"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 1
+    assert notices == []
+    assert [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]] == [bubble]
+
+
+def test_per_bubble_foreign_review_rejects_im_rewrite_with_action_brackets_and_falls_back(monkeypatch):
+    plan = agent_plan()
+    plan["semantic_packet"]["verbatim"] = []
+    orig_bubble = "我刚想起来 cue 你一下，明天别忘了带伞。"
+    calls = []
+    notices = []
+
+    async def complete(request, _timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            return model_response(orig_bubble)
+        return model_response(json.dumps({
+            "verdict": "rewrite",
+            "rewritten_text": "(微笑)我刚想起来提醒你一下，明天别忘了带伞。",
+        }, ensure_ascii=False))
+
+    async def write(stage, data):
+        if stage == "GEMMA_RENDER_NOTICE":
+            notices.append(data)
+
+    monkeypatch.setattr(renderer, "_complete", complete)
+    monkeypatch.setattr(renderer, "write", write)
+    raw, report = asyncio.run(renderer.render_semantic_reply(
+        json.dumps(plan, ensure_ascii=False),
+        {
+            "interaction_mode": "instant_messaging",
+            "character_profile": "名称：紫悦",
+            "current_user_batch": [{"role": "user", "content": "明天天气怎么样？"}],
+        },
+        timeout_seconds=8,
+    ))
+    assert report["attempts"] == 1
+    assert len(calls) == 2
+    assert [b["parts"][0]["text"] for b in json.loads(raw)["bubbles"]] == [orig_bubble]
+    assert notices == [{
+        "kind": "gemma_render_notice",
+        "reason": "foreign_token_review_fallback",
+        "model": renderer.MODEL,
+        "attempt": 1,
+        "bubble_index": 1,
+        "words": ["cue"],
+    }]
 
 
 def test_semantic_language_cue_selects_single_direction_for_zh_and_en():

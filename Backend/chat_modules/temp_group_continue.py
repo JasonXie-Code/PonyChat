@@ -21,6 +21,7 @@ from .temp_group_arbiter import (
     count_spoken_bubbles,
     evaluate_arbiter_decision,
     evaluate_bubble_score_decision,
+    is_bubble_eligible_for_mid_turn_cut_in,
     run_temp_group_arbiter,
     run_temp_group_bubble_score_check,
 )
@@ -38,6 +39,7 @@ from .temp_group_session import (
     remove_participants,
     reset_auto_continue_count,
     resolve_db_path,
+    to_wire_state,
 )
 
 logger = logging.getLogger(__name__)
@@ -62,15 +64,24 @@ class TempGroupContinueTurn(LiveTurn):
         self.accepting = False
         self.delivery_owner_only = True
         self.superseded = False
+        self.stop_requested = False
+        self.delivery_session: Any = None
         self.generation_task: asyncio.Task | None = None
         self.username = str(getattr(request, "username", "") or "")
         self.character_id = str(getattr(request, "character_id", "") or "")
 
-    def supersede_for_user_interjection(self) -> None:
+    def supersede_for_user_interjection(self, *, stop_requested: bool = False) -> None:
         self.superseded = True
+        if stop_requested:
+            self.stop_requested = True
         with self.guard:
             self.accepting = False
             self.routing_waiting = True
+        if self.delivery_session is not None:
+            try:
+                self.delivery_session.cancelled = True
+            except Exception:
+                pass
         if self.username and self.character_id:
             try:
                 mark_generation_cancelled(self.username, self.character_id, self.client_id)
@@ -87,7 +98,12 @@ class TempGroupContinueTurn(LiveTurn):
             pass
 
 
-def supersede_active_temp_group_continue(username: str, character_id: str) -> TempGroupContinueTurn | None:
+def supersede_active_temp_group_continue(
+    username: str,
+    character_id: str,
+    *,
+    stop_requested: bool = False,
+) -> TempGroupContinueTurn | None:
     """Cancel and detach any in-flight group-continue turn for (username, character_id)."""
     if not username or not character_id:
         return None
@@ -96,9 +112,61 @@ def supersede_active_temp_group_continue(username: str, character_id: str) -> Te
     except RuntimeError:
         return None
     if getattr(existing, "is_temp_group_continue", False):
-        existing.supersede_for_user_interjection()
+        existing.supersede_for_user_interjection(stop_requested=stop_requested)
         return existing
     return None
+
+
+async def handle_temp_group_stop(
+    username: str,
+    character_id: str,
+    conversation_id: str,
+    *,
+    db_path: Any = None,
+) -> dict[str, Any]:
+    """Dissolve temp group in SQLite FIRST, then immediately cancel any in-flight continue turn."""
+    raw_cid = str(character_id or "").strip()
+    resolved_cid = raw_cid
+    conv_id = str(conversation_id or "").strip()
+    try:
+        from ..db import get_database
+        import aiosqlite
+
+        db = get_database()
+        await db.init()
+        async with aiosqlite.connect(db.db_path) as conn:
+            uid = await db._get_user_id(conn, username)
+            alias_resolved = await db.resolve_character_id_alias(conn, uid, raw_cid)
+            if alias_resolved:
+                resolved_cid = str(alias_resolved).strip() or raw_cid
+    except Exception:
+        pass
+
+    target_db = resolve_db_path(db_path)
+    candidate_cids = [resolved_cid]
+    if raw_cid and raw_cid not in candidate_cids:
+        candidate_cids.append(raw_cid)
+
+    # 1. Persist active=0 BEFORE cancelling in-flight tasks so no cleanup handler can write active=1.
+    primary_session = None
+    for cid in candidate_cids:
+        dissolved = await asyncio.to_thread(
+            dissolve_temp_group,
+            target_db,
+            username,
+            cid,
+            conv_id,
+        )
+        if primary_session is None and dissolved is not None:
+            primary_session = dissolved
+
+    # 2. Immediately supersede & cancel any in-flight group-continue turn (and its delivery_session).
+    for cid in candidate_cids:
+        supersede_active_temp_group_continue(username, cid, stop_requested=True)
+
+    if primary_session is None:
+        return inactive_wire_state()
+    return to_wire_state(primary_session, should_auto_continue=False)
 
 
 def _sse_packet(event: dict[str, Any]) -> str:
@@ -358,7 +426,7 @@ async def evaluate_mid_turn_cut_in_after_bubble(
     if (
         not delivered_bubbles
         or count_spoken_bubbles(delivered_bubbles) <= 0
-        or count_spoken_bubbles([delivered_bubbles[-1]]) <= 0
+        or not is_bubble_eligible_for_mid_turn_cut_in(delivered_bubbles[-1])
     ):
         return None
     raw_bubble = await run_temp_group_bubble_score_check(
@@ -571,7 +639,7 @@ async def handle_temp_group_continue_request(
 
         async def _record_cancelled_visible_turn() -> None:
             nonlocal turn_recorded
-            if turn_recorded or visible_count <= 0 or not selected_speaker_id:
+            if turn_recorded or continue_turn.stop_requested or visible_count <= 0 or not selected_speaker_id:
                 return
             turn_recorded = True
             try:
@@ -588,9 +656,19 @@ async def handle_temp_group_continue_request(
                 logger.debug("[TempGroupContinue] cancelled-turn record failed: %s", rec_err)
 
         try:
+            # 0. Re-check session active after registering continue_turn & acquiring lock (closes stop race window).
+            fresh_session = await asyncio.to_thread(
+                get_temp_group_session, db_path, username, character_id, conversation_id,
+            )
+            if not fresh_session or not fresh_session.get("active") or len(fresh_session.get("participants") or []) < 2:
+                yield build_temp_group_state_event(inactive_wire_state(), should_auto_continue=False)
+                yield {"type": "done"}
+                return
+            current_session = fresh_session
+
             # 1. Safety cap check before any model work.
-            if int(session.get("auto_continue_count") or 0) >= int(session.get("max_auto_continue") or 10):
-                yield build_temp_group_state_event(session, should_auto_continue=False)
+            if int(current_session.get("auto_continue_count") or 0) >= int(current_session.get("max_auto_continue") or 10):
+                yield build_temp_group_state_event(current_session, should_auto_continue=False)
                 yield {"type": "done"}
                 return
 
@@ -605,18 +683,17 @@ async def handle_temp_group_continue_request(
                 _read_current_scene_safe, db_path, username, character_id, conversation_id,
             )
             primary_name = next(
-                (p["name"] for p in session["participants"] if p.get("is_primary") or p["character_id"] == character_id),
+                (p["name"] for p in current_session["participants"] if p.get("is_primary") or p["character_id"] == character_id),
                 character_id,
             )
 
-            current_session = session
             selected_speaker_id = None
             cut_in_context: dict[str, Any] | None = None
 
             # 3. Check pending_interrupter FIRST: if a mid-turn per-bubble cut-in already
             # selected the next speaker, consume it immediately and skip the redundant turn-start arbiter!
-            pending_candidate = session.get("pending_interrupter")
-            participant_ids = {p["character_id"] for p in (session.get("participants") or [])}
+            pending_candidate = current_session.get("pending_interrupter")
+            participant_ids = {p["character_id"] for p in (current_session.get("participants") or [])}
             if (
                 isinstance(pending_candidate, dict)
                 and str(pending_candidate.get("speaker_id") or "").strip() in participant_ids
@@ -726,6 +803,7 @@ async def handle_temp_group_continue_request(
 
             # 8. Build normal child ChatRequest for the winning speaker (NO fake user bubble!).
             delivery_session = NormalDeliverySession()
+            continue_turn.delivery_session = delivery_session
             chat_messages = _raw_messages_to_chat_messages(raw_messages)
             child_req = ChatRequest(
                 username=username,
@@ -941,7 +1019,7 @@ async def handle_temp_group_continue_request(
                             and etype == "assistant_paragraph"
                             and len(current_session.get("participants") or []) >= 2
                             and visible_texts
-                            and count_spoken_bubbles([visible_texts[-1]]) > 0
+                            and is_bubble_eligible_for_mid_turn_cut_in(visible_texts[-1])
                         ):
                             delivered_so_far = list(visible_texts)
                             pending_score_remaining = remaining_vis
@@ -995,12 +1073,15 @@ async def handle_temp_group_continue_request(
                 selected_speaker_id,
                 increment_auto_continue=True,
                 pending_interrupter=effective_pending,
-            ) or current_session
+            )
+
+            if not updated or not updated.get("active"):
+                yield build_temp_group_state_event(inactive_wire_state(), should_auto_continue=False)
+                yield {"type": "done"}
+                return
 
             next_should = bool(
-                updated
-                and updated.get("active")
-                and int(updated.get("auto_continue_count") or 0) < int(updated.get("max_auto_continue") or 10)
+                int(updated.get("auto_continue_count") or 0) < int(updated.get("max_auto_continue") or 10)
             )
             yield build_temp_group_state_event(updated, should_auto_continue=next_should)
             yield {"type": "done"}

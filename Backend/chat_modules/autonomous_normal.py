@@ -759,117 +759,7 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
     tools_exhausted = False
     tool_budget_state = {}
     delivery_reasons: list[str] = []
-    fast_trace = {}
-
-    if allow_fast_path and defer_state and model_config.get(RENDERER_CONFIG_KEY) == REPLY_RENDERER_MODEL:
-        from . import fast_path_router
-        from .agent_logging import logged_fast_path, write
-        if fast_path_router.enabled():
-            delivery = delivery_state(window, speaker=speaker_character_id,
-                                      main=getattr(request, 'character_id', speaker_character_id))
-            fast_context = prompt_data
-            raw_user_profile = (user_profile if isinstance(user_profile, dict)
-                                else getattr(request, '_normal_user_background', None))
-            if isinstance(raw_user_profile, dict) and raw_user_profile:
-                fast_context = {**fast_context, 'user_profile': raw_user_profile}
-            temp_group_active = bool(
-                getattr(request, '_temp_group_active_for_turn', False)
-                or getattr(request, '_normal_temp_group_auto_continue', False)
-            )
-            if group_chat or temp_group_active:
-                participants_meta = [
-                    {
-                        'id': str(p.get('character_id') or '').strip(),
-                        'name': str(p.get('name') or p.get('character_id') or '').strip(),
-                        'is_primary': bool(p.get('is_primary', False)),
-                    }
-                    for p in (getattr(request, '_temp_group_participants', None) or [])
-                    if isinstance(p, dict) and str(p.get('character_id') or '').strip()
-                ]
-                main_cid = str(
-                    (group_chat.get('main_character') or {}).get('id')
-                    or getattr(request, 'character_id', '')
-                    or speaker_character_id
-                    or ''
-                ).strip()
-                main_cname = str(
-                    (group_chat.get('main_character') or {}).get('name')
-                    or next((p['name'] for p in participants_meta if p['id'] == main_cid), '')
-                    or main_cid
-                ).strip()
-                cur_cid = str(
-                    (group_chat.get('current_speaker') or {}).get('id')
-                    or speaker_character_id
-                    or main_cid
-                ).strip()
-                cur_cname = str(
-                    (group_chat.get('current_speaker') or {}).get('name')
-                    or next((p['name'] for p in participants_meta if p['id'] == cur_cid), '')
-                    or _profile_character_name(character_profile)
-                    or cur_cid
-                ).strip()
-                last_sid = str(getattr(request, '_temp_group_last_speaker_id', '') or '').strip()
-                last_sname = next(
-                    (p['name'] for p in participants_meta if p['id'] == last_sid),
-                    last_sid,
-                )
-                base_group = dict(group_chat) if isinstance(group_chat, dict) else {}
-                base_group.setdefault('main_character', {'id': main_cid, 'name': main_cname})
-                base_group.setdefault('current_speaker', {'id': cur_cid, 'name': cur_cname})
-                chronological_source = _backfill_group_speakers(recent, base_group) if recent else []
-                fast_group_chat = {
-                    **base_group,
-                    'temp_group_active': temp_group_active,
-                    'auto_continue': bool(getattr(request, '_normal_temp_group_auto_continue', False)),
-                    **({'participants': participants_meta} if participants_meta else {}),
-                    **({'last_speaker': {'id': last_sid, 'name': last_sname}} if last_sid else {}),
-                    'chronological_messages': chronological_source,
-                    'latest_is_user': bool(latest_index is not None and latest_index == len(recent) - 1),
-                }
-                fast_context = {**fast_context, 'group_chat': fast_group_chat}
-            reason = fast_path_router.pre_escalation_reason(
-                fast_context, batch_text, delivery=delivery, request=request, business_tools=business_tools,
-                source_copy=bool(source_copy and source_copy.requested), speaker=speaker_character_id)
-            seal_input = getattr(input_channel, 'try_seal', None)
-            if input_channel is not None and not callable(seal_input):
-                reason = reason or 'live_input_unsealable'
-            if reason or not uses_renderer:
-                fast_trace = {'route_path': 'pre_escalate:' + (reason or 'special_turn'),
-                              'thinking_tokens': 0, 'thinking_chars': 0, 'elapsed_ms': 0, 'gemma_perf': {}}
-            else:
-                async with logged_fast_path(REPLY_RENDERER_MODEL) as fp_status:
-                    local = await fast_path_router.run_fast_reply(
-                        fast_context, batch_text, delivery=delivery, preferences=personal_preferences, trace=fast_trace, write=write,
-                        timeout_seconds=delivery_deadline - time.monotonic())
-                    if local is not None and hasattr(business_tools, 'finalize_delivery'):
-                        try:
-                            business_tools.finalize_delivery(json.loads(local.envelope))
-                        except ValueError:
-                            fast_trace.update(route_path='fallback_dual', fallback_reason='delivery_validation')
-                            local = None
-                    if local is not None and seal_input is not None and not seal_input():
-                        # The live Harness will drain the pending rows and reply to the full batch.
-                        fast_trace.update(route_path='fallback_dual', fallback_reason='supplemental_input')
-                        local = None
-                    if local is not None:
-                        fp_status['succeeded'] = True
-                if local is not None:
-                    counters = {'usage': fast_trace.get('usage', {}), 'llm_api_calls': 1, 'tool_call_count': 0,
-                                'tool_trace': trace, 'automatic_retries': 0, 'billable': False}
-                    if usage_sink is not None:
-                        usage_sink({**counters, 'incomplete': False})
-                    await write('NORMAL_12B_FAST_PATH', fast_trace)
-                    return {**counters, 'finish_reason': 'completed',
-                            'final_response': local.envelope, 'envelope': local.envelope,
-                            'bubble_count': local.bubble_count, 'required_bubble_count': expected_count,
-                            'input_message_ids': [m.get('message_id') for m in window + batch],
-                            'memory_store': memory_store, 'scene_patch': None,
-                            'interaction_mode': local.interaction_mode,
-                            'reply_renderer': {'status': 'rendered', 'model': REPLY_RENDERER_MODEL,
-                                               'fast_path': True, 'attempts': 1,
-                                               'elapsed_ms': fast_trace['elapsed_ms'], 'usage': counters['usage']},
-                            'fast_path': fast_trace}
-            await write('NORMAL_12B_FAST_PATH', fast_trace)
+    _ = allow_fast_path
 
     if input_channel is not None:
         prepare_input = input_channel.prepare_input
@@ -1300,7 +1190,6 @@ async def _run_autonomous_turn(*, messages, character_profile, environment, mode
                                 "reply_dedup_report": {"status": "agent_owned"}, "reply_dedup_repairs": 0,
                                 "json_closers_recovered": json_closers_recovered,
                                 "reply_renderer": renderer_trace,
-                                **({"fast_path": fast_trace} if fast_trace else {}),
                                 "followup_decision": getattr(business_tools, 'followup_decision', None),
                                 "memory_completion_repairs": 0,
                                 "output_format_repairs": format_repairs, "sticker_completion_repairs": 0,

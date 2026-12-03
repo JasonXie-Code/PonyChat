@@ -481,7 +481,7 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
             scene_state=scene_state, voice_available=request._normal_voice_available,
             recent_emotional_carryover=recent_emotional_carryover,
             character_cognitive_meta=character_cognitive_meta,
-            defer_state=request._defer_reply_state, allow_fast_path=True,
+            defer_state=request._defer_reply_state,
             relationship_updater=update_relationship)
     except BaseException as exc:
         live = getattr(request, '_normal_live_turn', None)
@@ -598,7 +598,6 @@ async def _prepare_autonomous_request(request, model_config, *, profile, environ
         "sticker_completion_repairs": result.get("sticker_completion_repairs", 0),
         "reply_envelope": json.loads(result["envelope"]),
         "reply_renderer": result.get("reply_renderer", {}),
-        **({"fast_path": result["fast_path"]} if "fast_path" in result else {}),
         "llm_api_calls": result.get("llm_api_calls"), "usage": result.get("usage"),
         "tool_call_count": result.get("tool_call_count", 0),
         "points": request._autonomous_accounting.get('points', 0),

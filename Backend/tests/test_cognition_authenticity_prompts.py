@@ -256,8 +256,6 @@ def test_physical_contact_and_containment_direction_rules_in_planner_and_writer(
 
 
 def test_profile_first_anti_assistant_worldview_and_brevity_rules():
-    from Backend.chat_modules import fast_path_router
-
     plan = AgentPlanPrompts.PLAN_CONTRACT_CORE
     for phrase in (
         '若档案属于现代人类社会或明确设定为通用/专业知识助手，则按档案自然运用对应现代常识与学科知识',
@@ -280,14 +278,3 @@ def test_profile_first_anti_assistant_worldview_and_brevity_rules():
         assert '发光的屏幕' in section
         assert '无翼角色不说“飞过去”' in section
     assert '不说“飞过去”' in WriterPrompts.INSTANT_ANATOMY
-
-    fp_sys = fast_path_router._SYSTEM
-    for phrase in (
-        '若角色资料明确设定为通用助手、秘书、管家、顾问、导师或现代专业人士',
-        '绝不退化为AI助手、管家或心理咨询师',
-        '刷手机',
-        '1–2句简短利落',
-        '严格禁止任何（...）或(...)动作、神态、心理旁白括号',
-        '无翼角色不说“飞过去”',
-    ):
-        assert phrase in fp_sys

@@ -532,9 +532,9 @@ async def _handle_normal_multi_speaker_request(
                     if tg_session is not None and etype == "assistant_paragraph":
                         remaining_vis = [vi for vi in visible_indices if vi > ev_idx]
                         if remaining_vis:
-                            from Backend.chat_modules.temp_group_arbiter import count_spoken_bubbles
+                            from Backend.chat_modules.temp_group_arbiter import is_bubble_eligible_for_mid_turn_cut_in
                             from Backend.chat_modules.temp_group_continue import evaluate_mid_turn_cut_in_after_bubble
-                            if last_reply_texts and count_spoken_bubbles([last_reply_texts[-1]]) > 0:
+                            if last_reply_texts and is_bubble_eligible_for_mid_turn_cut_in(last_reply_texts[-1]):
                                 cur_sid = last_replied_speaker_id or str(getattr(request, "character_id", "") or "")
                                 cur_name = next(
                                     (
