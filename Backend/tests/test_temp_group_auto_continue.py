@@ -652,6 +652,172 @@ def test_character_self_exit_emits_leave_and_auto_dissolves_when_only_primary_re
     assert primary_leave_eval["should_auto_continue"] is False
 
 
+def test_dissolution_boundary_rules_arbiter_and_session(tmp_path):
+    """Explicit boundary matrix for deterministic dissolution:
+    1. 4-person chat (primary + 2 guests + user), 1 guest leaves -> 3 people remain (> 2), stays active.
+    2. 3-person chat (primary + 1 guest + user), 1 guest leaves -> 2 people remain (<= 2), auto-dissolves.
+    3. 4-person chat (primary + 2 guests + user), primary leaves -> auto-dissolves even though 2 guests remain.
+    """
+    three_ai_participants = [
+        {"character_id": "pinkie_pie__u_1", "name": "碧琪", "is_primary": True},
+        {"character_id": "marble_pie__u_1", "name": "玉琪派", "is_primary": False},
+        {"character_id": "maud_pie__u_1", "name": "莫德派", "is_primary": False},
+    ]
+    two_ai_participants = three_ai_participants[:2]
+
+    # Case 1: 4-person chat, 1 guest leaves -> remaining [primary, marble] + user (3 > 2) -> stays active
+    d_guest_leaves_4p = evaluate_arbiter_decision(
+        {
+            "scene_changed": False,
+            "dissolve": False,
+            "dissolve_reason": "",
+            "leaving_character_ids": ["maud_pie__u_1"],
+            "not_following_character_ids": [],
+            "scores": {
+                "pinkie_pie__u_1": {"score": 7},
+                "marble_pie__u_1": {"score": 6},
+                "maud_pie__u_1": {"score": 0},
+            },
+            "pause_for_user": False,
+        },
+        {
+            "character_id": "pinkie_pie__u_1",
+            "participants": three_ai_participants,
+            "last_speaker_id": "maud_pie__u_1",
+            "consecutive_speaker_id": "maud_pie__u_1",
+            "consecutive_turns": 1,
+            "silent_turns": {"pinkie_pie__u_1": 1, "marble_pie__u_1": 1, "maud_pie__u_1": 0},
+            "auto_continue_count": 1,
+            "max_auto_continue": 10,
+        },
+        event_kind="character_turn",
+        primary_character_id="pinkie_pie__u_1",
+    )
+    assert d_guest_leaves_4p["leaving_ids"] == ["maud_pie__u_1"]
+    assert d_guest_leaves_4p["auto_dissolved"] is False
+    assert d_guest_leaves_4p["dissolved"] is False
+    assert [p["character_id"] for p in d_guest_leaves_4p["remaining_participants"]] == [
+        "pinkie_pie__u_1",
+        "marble_pie__u_1",
+    ]
+    assert d_guest_leaves_4p["should_auto_continue"] is True
+    assert d_guest_leaves_4p["selected_speaker_id"] == "pinkie_pie__u_1"
+
+    # Case 2: 3-person chat, 1 guest leaves -> remaining [primary] + user (2 <= 2) -> auto-dissolves
+    d_guest_leaves_3p = evaluate_arbiter_decision(
+        {
+            "scene_changed": False,
+            "dissolve": False,
+            "dissolve_reason": "",
+            "leaving_character_ids": ["marble_pie__u_1"],
+            "not_following_character_ids": [],
+            "scores": {"pinkie_pie__u_1": {"score": 8}, "marble_pie__u_1": {"score": 0}},
+            "pause_for_user": False,
+        },
+        {
+            "character_id": "pinkie_pie__u_1",
+            "participants": two_ai_participants,
+            "last_speaker_id": "marble_pie__u_1",
+            "consecutive_speaker_id": "marble_pie__u_1",
+            "consecutive_turns": 1,
+            "silent_turns": {"pinkie_pie__u_1": 1, "marble_pie__u_1": 0},
+            "auto_continue_count": 1,
+            "max_auto_continue": 10,
+        },
+        event_kind="character_turn",
+        primary_character_id="pinkie_pie__u_1",
+    )
+    assert d_guest_leaves_3p["leaving_ids"] == ["marble_pie__u_1"]
+    assert d_guest_leaves_3p["auto_dissolved"] is True
+    assert d_guest_leaves_3p["dissolved"] is True
+    assert [p["character_id"] for p in d_guest_leaves_3p["remaining_participants"]] == ["pinkie_pie__u_1"]
+    assert d_guest_leaves_3p["should_auto_continue"] is False
+    assert d_guest_leaves_3p["selected_speaker_id"] is None
+
+    # Case 3: 4-person chat, primary leaves -> auto-dissolves immediately even with 2 guests remaining
+    d_primary_leaves_4p = evaluate_arbiter_decision(
+        {
+            "scene_changed": False,
+            "dissolve": False,
+            "dissolve_reason": "",
+            "leaving_character_ids": ["pinkie_pie__u_1"],
+            "not_following_character_ids": [],
+            "scores": {
+                "pinkie_pie__u_1": {"score": 0},
+                "marble_pie__u_1": {"score": 9},
+                "maud_pie__u_1": {"score": 8},
+            },
+            "pause_for_user": False,
+        },
+        {
+            "character_id": "pinkie_pie__u_1",
+            "participants": three_ai_participants,
+            "last_speaker_id": "pinkie_pie__u_1",
+            "consecutive_speaker_id": "pinkie_pie__u_1",
+            "consecutive_turns": 1,
+            "silent_turns": {"pinkie_pie__u_1": 0, "marble_pie__u_1": 1, "maud_pie__u_1": 1},
+            "auto_continue_count": 1,
+            "max_auto_continue": 10,
+        },
+        event_kind="character_turn",
+        primary_character_id="pinkie_pie__u_1",
+    )
+    assert d_primary_leaves_4p["leaving_ids"] == ["pinkie_pie__u_1"]
+    assert d_primary_leaves_4p["auto_dissolved"] is True
+    assert d_primary_leaves_4p["dissolved"] is True
+    assert [p["character_id"] for p in d_primary_leaves_4p["remaining_participants"]] == [
+        "marble_pie__u_1",
+        "maud_pie__u_1",
+    ]
+    assert d_primary_leaves_4p["should_auto_continue"] is False
+    assert d_primary_leaves_4p["selected_speaker_id"] is None
+
+    # Verify matching persistence behavior in remove_participants() across all 3 cases
+    db_path = _init_temp_db(tmp_path)
+    # 1) 4-person chat, 1 guest leaves -> stays active
+    activate_or_add_participants(
+        db_path,
+        "alice",
+        "pinkie_pie__u_1",
+        "conv_1",
+        primary_name="碧琪",
+        guest_participants=[
+            {"character_id": "marble_pie__u_1", "name": "玉琪派", "is_primary": False},
+            {"character_id": "maud_pie__u_1", "name": "莫德派", "is_primary": False},
+        ],
+    )
+    s1, rem1, auto1 = remove_participants(db_path, "alice", "pinkie_pie__u_1", "conv_1", ["maud_pie__u_1"])
+    assert auto1 is False
+    assert [r["character_id"] for r in rem1] == ["maud_pie__u_1"]
+    assert s1["active"] is True
+    assert [p["character_id"] for p in s1["participants"]] == ["pinkie_pie__u_1", "marble_pie__u_1"]
+
+    # 2) Now 3-person chat, remaining guest leaves -> auto-dissolves
+    s2, rem2, auto2 = remove_participants(db_path, "alice", "pinkie_pie__u_1", "conv_1", ["marble_pie__u_1"])
+    assert auto2 is True
+    assert [r["character_id"] for r in rem2] == ["marble_pie__u_1"]
+    assert s2["active"] is False
+    assert s2["participants"] == []
+
+    # 3) Re-activate 4-person chat, primary leaves -> auto-dissolves even though 2 guests remain
+    activate_or_add_participants(
+        db_path,
+        "alice",
+        "pinkie_pie__u_1",
+        "conv_1",
+        primary_name="碧琪",
+        guest_participants=[
+            {"character_id": "marble_pie__u_1", "name": "玉琪派", "is_primary": False},
+            {"character_id": "maud_pie__u_1", "name": "莫德派", "is_primary": False},
+        ],
+    )
+    s3, rem3, auto3 = remove_participants(db_path, "alice", "pinkie_pie__u_1", "conv_1", ["pinkie_pie__u_1"])
+    assert auto3 is True
+    assert [r["character_id"] for r in rem3] == ["pinkie_pie__u_1"]
+    assert s3["active"] is False
+    assert s3["participants"] == []
+
+
 # ==================== 6. HTTP Endpoint Contracts & Reentered Reset ====================
 
 def test_status_and_group_continue_endpoint_contracts_and_reentered_reset(tmp_path, monkeypatch):
