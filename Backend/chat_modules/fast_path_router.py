@@ -19,22 +19,46 @@ from .prompt_surface_rules import dash_policy, writer_punctuation_instruction
 from .reply_language_state import infer_legacy_language
 from .semantic_reply_renderer import (
     _CHINESE_LANG_NAMES, DEFAULT_MIN_P, DEFAULT_REPEAT_PENALTY, ENDPOINT, MODEL,
-    _extract_overused_action_cues, _profile_character_name, _profile_name_sources,
-    _sanitize_profile_for_expression, _with_model_text, pony_hand_anatomy_violation,
-    stray_semantic_english_words,
+    _allowed_english_words, _extract_overused_action_cues, _profile_character_name,
+    _profile_name_sources, _sanitize_profile_for_expression, _stray_english_in_text,
+    _with_model_text, pony_hand_anatomy_violation, stray_semantic_english_words,
 )
+from .TempGroupPrompts import (
+    TEMP_GROUP_FAST_PATH_AUTO_CONTINUE_TASK,
+    TEMP_GROUP_FAST_PATH_CUT_IN_TASK,
+    TEMP_GROUP_FAST_PATH_IM_RULE,
+    TEMP_GROUP_FAST_PATH_STRAY_EN_REPAIR_SYSTEM,
+    TEMP_GROUP_FAST_PATH_SYSTEM,
+    TEMP_GROUP_FAST_PATH_THINKING_NOTE,
+    TEMP_GROUP_WRITER_CUT_IN_NOTE,
+)
+from .temp_group_arbiter import filter_non_thought_messages
+from .WriterPrompts import GROUP_CHAT_WRITING, ROLEPLAY_WRITING
 
 _logger = logging.getLogger(__name__)
 DEFAULT_THINKING_BUDGET = 120
 _MIN_REPLY_TOKENS = 320
+_GROUP_MIN_REPLY_TOKENS = 512
+_GROUP_MAX_BUBBLES = 4
+_GROUP_MAX_OUTPUT_CHARS = 1000
 _USER_PROFILE_BASIC_KEYS = ('display_name', 'gender', 'species', 'age')
 _UNTAGGED_COT_MARKER = re.compile(
     r'\b(?:Final\s+Polish|Option\s+[12]|Draft|Thinking|Reasoning|Analysis)\b\*{0,2}\s*:'
     r'|(?:^|[|｜\n])\s*(?:内部思考|思考|思路|分析|草稿)\s*[：:]',
     re.I,
 )
+_SPEAKER_PREFIX_RE = re.compile(
+    r'^\s*(?:\[发言者[：:][^\]\n]{1,30}\]|【发言者[：:][^】\n]{1,30}】)\s*',
+    re.MULTILINE,
+)
 _REQUEST_TIMEOUT = 6.0
+_GROUP_REQUEST_TIMEOUT = 20.0
 _MAX_PROFILE_CHARS = 12000
+_SCENE_SUMMARY_KEYS = (
+    'location', 'surroundings', 'user_position', 'character_position',
+    'contact', 'interaction_mode', 'activity', 'time_of_day',
+)
+_GROUP_SUMMON_RE = re.compile(r'(?:叫|让).{0,15}(?:一起来|来接话|也说|也回答)', re.I)
 _ESCALATE = 'escalate_to_deepseek'
 _NEED_TYPES = ('memory', 'emotion', 'relationship', 'schedule', 'search', 'fact', 'math',
                'media', 'voice', 'scene_transition', 'long_text', 'instruction', 'other')
@@ -109,12 +133,12 @@ _FOREIGN_SCRIPT = re.compile(r'[\u3040-\u30ff\u0400-\u04ff\uac00-\ud7af\u0600-\u
 _IM_BRACKET_SPAN_RE = re.compile(r'（([^（）\n]{2,})）|\(([^()\n]{2,})\)')
 _IM_ACTION_CUE_RE = re.compile(
     r'微微|轻轻|缓缓|慢慢|默默|悄悄|突然|有些(?:惊讶|好奇|无奈|挑剔|害羞|犹豫|生气|不满|得意)|'
-    r'侧过头|歪着头|歪头|低头|抬头|仰头|转过头|转头|回头|垂下|挑起|凑近|凑过去|靠过去|直起腰|停下手|停下动作|'
-    r'点点头|点头|摇摇头|摇头|叹了口气|叹气|轻笑|冷笑|嗤笑|微笑|苦笑|傻笑|撇嘴|鼓起脸|翻了个白眼|耸耸肩|摊手|摆摆手|哼了一声|'
+    r'侧过头|歪着头|歪头|低头|抬头|仰头|转过头|转头|回头|垂下|挑起|凑近|凑过去|凑过来|靠过去|直起腰|停下手|停下动作|'
+    r'点点头|点头|摇摇头|摇头|叹了口气|叹气|轻笑|冷笑|嗤笑|微笑|苦笑|傻笑|笑着|笑了笑|撇嘴|鼓起脸|翻了个白眼|耸耸肩|摊手|摆摆手|哼了一声|'
     r'眨了眨|眨眼|睁大|眯起|瞪着|打量|注视|盯着|看着你|望着你|看向|'
     r'目光|眼神|视线|嘴角|唇角|眉头|眼帘|下巴|耳朵|尾巴|翅膀|前蹄|后蹄|蹄子|蹄尖|坐姿|站姿|神情|表情|'
-    r'语气(?:平稳|柔和|轻快|平静|冷淡|严肃|认真|敷衍)|声音(?:很轻|柔和|低沉|响亮|微弱)|'
-    r'趴在|坐在|站在|靠在|倚在|走过来|走过去|跳了一下|蹦了一下|甩了甩|晃了晃|拍了拍|挥了挥|抱起|交叉双臂|双手|'
+    r'语气(?:平稳|柔和|轻快|平静|冷淡|严肃|认真|敷衍)|声音(?:很轻|柔和|低沉|响亮|微弱)|压低声音|小声说|轻声说|'
+    r'趴在|坐在|站在|靠在|倚在|走过来|走过去|转身|跑过来|跳了一下|跳起来|蹦了一下|甩了甩|晃了晃|拍了拍|拍手|挥了挥|挥手|抱起|抱住|搂住|拉了拉|拽了拽|蹭了蹭|捂嘴|托腮|叉腰|交叉双臂|双手|'
     r'\b(?:smiles?|sighs?|nods?|shrugs?|laughs?|grins?|frowns?|looks?\s+at|tilts?\s+head)\b',
     re.I,
 )
@@ -339,8 +363,75 @@ def _has_strong_memory_hit(text: str, context: dict) -> bool:
     return False
 
 
+def _is_temp_group_turn(context: dict, request=None) -> bool:
+    if getattr(request, 'reply_character_ids', None):
+        return False
+    group_chat = context.get('group_chat')
+    return bool(
+        getattr(request, '_normal_temp_group_auto_continue', False)
+        or getattr(request, '_temp_group_active_for_turn', False)
+        or (isinstance(group_chat, dict) and group_chat.get('temp_group_active'))
+    )
+
+
+def _active_temp_group(context: dict) -> dict | None:
+    group_chat = context.get('group_chat')
+    if isinstance(group_chat, dict) and group_chat.get('temp_group_active'):
+        return group_chat
+    return None
+
+
+def _compact_scene_for_group_fast_path(current_scene) -> dict | None:
+    if not isinstance(current_scene, dict):
+        return None
+    fields = current_scene.get('fields')
+    if not isinstance(fields, dict):
+        return current_scene
+    summary = {}
+    for key in _SCENE_SUMMARY_KEYS:
+        item = fields.get(key)
+        val = item.get('value') if isinstance(item, dict) else item
+        if isinstance(val, str) and val.strip():
+            summary[key] = val.strip()[:400]
+    return summary or None
+
+
+def _format_group_recent_turns(context: dict, group_chat: dict) -> list[dict[str, str]]:
+    main_info = group_chat.get('main_character') or {}
+    speaker_info = group_chat.get('current_speaker') or {}
+    main_id = str(main_info.get('id') or '').strip()
+    main_name = str(main_info.get('name') or main_id).strip()
+    speaker_id = str(speaker_info.get('id') or '').strip()
+    raw_source = group_chat.get('chronological_messages')
+    if not isinstance(raw_source, list) or not raw_source:
+        raw_source = context.get('recent_raw_messages') or []
+    filtered = filter_non_thought_messages(
+        raw_source,
+        main_character_id=main_id,
+        main_name=main_name,
+        limit=12,
+    )
+    turns: list[dict[str, str]] = []
+    for row in filtered:
+        content = str(row.get('content') or '')[:700]
+        if not content:
+            continue
+        if row['role'] == 'assistant':
+            sid = str(row.get('speaker_id') or '').strip()
+            sname = str(row.get('speaker_name') or '').strip()
+            if sname and (not speaker_id or sid != speaker_id):
+                content = f'[发言者：{sname}] {content}'
+        turns.append({'role': row['role'], 'content': content})
+    return turns
+
+
 def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=None,
                           business_tools=None, source_copy=False, speaker=None) -> str | None:
+    is_temp_group = _is_temp_group_turn(context, request)
+    is_auto_continue = bool(
+        getattr(request, '_normal_temp_group_auto_continue', False)
+        or (isinstance(context.get('group_chat'), dict) and context['group_chat'].get('auto_continue'))
+    )
     if _has_strong_memory_hit(text, context):
         return 'memory_hit'
     carryover = context.get('recent_emotional_carryover') or {}
@@ -369,7 +460,10 @@ def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=N
     if (getattr(business_tools, 'death_expected', False) or getattr(request, '_normal_dead_spirit_reply', False)
             or getattr(request, '_normal_internal_proactive_trigger', False)):
         return 'lifecycle'
-    if (getattr(request, '_normal_speaker_is_guest', False) or getattr(request, 'reply_character_ids', None)
+    if getattr(request, 'reply_character_ids', None):
+        return 'group'
+    if not is_temp_group and (
+            getattr(request, '_normal_speaker_is_guest', False)
             or getattr(request, 'reply_character_id', None) or context.get('group_chat')
             or any(row.get('speaker_character_id') not in (None, '', speaker)
                    for row in context.get('recent_raw_messages', []) if row.get('role') == 'assistant')):
@@ -386,11 +480,17 @@ def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=N
     if explicit_search(text):
         return 'search'
     for reason, pattern in _COMPILED_RULES.items():
+        if reason == 'group' and is_temp_group:
+            if is_auto_continue or not _GROUP_SUMMON_RE.search(text or ''):
+                continue
         if pattern.search(text):
             return reason
     if constraints.get('required_bubble_count') is not None or constraints.get('required_sentence_count'):
         return 'format'
-    if not text.strip() or len(text) > 360 or len(batch) > 2 or (context.get('expression_context') or {}).get('user_sticker_reaction'):
+    has_group_history = is_auto_continue and bool(context.get('recent_raw_messages'))
+    if ((not text.strip() and not has_group_history) or len(text) > 360
+            or (len(batch) > 2 and not is_auto_continue)
+            or (context.get('expression_context') or {}).get('user_sticker_reaction')):
         return 'complex_input'
     if (_FOREIGN_SCRIPT.search(text) or delivery.get('previous_reply_language') not in (None, 'Chinese', 'English')
             or (not delivery.get('has_language_history') and re.search(r'[A-Za-z]', text)
@@ -400,11 +500,8 @@ def pre_escalation_reason(context: dict, text: str, *, delivery: dict, request=N
 
 
 def _build_request(context, profile, text, delivery, preferences):
+    group_chat = _active_temp_group(context)
     options = thinking_request_options()
-    system = _SYSTEM
-    if options['chat_template_kwargs']['enable_thinking']:
-        system += '内部思考最多两句，简短确认情绪、主客体和边界后立即作答。'
-    system += writer_punctuation_instruction(dash_policy(context, preferences))
     mode = interaction_modes.previous_mode(context)
     # Stick to an established output language. On a fresh dialogue infer it from the user's text.
     language = (delivery.get('previous_reply_language') if delivery.get('has_language_history')
@@ -413,36 +510,184 @@ def _build_request(context, profile, text, delivery, preferences):
     character_anchors = _compact_character_anchors(context)
     character_name = _profile_character_name(context.get('character_profile'))
     user_name = user_profile.get('display_name')
+
+    if group_chat is None:
+        system = _SYSTEM
+        if options['chat_template_kwargs']['enable_thinking']:
+            system += '内部思考最多两句，简短确认情绪、主客体和边界后立即作答。'
+        system += writer_punctuation_instruction(dash_policy(context, preferences))
+        participants = {
+            'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
+            'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
+        }
+        material = {
+            '角色资料': profile,
+            **({'角色体态与节奏锚点': character_anchors} if character_anchors else {}),
+            **({'用户资料': user_profile} if user_profile else {}),
+            '参与者': participants,
+            '用户偏好': preferences,
+            '角色所处环境': context.get('environment'),
+            '语言': language,
+            '语言风格': context.get('response_style_guidance'),
+            '对话世界': mode,
+            '关系边界': context.get('relationship_execution_contract'),
+            '已确认场景': context.get('current_scene'),
+            '避免重复的动作': _extract_overused_action_cues(context),
+            '近期对话': [{'role': row['role'], 'content': str(row.get('content') or '')[:700]}
+                        for row in context['recent_raw_messages'][-12:]],
+            '当前用户消息': text,
+        }
+        payload = {
+            'model': MODEL, 'messages': [{'role': 'system', 'content': system},
+                {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
+            'tools': _TOOLS, 'tool_choice': 'auto',
+            'temperature': 0.55, 'top_p': 0.92, 'top_k': 40, **options,
+            **({'min_p': DEFAULT_MIN_P} if DEFAULT_MIN_P is not None else {}),
+            **({'repeat_penalty': DEFAULT_REPEAT_PENALTY} if DEFAULT_REPEAT_PENALTY is not None else {}),
+        }
+        return payload, mode, language
+
+    # Temporary group chat fast path
+    if options['chat_template_kwargs']['enable_thinking']:
+        options = {**options, 'max_tokens': int(options.get('reasoning_budget_tokens', DEFAULT_THINKING_BUDGET)) + _GROUP_MIN_REPLY_TOKENS}
+    else:
+        options = {**options, 'max_tokens': _GROUP_MIN_REPLY_TOKENS}
+
+    speaker_info = group_chat.get('current_speaker') or {}
+    speaker_name = str(speaker_info.get('name') or character_name or '').strip() or character_name
+    system = TEMP_GROUP_FAST_PATH_SYSTEM
+    if options['chat_template_kwargs']['enable_thinking']:
+        system += '\n' + TEMP_GROUP_FAST_PATH_THINKING_NOTE
+    system += '\n' + writer_punctuation_instruction(dash_policy(context, preferences))
+    system += '\n\n' + GROUP_CHAT_WRITING
+    if mode == 'instant_messaging':
+        system += '\n\n' + TEMP_GROUP_FAST_PATH_IM_RULE
+    else:
+        system += '\n\n' + ROLEPLAY_WRITING
+    if isinstance(group_chat.get('cut_in'), dict):
+        system += '\n\n' + TEMP_GROUP_WRITER_CUT_IN_NOTE
+
     participants = {
         'user': {'reference': '用户', **({'display_name': user_name} if user_name else {})},
-        'assistant': {'reference': '角色', **({'display_name': character_name} if character_name else {})},
+        'assistant': {'reference': '角色', **({'display_name': speaker_name} if speaker_name else {})},
     }
+    group_payload = {
+        k: v for k, v in group_chat.items()
+        if k not in {'chronological_messages', 'latest_is_user', 'temp_group_active'} and v is not None
+    }
+    recent_turns = _format_group_recent_turns(context, group_chat)
+    is_auto_continue = bool(group_chat.get('auto_continue'))
+    latest_is_user = bool(group_chat.get('latest_is_user', not is_auto_continue))
+    cut_in = group_chat.get('cut_in') if isinstance(group_chat.get('cut_in'), dict) else None
+    task_note = None
+    if cut_in:
+        task_note = TEMP_GROUP_FAST_PATH_CUT_IN_TASK.format(
+            interrupted_speaker=str(cut_in.get('interrupted_speaker') or '').strip() or '对方',
+            cut_in_hook=str(cut_in.get('hook') or '').strip() or '刚才的话',
+            speaker_name=speaker_name or '当前角色',
+        )
+    elif is_auto_continue:
+        last_sp = group_chat.get('last_speaker') or {}
+        last_name = str(last_sp.get('name') or last_sp.get('id') or '').strip() or '另一位角色'
+        task_note = TEMP_GROUP_FAST_PATH_AUTO_CONTINUE_TASK.format(
+            last_speaker=last_name,
+            speaker_name=speaker_name or '当前角色',
+        )
+    elif latest_is_user and recent_turns and recent_turns[-1]['role'] == 'user' and recent_turns[-1]['content'].strip() == str(text or '').strip():
+        recent_turns = recent_turns[:-1]
+
     material = {
         '角色资料': profile,
         **({'角色体态与节奏锚点': character_anchors} if character_anchors else {}),
         **({'用户资料': user_profile} if user_profile else {}),
         '参与者': participants,
+        'group_chat': group_payload,
         '用户偏好': preferences,
-        '角色所处环境': context.get('environment'),
         '语言': language,
         '语言风格': context.get('response_style_guidance'),
         '对话世界': mode,
         '关系边界': context.get('relationship_execution_contract'),
-        '已确认场景': context.get('current_scene'),
+        '已确认场景': _compact_scene_for_group_fast_path(context.get('current_scene')),
         '避免重复的动作': _extract_overused_action_cues(context),
-        '近期对话': [{'role': row['role'], 'content': str(row.get('content') or '')[:700]}
-                    for row in context['recent_raw_messages'][-12:]],
-        '当前用户消息': text,
+        '近期对话': recent_turns,
+        **({'当前群聊任务': task_note} if task_note else {'当前用户消息': text}),
     }
     payload = {
         'model': MODEL, 'messages': [{'role': 'system', 'content': system},
             {'role': 'user', 'content': json.dumps(material, ensure_ascii=False)}],
         'tools': _TOOLS, 'tool_choice': 'auto',
-        'temperature': 0.55, 'top_p': 0.92, 'top_k': 40, **options,
+        'temperature': 0.62, 'top_p': 0.92, 'top_k': 40, **options,
         **({'min_p': DEFAULT_MIN_P} if DEFAULT_MIN_P is not None else {}),
         **({'repeat_penalty': DEFAULT_REPEAT_PENALTY} if DEFAULT_REPEAT_PENALTY is not None else {}),
     }
     return payload, mode, language
+
+
+async def _repair_fast_path_stray_english(
+    data: dict,
+    *,
+    allowed_words: set[str],
+    speaker_name: str,
+    mode: str,
+    timeout_seconds: float,
+) -> tuple[dict, int]:
+    """Attempt lightweight single-bubble stray English rewrite on Chinese group fast-path turns."""
+    repaired = 0
+    started = time.monotonic()
+    bubbles = data.get('bubbles') or []
+    if not isinstance(bubbles, list):
+        return data, 0
+    new_bubbles = [dict(b) for b in bubbles]
+    async with httpx.AsyncClient(timeout=max(1.0, timeout_seconds), trust_env=False) as client:
+        for idx, bubble in enumerate(new_bubbles):
+            if repaired >= 2:
+                break
+            parts = bubble.get('parts') or ()
+            if not parts or not isinstance(parts[0], dict):
+                continue
+            orig_text = str(parts[0].get('text') or '')
+            leaked = _stray_english_in_text(orig_text, verbatim=(), allowed=allowed_words)
+            if not leaked:
+                continue
+            remaining = timeout_seconds - (time.monotonic() - started)
+            if remaining <= 0.5:
+                break
+            repair_payload = {
+                'model': MODEL,
+                'messages': [
+                    {'role': 'system', 'content': TEMP_GROUP_FAST_PATH_STRAY_EN_REPAIR_SYSTEM.format(
+                        character_name=speaker_name or '当前角色',
+                    )},
+                    {'role': 'user', 'content': json.dumps({
+                        'original_bubble': orig_text,
+                        'stray_words_to_replace': leaked[:8],
+                    }, ensure_ascii=False)},
+                ],
+                'chat_template_kwargs': {'enable_thinking': False},
+                'temperature': 0.25,
+                'top_p': 0.9,
+                'max_tokens': 320,
+            }
+            try:
+                resp = await asyncio.wait_for(client.post(ENDPOINT, json=repair_payload), remaining)
+                resp.raise_for_status()
+                cand = (resp.json()['choices'][0]['message'].get('content') or '').strip()
+                cand = _SPEAKER_PREFIX_RE.sub('', cand).strip()
+            except Exception:
+                continue
+            if not cand or _PROTOCOL.search(cand) or re.search(r'https?://', cand, re.I):
+                continue
+            if mode == 'instant_messaging' and _has_im_action_bracket_leak(cand):
+                continue
+            cand_leaked = _stray_english_in_text(cand, verbatim=(), allowed=allowed_words)
+            if len(cand_leaked) < len(leaked):
+                new_parts = [dict(p) for p in parts]
+                new_parts[0]['text'] = cand
+                new_bubbles[idx] = {**bubble, 'parts': new_parts}
+                repaired += 1
+    if repaired:
+        return {**data, 'bubbles': new_bubbles}, repaired
+    return data, 0
 
 
 def _thinking_tokens(reply: dict, reasoning: str) -> int:
@@ -478,12 +723,15 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
     started = time.monotonic()
     trace.update(route_path='fallback_dual', thinking_tokens=0, thinking_chars=0, gemma_perf={})
     profile = _sanitize_profile_for_expression(context['character_profile']) or ''
+    group_chat = _active_temp_group(context)
+    is_group = group_chat is not None
     try:
         if len(profile) > _MAX_PROFILE_CHARS:
             trace.update(route_path='pre_escalate:profile_size')
             return None
         payload, mode, language = _build_request(context, profile, text, delivery, preferences)
-        timeout = min(_REQUEST_TIMEOUT, timeout_seconds) if timeout_seconds is not None else _REQUEST_TIMEOUT
+        base_timeout = _GROUP_REQUEST_TIMEOUT if is_group else _REQUEST_TIMEOUT
+        timeout = min(base_timeout, timeout_seconds) if timeout_seconds is not None else base_timeout
         if timeout <= 0:
             raise asyncio.TimeoutError
         trace['attempted'] = True
@@ -504,6 +752,8 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
         if calls or choice.get('finish_reason') == 'tool_calls':
             trace.update(route_path=f'tool_escalate:{_tool_need(calls or [])}', tool_body_present=bool(isinstance(output, str) and output.strip()))
             return None
+        if is_group and isinstance(output, str) and output:
+            output = _SPEAKER_PREFIX_RE.sub('', output).strip()
         if (choice.get('finish_reason') != 'stop' or not isinstance(output, str) or not output.strip()
                 or _PROTOCOL.search(output) or re.search(r'https?://', output, re.I)):
             trace['fallback_reason'] = 'invalid_model_output'
@@ -519,19 +769,33 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
         raw = json.dumps(data, ensure_ascii=False)
         delivery_metadata(raw)
         envelope, count = reply_envelope(raw, preserve_text=True)
-        if not 1 <= count <= 3 or len(output) > 600:
+        max_bubbles = _GROUP_MAX_BUBBLES if is_group else 3
+        max_chars = _GROUP_MAX_OUTPUT_CHARS if is_group else 600
+        if not 1 <= count <= max_bubbles or len(output) > max_chars:
             trace['fallback_reason'] = 'outside_reply_scope'
             return None
         user_profile = _compact_user_profile(context)
+        group_name_sources: list[str] = []
+        if is_group:
+            for p in (group_chat.get('participants') or ()):
+                if isinstance(p, dict) and p.get('name'):
+                    group_name_sources.append(str(p['name']))
+            for info_key in ('current_speaker', 'main_character'):
+                info = group_chat.get(info_key)
+                if isinstance(info, dict) and info.get('name'):
+                    group_name_sources.append(str(info['name']))
+        allowed_sources = (
+            *_profile_name_sources(context['character_profile']),
+            *(str(v) for v in user_profile.values()),
+            *group_name_sources,
+            text,
+        )
         words = stray_semantic_english_words(
             envelope, reply_language=data['reply_language'], verbatim=(),
-            allowed_sources=(
-                *_profile_name_sources(context['character_profile']),
-                *(str(v) for v in user_profile.values()),
-                text,
-            ),
+            allowed_sources=allowed_sources,
         )
-        if str(language or '').strip().lower() in _CHINESE_LANG_NAMES and _looks_like_untagged_english_cot(output, words):
+        is_chinese = str(language or '').strip().lower() in _CHINESE_LANG_NAMES
+        if is_chinese and _looks_like_untagged_english_cot(output, words):
             _logger.warning(
                 'Fast path 12B output triggered untagged_cot_leak fallback (stray_words=%d): %r',
                 len(words), words[:8],
@@ -549,6 +813,26 @@ async def run_fast_reply(context, text, *, delivery, preferences, trace, write, 
                 'kind': 'gemma_render_notice', 'reason': 'stray_semantic_english', 'model': MODEL,
                 'attempt': 1, 'words': words[:8],
             })
+            if is_group and is_chinese:
+                remaining_repair = min(4.0, (timeout_seconds - (time.monotonic() - started)) if timeout_seconds is not None else 4.0)
+                if remaining_repair > 0.6:
+                    speaker_name = str(
+                        (group_chat.get('current_speaker') or {}).get('name')
+                        or _profile_character_name(context.get('character_profile'))
+                        or ''
+                    ).strip()
+                    repaired_data, repaired_cnt = await _repair_fast_path_stray_english(
+                        data,
+                        allowed_words=_allowed_english_words(allowed_sources),
+                        speaker_name=speaker_name,
+                        mode=mode,
+                        timeout_seconds=remaining_repair,
+                    )
+                    if repaired_cnt > 0:
+                        repaired_raw = json.dumps(repaired_data, ensure_ascii=False)
+                        delivery_metadata(repaired_raw)
+                        envelope, count = reply_envelope(repaired_raw, preserve_text=True)
+                        trace['stray_en_repaired'] = repaired_cnt
         trace['route_path'] = 'fast_path_12b'
         return FastPathResult(envelope, count, mode)
     except (httpx.HTTPError, asyncio.TimeoutError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:

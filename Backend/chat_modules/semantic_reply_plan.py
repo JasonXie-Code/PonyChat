@@ -19,7 +19,20 @@ _PART_FIELDS = {'kind', 'required', 'optional'}
 _PHYSICAL_TEXT_FIELDS = {'location', 'surroundings', 'character_position', 'user_position', 'contact', 'line_of_sight'}
 _PHYSICAL_LIST_FIELDS = {'visible', 'not_visible', 'visible_changes'}
 _BODY_PLACEMENT_FIELDS = {'subject', 'part', 'relation', 'target'}
+_TOP_LEVEL_PACKET_RESCUE_FIELDS = (
+    _PACKET_FIELDS - {'intent', 'state', 'verbatim', 'forbidden'}
+)
 _LOGGER = logging.getLogger(__name__)
+
+
+def _normalize_physical_scene_field(field, value):
+    if field in _PHYSICAL_TEXT_FIELDS:
+        if isinstance(value, list) and all(isinstance(item, str) for item in value):
+            joined = '; '.join(item.strip() for item in value if item.strip())
+            return joined or None
+        if isinstance(value, str) and not value.strip():
+            return None
+    return value
 
 
 def _known_fields(data, allowed, name):
@@ -44,11 +57,12 @@ def normalize_semantic_plan(data):
             raise ValueError('语义包不能直接携带未经核验的原文')
         packet = _known_fields(packet, _PACKET_FIELDS, 'semantic_packet')
         plan['semantic_packet'] = packet
-        if 'physical_scene' in plan:
-            packet.setdefault('physical_scene', plan.pop('physical_scene'))
+        for rescue_field in _TOP_LEVEL_PACKET_RESCUE_FIELDS:
+            if rescue_field in plan:
+                packet.setdefault(rescue_field, plan.pop(rescue_field))
         if isinstance(scene := packet.get('physical_scene'), dict):
             packet['physical_scene'] = {
-                field: None if field in _PHYSICAL_TEXT_FIELDS and isinstance(value, str) and not value.strip() else value
+                field: _normalize_physical_scene_field(field, value)
                 for field, value in scene.items()
             }
         packet.setdefault('verbatim', [])
@@ -57,17 +71,29 @@ def normalize_semantic_plan(data):
 
     normalized_bubbles = []
     for bubble in bubbles:
-        if isinstance(bubble, dict) and isinstance(parts := bubble.get('parts'), list):
-            normalized_parts = []
-            for part in parts:
-                if isinstance(part, dict):
-                    if 'text' in part:
-                        raise ValueError('语义片段不能包含最终回复正文')
-                    part = _known_fields(part, _PART_FIELDS, 'semantic_packet bubble part')
-                    if isinstance(optional := part.get('optional', {}), dict):
-                        part['optional'] = {'preferred': [], 'allowed': [], **optional}
-                normalized_parts.append(part)
-            bubble = {**bubble, 'parts': normalized_parts}
+        if isinstance(bubble, dict):
+            if ('parts' not in bubble or bubble.get('parts') is None) and 'required' in bubble:
+                if 'text' in bubble:
+                    raise ValueError('语义片段不能包含最终回复正文')
+                part_kind = bubble.get('kind') if bubble.get('kind') in _NORMAL_STAGE3_PART_KINDS else 'speech'
+                wrapped_part = {'kind': part_kind, 'required': bubble['required']}
+                if 'optional' in bubble:
+                    wrapped_part['optional'] = bubble['optional']
+                bubble = {
+                    **{k: v for k, v in bubble.items() if k not in ('required', 'optional', 'kind')},
+                    'parts': [wrapped_part],
+                }
+            if isinstance(parts := bubble.get('parts'), list):
+                normalized_parts = []
+                for part in parts:
+                    if isinstance(part, dict):
+                        if 'text' in part:
+                            raise ValueError('语义片段不能包含最终回复正文')
+                        part = _known_fields(part, _PART_FIELDS, 'semantic_packet bubble part')
+                        if isinstance(optional := part.get('optional', {}), dict):
+                            part['optional'] = {'preferred': [], 'allowed': [], **optional}
+                    normalized_parts.append(part)
+                bubble = {**bubble, 'parts': normalized_parts}
         normalized_bubbles.append(bubble)
     plan['bubbles'] = normalized_bubbles
     return plan
@@ -131,7 +157,7 @@ def _plan(data, *, include_physical_scene):
                     raise ValueError('physical_scene.body_placements 需要有效的部位、关系和落点')
             elif field in _PHYSICAL_TEXT_FIELDS and value is not None and (
                     not isinstance(value, str) or len(value) > 600):
-                raise ValueError('physical_scene 的朝向或接触状态无效')
+                raise ValueError(f'physical_scene 的朝向或接触状态无效（{field} 须为不超过600字的字符串）')
     _notes(packet['verbatim'], 16)
     _notes(packet.get('continuity_facts', []), 6)
     _notes(packet.get('writing_preferences', []), 8)

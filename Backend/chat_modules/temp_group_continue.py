@@ -562,6 +562,31 @@ async def handle_temp_group_continue_request(
 
         delivery_session: NormalDeliverySession | None = None
         saw_cancelled = False
+        saw_error = False
+        saw_quota = False
+        saw_no_reply = False
+        selected_speaker_id: str | None = None
+        visible_count = 0
+        turn_recorded = False
+
+        async def _record_cancelled_visible_turn() -> None:
+            nonlocal turn_recorded
+            if turn_recorded or visible_count <= 0 or not selected_speaker_id:
+                return
+            turn_recorded = True
+            try:
+                await asyncio.shield(
+                    asyncio.to_thread(
+                        record_speaker_turn,
+                        db_path, username, character_id, conversation_id,
+                        selected_speaker_id,
+                        increment_auto_continue=True,
+                        pending_interrupter=None,
+                    )
+                )
+            except BaseException as rec_err:
+                logger.debug("[TempGroupContinue] cancelled-turn record failed: %s", rec_err)
+
         try:
             # 1. Safety cap check before any model work.
             if int(session.get("auto_continue_count") or 0) >= int(session.get("max_auto_continue") or 10):
@@ -585,7 +610,7 @@ async def handle_temp_group_continue_request(
             )
 
             current_session = session
-            selected_speaker_id: str | None = None
+            selected_speaker_id = None
             cut_in_context: dict[str, Any] | None = None
 
             # 3. Check pending_interrupter FIRST: if a mid-turn per-bubble cut-in already
@@ -946,6 +971,7 @@ async def handle_temp_group_continue_request(
 
             if saw_cancelled or not _is_still_current():
                 saw_cancelled = True
+                await _record_cancelled_visible_turn()
                 yield {"type": "done"}
                 return
 
@@ -962,6 +988,7 @@ async def handle_temp_group_continue_request(
                 >= int(current_session.get("max_auto_continue") or 10)
             )
             effective_pending = None if will_hit_cap else next_pending_interrupter
+            turn_recorded = True
             updated = await asyncio.to_thread(
                 record_speaker_turn,
                 db_path, username, character_id, conversation_id,
@@ -979,6 +1006,7 @@ async def handle_temp_group_continue_request(
             yield {"type": "done"}
         except asyncio.CancelledError:
             saw_cancelled = True
+            await _record_cancelled_visible_turn()
             yield {"type": "cancelled", "reason": "superseded_by_new_user_message"}
             yield {"type": "done"}
         except Exception as exc:
@@ -987,6 +1015,14 @@ async def handle_temp_group_continue_request(
             yield build_temp_group_state_event(session, should_auto_continue=False)
             yield {"type": "done"}
         finally:
+            if (
+                visible_count > 0
+                and not turn_recorded
+                and selected_speaker_id
+                and not (saw_error or saw_quota or saw_no_reply)
+            ):
+                saw_cancelled = True
+                await _record_cancelled_visible_turn()
             if delivery_session is not None:
                 if saw_cancelled or not _is_still_current():
                     delivery_session.cancelled = True

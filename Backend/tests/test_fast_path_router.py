@@ -459,3 +459,189 @@ async def test_benign_im_parenthetical_and_roleplay_action_brackets_remain_allow
         'current_scene': {'fields': {'interaction_mode': {'value': 'virtual_roleplay'}, 'location': {'value': '屋檐下'}}},
     })
     assert reply_rp is not None and trace_rp['route_path'] == 'fast_path_12b'
+
+
+@pytest.mark.parametrize(('text', 'context', 'request_obj', 'expected'), [
+    # Ordinary temp group auto-continue turn -> fast path eligible!
+    (
+        '@玉琪派',
+        {'recent_raw_messages': [{'role': 'assistant', 'speaker_character_id': 'marble_pie__u_1', 'content': '我准备好了。'}]},
+        SimpleNamespace(_normal_temp_group_auto_continue=True, _temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        None,
+    ),
+    # Active temp group user turn with 你们几个 / 你俩 -> fast path eligible!
+    (
+        '@云宝 @珍奇 你们几个说说派对主题想法吧！',
+        {},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='rainbow_dash__u_1'),
+        None,
+    ),
+    # Escalation triggers MUST still pre-escalate inside temp group chat!
+    (
+        '@玉琪派',
+        {'reply_constraints': {'system_instruction': {'kind': 'story'}}},
+        SimpleNamespace(_normal_temp_group_auto_continue=True, _temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'instruction',
+    ),
+    (
+        '@玉琪派',
+        {'description_shortcut_contract': 'thought'},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='marble_pie__u_1'),
+        'instruction',
+    ),
+    (
+        '帮我搜一下今天的新闻',
+        {},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'search',
+    ),
+    (
+        '给我完整原版歌词',
+        {},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'source',
+    ),
+    (
+        '发一张小马镇的照片',
+        {},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'media',
+    ),
+    (
+        '用语音回复我',
+        {},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'voice',
+    ),
+    (
+        '还记得上次在碧水湖划船吗',
+        {'continuity_memory_matches': [{'content': '我和大家在碧水湖划船。'}]},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'memory_hit',
+    ),
+    (
+        '轻轻亲吻你的额头',
+        {'current_scene': {'fields': {'interaction_mode': {'value': 'virtual_roleplay'}}}},
+        SimpleNamespace(_temp_group_active_for_turn=True, reply_character_id='pinkie_pie__u_1'),
+        'relationship_signal',
+    ),
+])
+def test_temp_group_fast_path_eligibility_and_escalation_triggers(text, context, request_obj, expected):
+    assert router.pre_escalation_reason(context, text, delivery={}, request=request_obj) == expected
+
+
+@pytest.mark.asyncio
+async def test_temp_group_fast_path_prompt_filtering_prefix_strip_and_cut_in(completion):
+    requests, result = completion
+    result['choice'] = model_choice('[发言者：云宝] （我拍着翅膀冲过来）太慢了珍奇，空中赛道才够劲！')
+    group_chat = {
+        'temp_group_active': True,
+        'auto_continue': True,
+        'main_character': {'id': 'pinkie_pie__u_1', 'name': '碧琪'},
+        'current_speaker': {'id': 'rainbow_dash__u_1', 'name': '云宝'},
+        'participants': [
+            {'id': 'pinkie_pie__u_1', 'name': '碧琪', 'is_primary': True},
+            {'id': 'rainbow_dash__u_1', 'name': '云宝', 'is_primary': False},
+            {'id': 'rarity__u_1', 'name': '珍奇', 'is_primary': False},
+        ],
+        'last_speaker': {'id': 'rarity__u_1', 'name': '珍奇'},
+        'cut_in': {'interrupted_speaker': '珍奇', 'hook': '要铺满丝绸和水晶吊灯'},
+        'chronological_messages': [
+            {'role': 'user', 'content': '秘密心理测试', 'system_instruction': 'thought'},
+            {'role': 'assistant', 'content': '（这是私密内心独白，不能泄漏给群聊）', 'speaker_character_id': 'pinkie_pie__u_1', 'speaker_name': '碧琪'},
+            {'role': 'user', 'content': '@云宝 @珍奇 聊聊派对主题！'},
+            {'role': 'assistant', 'content': '我们要铺满丝绸和水晶吊灯！', 'speaker_character_id': 'rarity__u_1', 'speaker_name': '珍奇'},
+            {'role': 'assistant', 'content': '我觉得先听听大家怎么说。', 'speaker_character_id': 'rainbow_dash__u_1', 'speaker_name': '云宝'},
+        ],
+    }
+    reply, trace, _ = await local_reply(
+        text='@云宝 @珍奇 聊聊派对主题！',
+        context_extra={
+            'character_profile': '名称：云宝\n种族：飞马\n性格：直率爽朗、好胜',
+            'group_chat': group_chat,
+            'current_scene': {
+                'fields': {
+                    'interaction_mode': {'value': 'virtual_roleplay'},
+                    'location': {'value': '小马镇 · 方糖甜点屋二楼'},
+                    'user_position': {'value': '坐在圆桌旁'},
+                    'character_position': {'value': '盘旋在桌边半空'},
+                    'contact': {'value': '无接触'},
+                }
+            },
+        },
+    )
+    assert reply is not None
+    assert trace['route_path'] == 'fast_path_12b'
+    rendered = render_envelope(json.loads(reply.envelope))
+    assert '[发言者：云宝]' not in rendered
+    assert '空中赛道才够劲' in rendered
+
+    sys_prompt = requests[0][1]['messages'][0]['content']
+    material = json.loads(requests[0][1]['messages'][1]['content'])
+    assert '当前是临时群聊' in sys_prompt
+    assert '本轮为群聊即时插话' in sys_prompt
+    assert material['参与者']['assistant']['display_name'] == '云宝'
+    assert material['已确认场景']['location'] == '小马镇 · 方糖甜点屋二楼'
+    assert material['已确认场景']['interaction_mode'] == 'virtual_roleplay'
+    recent_contents = [r['content'] for r in material['近期对话']]
+    assert not any('私密内心独白' in c for c in recent_contents)
+    assert any('[发言者：珍奇] 我们要铺满丝绸和水晶吊灯！' == c for c in recent_contents)
+    assert any(c == '我觉得先听听大家怎么说。' for c in recent_contents)
+    assert '当前群聊任务' in material and '珍奇' in material['当前群聊任务']
+
+
+@pytest.mark.asyncio
+async def test_temp_group_fast_path_im_guard_and_stray_english_auto_rewrite(monkeypatch):
+    calls = []
+
+    class MultiResponseClient:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def post(self, url, *, json, **kwargs):
+            calls.append(json)
+            req = httpx.Request('POST', url)
+            if len(calls) == 1:
+                content = '这个方案太 super cozy 啦，我举双蹄赞成！'
+            else:
+                content = '这个方案太暖和舒服啦，我举双蹄赞成！'
+            return httpx.Response(200, request=req, json={
+                'choices': [model_choice(content)],
+                'usage': {'prompt_tokens': 30, 'completion_tokens': 15},
+                'timings': {'predicted_n': 15},
+            })
+
+    monkeypatch.setattr(router.httpx, 'AsyncClient', MultiResponseClient)
+    group_chat = {
+        'temp_group_active': True,
+        'auto_continue': True,
+        'main_character': {'id': 'pinkie_pie__u_1', 'name': '碧琪'},
+        'current_speaker': {'id': 'pinkie_pie__u_1', 'name': '碧琪'},
+        'participants': [
+            {'id': 'pinkie_pie__u_1', 'name': '碧琪', 'is_primary': True},
+            {'id': 'marble_pie__u_1', 'name': '玉琪派', 'is_primary': False},
+        ],
+        'last_speaker': {'id': 'marble_pie__u_1', 'name': '玉琪派'},
+    }
+    reply, trace, notices = await local_reply(
+        text='@玉琪派',
+        context_extra={
+            'character_profile': '名称：碧琪\n种族：陆马\n性格：热情开朗',
+            'group_chat': group_chat,
+            'current_scene': {'fields': {'interaction_mode': {'value': 'instant_messaging'}}},
+        },
+    )
+    assert reply is not None
+    assert trace['route_path'] == 'fast_path_12b'
+    assert trace.get('stray_en_repaired') == 1
+    assert len(calls) == 2
+    rendered = render_envelope(json.loads(reply.envelope))
+    assert 'super' not in rendered and 'cozy' not in rendered
+    assert '暖和舒服' in rendered
+    assert any(n[1]['reason'] == 'stray_semantic_english' for n in notices)

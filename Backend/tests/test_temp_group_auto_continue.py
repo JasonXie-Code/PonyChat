@@ -1933,6 +1933,126 @@ def test_mid_turn_pure_action_lead_in_bubble_skips_cut_in_check(monkeypatch):
     assert len(scorer_called) == 1
 
 
+def test_cancellation_after_first_visible_bubble_still_advances_speaker_turn(tmp_path, monkeypatch):
+    """When Bubble #1 is already delivered and cancellation occurs on Bubble #2+,
+    last_speaker_id and auto_continue_count MUST advance to prevent regenerating the same speaker in a loop."""
+    db_path = _init_temp_db(tmp_path)
+    fake_db = _FakeDB(db_path)
+
+    activate_or_add_participants(
+        db_path,
+        "alice",
+        "pinkie_pie__u_1",
+        "conv_cancel_loop",
+        primary_name="碧琪",
+        guest_participants=[{"character_id": "marble_pie__u_1", "name": "玉琪派", "is_primary": False}],
+    )
+    # Initial state: marble_pie just spoke on the user turn; auto_continue_count = 0.
+    record_speaker_turn(
+        db_path, "alice", "pinkie_pie__u_1", "conv_cancel_loop",
+        "marble_pie__u_1", increment_auto_continue=False,
+    )
+
+    from Backend.routes import auth as auth_route
+    from Backend.db import conversations_dao
+    from Backend import background_jobs, db as db_pkg, websocket as ws_mod
+    from Backend.chat_modules import normal_delivery
+
+    monkeypatch.setattr(db_pkg, "get_database", lambda: fake_db)
+    monkeypatch.setattr(temp_group_session, "resolve_db_path", lambda p=None: str(p or db_path))
+    monkeypatch.setattr(temp_group_continue, "resolve_db_path", lambda p=None: str(p or db_path))
+    monkeypatch.setattr(background_jobs, "create_tracked_task", lambda coro, **kw: asyncio.create_task(coro))
+
+    async def verify_token(token):
+        return "alice"
+
+    async def fake_load_convs(self, username, character_id):
+        return [{
+            "id": "conv_cancel_loop",
+            "messages": [
+                {"message_id": "u1", "role": "user", "content": "@玉琪派", "timestamp": 1},
+                {
+                    "message_id": "m1", "role": "assistant", "content": "我想抱紧你……",
+                    "speaker_character_id": "marble_pie__u_1", "speaker_name": "玉琪派", "timestamp": 2,
+                },
+            ],
+        }]
+
+    class _FakeMembership:
+        async def check_daily_quota(self, username):
+            return {"allowed": True}
+
+    async def noop(*args, **kwargs):
+        return None
+
+    async def fake_arbiter(**kwargs):
+        return {
+            "scene_changed": False,
+            "dissolve": False,
+            "scores": {"pinkie_pie__u_1": {"score": 9}, "marble_pie__u_1": {"score": 3}},
+            "pause_for_user": False,
+        }
+
+    async def fake_handle_chat(req, client_id, auth, model, use_json_protocol=False):
+        return JSONResponse({
+            "events": [
+                {"type": "assistant_paragraph", "id": "b1", "content": "（我把脸颊贴向你）抱紧一点也没关系！", "speaker_name": "碧琪"},
+                {"type": "assistant_paragraph", "id": "b2", "content": "到了小马镇我帮你弄个安静角落！", "speaker_name": "碧琪"},
+                {"type": "save_status", "success": True},
+                {"type": "done"},
+            ]
+        })
+
+    async def fake_cut_in(**kwargs):
+        return None
+
+    release_calls = {"n": 0}
+
+    async def fake_release(self, event, req, delay_seconds=0.0):
+        release_calls["n"] += 1
+        if release_calls["n"] == 2:
+            raise normal_delivery.DeliveryCancelled("superseded_by_new_user_message")
+
+    monkeypatch.setattr(auth_route, "auth_token_verify", verify_token)
+    monkeypatch.setattr(conversations_dao.ConversationsDAO, "load_conversations", fake_load_convs)
+    monkeypatch.setattr(db_pkg, "get_membership_dao", lambda: _FakeMembership())
+    monkeypatch.setattr(ws_mod.manager, "broadcast_to_user", noop)
+    monkeypatch.setattr(temp_group_continue, "run_temp_group_arbiter", fake_arbiter)
+    monkeypatch.setattr(temp_group_continue, "evaluate_mid_turn_cut_in_after_bubble", fake_cut_in)
+    monkeypatch.setattr(service, "handle_chat_request", fake_handle_chat)
+    monkeypatch.setattr(service, "_normal_message_event_delay_seconds", lambda ev: 0.0)
+    monkeypatch.setattr(normal_delivery.NormalDeliverySession, "release", fake_release)
+
+    async def scenario():
+        gc_body = GroupContinueRequest(
+            character_id="pinkie_pie__u_1",
+            conversation_id="conv_cancel_loop",
+            client_id="android",
+            last_message_id="m1",
+            mode="normal",
+        )
+        gc_resp = await handle_temp_group_continue_request(
+            gc_body, "android", "tok", {"model_name": "synthetic"}, use_json_protocol=False
+        )
+        events = []
+        async for chunk in gc_resp.body_iterator:
+            text = chunk.decode() if isinstance(chunk, bytes) else str(chunk)
+            events.extend(_parse_sse_events(text))
+
+        delivered = [e for e in events if e.get("type") == "assistant_paragraph"]
+        assert len(delivered) == 1
+        assert delivered[0]["id"] == "b1"
+        assert any(e.get("type") == "cancelled" for e in events)
+
+        sess = get_temp_group_session(db_path, "alice", "pinkie_pie__u_1", "conv_cancel_loop")
+        assert sess is not None
+        assert sess["last_speaker_id"] == "pinkie_pie__u_1"
+        assert sess["auto_continue_count"] == 1
+        assert sess["pending_interrupter"] is None
+
+    asyncio.run(scenario())
+
+
 # ==================== 11. Static Chinese Prose Policy Zero Violations ====================
 
 def test_temp_group_runtime_modules_have_zero_static_chinese_prose_violations():

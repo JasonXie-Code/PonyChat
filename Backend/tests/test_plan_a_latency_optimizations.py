@@ -152,3 +152,43 @@ def test_renderer_uses_repaired_draft_on_first_attempt(semantic_draft, monkeypat
     assert result['bubble_count'] == 1
     assert 'physical_scene' not in result
     assert trace['status'] == 'rendered'
+
+
+def test_list_valued_physical_text_and_flattened_bubble_and_top_level_packet_fields_normalize(semantic_draft):
+    # Exact production failure #1 (chatjob_1796239453148_febf0631): line_of_sight as list[str]
+    semantic_draft['semantic_packet']['physical_scene'] = {
+        'location': '床边',
+        'line_of_sight': ["玉琪派's cheek and mane close up", 'the pillow and mattress beneath them'],
+        'visible': ['玉琪派的脸', '床垫'],
+    }
+    # Exact production failure #2 (chatjob_1796239644043_695a9697): flattened single-part bubble
+    semantic_draft['bubbles'].append({
+        'index': 2,
+        'type': 'text',
+        'purpose': 'answer_user',
+        'required': ['character promises to help set up the quiet corner'],
+        'optional': {'preferred': [], 'allowed': []},
+    })
+    # Bonus production variation: optional semantic_packet fields spilled to top level
+    semantic_draft['needs_anatomy'] = True
+    semantic_draft['suggested_bubble_range'] = '1-2'
+    semantic_draft['continuity_facts'] = ['玉琪派 is moving to 小马镇']
+    semantic_draft['writing_preferences'] = ['keep whisper tone']
+
+    normalized = normalize_semantic_plan(semantic_draft)
+    slots, packet = renderer._plan(normalized, include_physical_scene=True)
+
+    assert normalized['bubble_count'] == 2
+    assert packet['physical_scene']['line_of_sight'] == (
+        "玉琪派's cheek and mane close up; the pillow and mattress beneath them"
+    )
+    assert packet['needs_anatomy'] is True
+    assert packet['suggested_bubble_range'] == '1-2'
+    assert packet['continuity_facts'] == ['玉琪派 is moving to 小马镇']
+    assert packet['writing_preferences'] == ['keep whisper tone']
+    assert len(slots) == 2
+    assert slots[1] == {
+        'kind': 'speech',
+        'required': ['character promises to help set up the quiet corner'],
+        'optional': {'preferred': [], 'allowed': []},
+    }
