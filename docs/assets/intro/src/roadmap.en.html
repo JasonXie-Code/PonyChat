@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-700.ttf'); font-weight: 700; }
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-500.ttf'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-400.ttf'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-600.ttf'); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0b1222; --card: rgba(30,41,59,.72); --stroke: rgba(148,163,184,.16);
+  --text: #e0f2fe; --muted: #94a3b8; --dim: #64748b;
+  --from: #9f86d6; --to: #4ebfcf; --mid: #bbb0ea; --btn: #7549d4; --ok: #35b890; --warn: #e8b04a;
+}
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: 'Inter', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -15%, rgba(159,134,214,.28), transparent),
+    radial-gradient(ellipse 55% 45% at 105% 105%, rgba(78,191,207,.2), transparent),
+    radial-gradient(ellipse 45% 40% at -5% 90%, rgba(159,134,214,.14), transparent),
+    var(--bg);
+  overflow: hidden; position: relative;
+}
+body::before {
+  content: ''; position: absolute; inset: 0; opacity: .9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.07'%3E%3Cpath d='M0 24h48M24 0v48'/%3E%3C/g%3E%3C/svg%3E");
+}
+.wrap { position: relative; z-index: 1; width: 100%; height: 100%; padding: 56px 72px; display: flex; flex-direction: column; }
+.display { font-family: 'Outfit', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; font-weight: 700; letter-spacing: -.02em; }
+.grad { background: linear-gradient(135deg, var(--from), var(--to)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { font-size: 18px; font-weight: 600; letter-spacing: .1em; color: var(--mid); text-transform: uppercase; }
+h1.title { font-size: 52px; line-height: 1.15; margin-top: 10px; }
+p.lead { font-size: 22px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
+.card { background: var(--card); border: 1px solid var(--stroke); border-radius: 22px; padding: 26px 28px; box-shadow: 0 18px 50px rgba(2,6,23,.38); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 18px; font-weight: 600;
+  border: 1px solid rgba(159,134,214,.42); background: linear-gradient(110deg, rgba(117,73,212,.25), rgba(78,191,207,.13)); color: #cfe9f6; }
+.ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #d9d2f5;
+  background: linear-gradient(135deg, rgba(159,134,214,.34), rgba(78,191,207,.22)); border: 1px solid rgba(159,134,214,.45); flex: none; }
+.brandbar { display: flex; align-items: center; gap: 14px; }
+.brandbar img { width: 48px; height: 48px; border-radius: 13px; }
+.brandbar span { font-family: 'Outfit'; font-weight: 700; font-size: 28px; }
+.phone { position: relative; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2a3350, #111827); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 30px 70px rgba(2,6,23,.65), 0 0 0 2px rgba(0,0,0,.4); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 34px; }
+.foot { margin-top: auto; font-size: 16px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+
+    .track { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; margin-top: 44px; align-content: start; }
+    .track::before { content: ''; position: absolute; left: 3%; right: 3%; top: 17px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ok) 0 40%, var(--to) 45%, rgba(100,116,139,.6) 60%); }
+    .step { position: relative; display: flex; flex-direction: column; gap: 22px; }
+    .dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #0b1222; font-size: 18px; position: relative; z-index: 1; box-shadow: 0 0 0 6px var(--bg); }
+    .sc { padding: 20px 18px; flex: 1; }
+    .sc h3 { font-size: 26px; margin: 14px 0 10px; line-height: 1.25; }
+    .sc p { font-size: 19px; color: var(--muted); line-height: 1.55; }
+    .st { display: inline-block; font-size: 15px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+    </style></head><body><div class="wrap">
+      <div class="kicker">Progress &amp; roadmap</div>
+      <h1 class="title display">From chatting to real companionship</h1><p class="lead">Our long-term goal is to match the feeling of an online relationship, one stage at a time.</p>
+      <div class="track"><div class="step"><div class="dot" style="background:var(--ok)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b1222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="card sc"><span class="st" style="color:var(--ok);border-color:var(--ok)">Done</span>
+          <h3 class="display">Foundations</h3><p>Backend, Android, website and core chat pipeline</p></div></div><div class="step"><div class="dot" style="background:var(--ok)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b1222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="card sc"><span class="st" style="color:var(--ok);border-color:var(--ok)">Done</span>
+          <h3 class="display">Long-term memory</h3><p>Memory extraction, summaries and compliance basics</p></div></div><div class="step"><div class="dot" style="background:var(--ok)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0b1222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="card sc"><span class="st" style="color:var(--ok);border-color:var(--ok)">Done</span>
+          <h3 class="display">Proactive messages</h3><p>Characters reach out and follow up on schedule</p></div></div><div class="step"><div class="dot" style="background:var(--to)">4</div>
+          <div class="card sc"><span class="st" style="color:var(--to);border-color:var(--to)">In progress</span>
+          <h3 class="display">Chat companion + voice</h3><p>Local TTS voice replies; companion play keeps improving</p></div></div><div class="step"><div class="dot" style="background:var(--dim)">5</div>
+          <div class="card sc"><span class="st" style="color:var(--dim);border-color:var(--dim)">Planned</span>
+          <h3 class="display">Listening together</h3><p>Linked with memory and proactive messages</p></div></div><div class="step"><div class="dot" style="background:var(--dim)">6</div>
+          <div class="card sc"><span class="st" style="color:var(--dim);border-color:var(--dim)">Planned</span>
+          <h3 class="display">Watching together</h3><p>Link parsing and on-screen discussion</p></div></div><div class="step"><div class="dot" style="background:var(--warn)">7</div>
+          <div class="card sc"><span class="st" style="color:var(--warn);border-color:var(--warn)">In validation</span>
+          <h3 class="display">Game AI / device control</h3><p>Chess and Dou Dizhu playable; first Companion loop closed</p></div></div></div>
+      <div class="foot"><span>PonyChat · ponychat.org</span><span>05 / Roadmap</span></div></div></body></html>

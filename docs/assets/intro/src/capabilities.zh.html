@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-700.ttf'); font-weight: 700; }
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-500.ttf'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-400.ttf'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-600.ttf'); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0b1222; --card: rgba(30,41,59,.72); --stroke: rgba(148,163,184,.16);
+  --text: #e0f2fe; --muted: #94a3b8; --dim: #64748b;
+  --from: #9f86d6; --to: #4ebfcf; --mid: #bbb0ea; --btn: #7549d4; --ok: #35b890; --warn: #e8b04a;
+}
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: 'Inter', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -15%, rgba(159,134,214,.28), transparent),
+    radial-gradient(ellipse 55% 45% at 105% 105%, rgba(78,191,207,.2), transparent),
+    radial-gradient(ellipse 45% 40% at -5% 90%, rgba(159,134,214,.14), transparent),
+    var(--bg);
+  overflow: hidden; position: relative;
+}
+body::before {
+  content: ''; position: absolute; inset: 0; opacity: .9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.07'%3E%3Cpath d='M0 24h48M24 0v48'/%3E%3C/g%3E%3C/svg%3E");
+}
+.wrap { position: relative; z-index: 1; width: 100%; height: 100%; padding: 56px 72px; display: flex; flex-direction: column; }
+.display { font-family: 'Outfit', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; font-weight: 700; letter-spacing: -.02em; }
+.grad { background: linear-gradient(135deg, var(--from), var(--to)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { font-size: 18px; font-weight: 600; letter-spacing: .1em; color: var(--mid); text-transform: uppercase; }
+h1.title { font-size: 52px; line-height: 1.15; margin-top: 10px; }
+p.lead { font-size: 22px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
+.card { background: var(--card); border: 1px solid var(--stroke); border-radius: 22px; padding: 26px 28px; box-shadow: 0 18px 50px rgba(2,6,23,.38); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 18px; font-weight: 600;
+  border: 1px solid rgba(159,134,214,.42); background: linear-gradient(110deg, rgba(117,73,212,.25), rgba(78,191,207,.13)); color: #cfe9f6; }
+.ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #d9d2f5;
+  background: linear-gradient(135deg, rgba(159,134,214,.34), rgba(78,191,207,.22)); border: 1px solid rgba(159,134,214,.45); flex: none; }
+.brandbar { display: flex; align-items: center; gap: 14px; }
+.brandbar img { width: 48px; height: 48px; border-radius: 13px; }
+.brandbar span { font-family: 'Outfit'; font-weight: 700; font-size: 28px; }
+.phone { position: relative; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2a3350, #111827); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 30px 70px rgba(2,6,23,.65), 0 0 0 2px rgba(0,0,0,.4); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 34px; }
+.foot { margin-top: auto; font-size: 16px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 36px; flex: 1; }
+    .cap { display: flex; flex-direction: column; gap: 20px; }
+    .cap h3 { font-size: 34px; margin-bottom: 12px; }
+    .cap p { font-size: 23px; line-height: 1.6; color: var(--muted); }
+    </style></head><body><div class="wrap">
+      <div class="kicker">核心体验</div>
+      <h1 class="title display">一个会记得你的 AI 伴侣</h1><p class="lead">围绕「人与角色」的长期关系设计，而不是泛社交。</p>
+      <div class="grid"><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div><div><h3 class="display">长期记忆</h3><p>整理偏好、共同经历和关系线索，在合适的时候带回对话。</p></div></div><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></div><div><h3 class="display">主动消息</h3><p>角色会主动问候、提起约定，并支持定时跟进与话题延续。</p></div></div><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><path d="M12 19v3"/></svg></div><div><h3 class="display">角色语音</h3><p>语音回复、播放与文字同步显示，让每个角色都有自己的声音。</p></div></div><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><path d="M9 11a4 4 0 100-8 4 4 0 000 8z"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div><div><h3 class="display">角色大厅</h3><p>浏览公开角色的主页、头像、相册、16 型人格与档案，也可创建自己的角色。</p></div></div><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20V2H6.5A2.5 2.5 0 004 4.5v15z"/></svg></div><div><h3 class="display">小马世界知识</h3><p>日常对话可结合小马知识库，让故事更贴近角色所在的世界。</p></div></div><div class="card cap"><div class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4"/><path d="M8 10v4"/><path d="M15 13h.01"/><path d="M18 11h.01"/><path d="M17.32 5H6.68a4 4 0 00-3.98 3.59l-.5 5A4 4 0 006.18 18c1 0 1.9-.5 2.4-1.3L9 16h6l.42.7c.5.8 1.4 1.3 2.4 1.3a4 4 0 003.98-4.41l-.5-5A4 4 0 0017.32 5z"/></svg></div><div><h3 class="display">游戏与陪玩</h3><p>Galgame、中国象棋、斗地主与像素小马谷，从聊天延伸到共同游玩。</p></div></div></div>
+      <div class="foot"><span>PonyChat · ponychat.org</span><span>01 / Core</span></div></div></body></html>

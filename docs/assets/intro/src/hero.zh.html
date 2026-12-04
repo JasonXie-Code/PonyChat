@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-700.ttf'); font-weight: 700; }
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-500.ttf'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-400.ttf'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-600.ttf'); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0b1222; --card: rgba(30,41,59,.72); --stroke: rgba(148,163,184,.16);
+  --text: #e0f2fe; --muted: #94a3b8; --dim: #64748b;
+  --from: #9f86d6; --to: #4ebfcf; --mid: #bbb0ea; --btn: #7549d4; --ok: #35b890; --warn: #e8b04a;
+}
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: 'Inter', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -15%, rgba(159,134,214,.28), transparent),
+    radial-gradient(ellipse 55% 45% at 105% 105%, rgba(78,191,207,.2), transparent),
+    radial-gradient(ellipse 45% 40% at -5% 90%, rgba(159,134,214,.14), transparent),
+    var(--bg);
+  overflow: hidden; position: relative;
+}
+body::before {
+  content: ''; position: absolute; inset: 0; opacity: .9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.07'%3E%3Cpath d='M0 24h48M24 0v48'/%3E%3C/g%3E%3C/svg%3E");
+}
+.wrap { position: relative; z-index: 1; width: 100%; height: 100%; padding: 56px 72px; display: flex; flex-direction: column; }
+.display { font-family: 'Outfit', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; font-weight: 700; letter-spacing: -.02em; }
+.grad { background: linear-gradient(135deg, var(--from), var(--to)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { font-size: 18px; font-weight: 600; letter-spacing: .1em; color: var(--mid); text-transform: uppercase; }
+h1.title { font-size: 52px; line-height: 1.15; margin-top: 10px; }
+p.lead { font-size: 22px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
+.card { background: var(--card); border: 1px solid var(--stroke); border-radius: 22px; padding: 26px 28px; box-shadow: 0 18px 50px rgba(2,6,23,.38); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 18px; font-weight: 600;
+  border: 1px solid rgba(159,134,214,.42); background: linear-gradient(110deg, rgba(117,73,212,.25), rgba(78,191,207,.13)); color: #cfe9f6; }
+.ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #d9d2f5;
+  background: linear-gradient(135deg, rgba(159,134,214,.34), rgba(78,191,207,.22)); border: 1px solid rgba(159,134,214,.45); flex: none; }
+.brandbar { display: flex; align-items: center; gap: 14px; }
+.brandbar img { width: 48px; height: 48px; border-radius: 13px; }
+.brandbar span { font-family: 'Outfit'; font-weight: 700; font-size: 28px; }
+.phone { position: relative; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2a3350, #111827); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 30px 70px rgba(2,6,23,.65), 0 0 0 2px rgba(0,0,0,.4); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 34px; }
+.foot { margin-top: auto; font-size: 16px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+
+    .hero { display: grid; grid-template-columns: 1fr 640px; gap: 40px; flex: 1; min-height: 0; }
+    .left { display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
+    .left h1 { font-size: 66px; line-height: 1.12; margin: 22px 0 22px; }
+    .left p { font-size: 25px; color: var(--muted); line-height: 1.6; max-width: 700px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; max-width: 760px; }
+    .right { position: relative; }
+    .right .phone { position: absolute; width: 260px; }
+    .p1 { left: -10px; top: 120px; transform: rotate(-6deg); }
+    .p2 { left: 175px; top: 10px; z-index: 2; width: 300px !important; }
+    .p3 { left: 360px; top: 130px; transform: rotate(6deg); }
+    .tag { font-size: 20px; color: var(--mid); margin-top: 6px; }
+    </style></head><body>
+    <div class="wrap" style="padding:56px 72px 40px">
+      <div class="brandbar"><img src="../../../../logo/logoBK512.png"><span>PonyChat</span></div>
+      <div class="hero">
+        <div class="left">
+          <div class="kicker">接入最先进的智能网络，开启你的故事</div>
+          <h1 class="display grad">把对话交给记忆，<br>把陪伴交给时间。</h1>
+          <p>与 My Little Pony 角色一对一聊天。她记得你说过的话，会主动来找你，也会陪你玩一局。</p>
+          <div class="chips"><span class="chip">长期记忆</span><span class="chip">主动消息</span><span class="chip">角色语音</span><span class="chip">小马世界</span><span class="chip">陪玩游戏</span></div>
+        </div>
+        <div class="right">
+          <div class="phone p1"><img src="../screens/android-list.jpg"></div>
+          <div class="phone p3"><img src="../screens/android-story.jpg"></div>
+          <div class="phone p2"><img src="../screens/android-chat.jpg"></div>
+        </div>
+      </div>
+      <div class="foot"><span>ponychat.org · Android 客户端 · 网页轻量聊天</span><span>My Little Pony fan project</span></div>
+    </div></body></html>

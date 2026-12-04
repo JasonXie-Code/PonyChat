@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-700.ttf'); font-weight: 700; }
+@font-face { font-family: 'Outfit'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/outfit-500.ttf'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-400.ttf'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url('../../../../PonyChat-Website/Main/frontend/src/assets/fonts/inter-600.ttf'); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0b1222; --card: rgba(30,41,59,.72); --stroke: rgba(148,163,184,.16);
+  --text: #e0f2fe; --muted: #94a3b8; --dim: #64748b;
+  --from: #9f86d6; --to: #4ebfcf; --mid: #bbb0ea; --btn: #7549d4; --ok: #35b890; --warn: #e8b04a;
+}
+html, body { width: 100%; height: 100%; }
+body {
+  font-family: 'Inter', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -15%, rgba(159,134,214,.28), transparent),
+    radial-gradient(ellipse 55% 45% at 105% 105%, rgba(78,191,207,.2), transparent),
+    radial-gradient(ellipse 45% 40% at -5% 90%, rgba(159,134,214,.14), transparent),
+    var(--bg);
+  overflow: hidden; position: relative;
+}
+body::before {
+  content: ''; position: absolute; inset: 0; opacity: .9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.07'%3E%3Cpath d='M0 24h48M24 0v48'/%3E%3C/g%3E%3C/svg%3E");
+}
+.wrap { position: relative; z-index: 1; width: 100%; height: 100%; padding: 56px 72px; display: flex; flex-direction: column; }
+.display { font-family: 'Outfit', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; font-weight: 700; letter-spacing: -.02em; }
+.grad { background: linear-gradient(135deg, var(--from), var(--to)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { font-size: 18px; font-weight: 600; letter-spacing: .1em; color: var(--mid); text-transform: uppercase; }
+h1.title { font-size: 52px; line-height: 1.15; margin-top: 10px; }
+p.lead { font-size: 22px; color: var(--muted); line-height: 1.55; margin-top: 12px; }
+.card { background: var(--card); border: 1px solid var(--stroke); border-radius: 22px; padding: 26px 28px; box-shadow: 0 18px 50px rgba(2,6,23,.38); }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-size: 18px; font-weight: 600;
+  border: 1px solid rgba(159,134,214,.42); background: linear-gradient(110deg, rgba(117,73,212,.25), rgba(78,191,207,.13)); color: #cfe9f6; }
+.ico { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #d9d2f5;
+  background: linear-gradient(135deg, rgba(159,134,214,.34), rgba(78,191,207,.22)); border: 1px solid rgba(159,134,214,.45); flex: none; }
+.brandbar { display: flex; align-items: center; gap: 14px; }
+.brandbar img { width: 48px; height: 48px; border-radius: 13px; }
+.brandbar span { font-family: 'Outfit'; font-weight: 700; font-size: 28px; }
+.phone { position: relative; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2a3350, #111827); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 30px 70px rgba(2,6,23,.65), 0 0 0 2px rgba(0,0,0,.4); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 34px; }
+.foot { margin-top: auto; font-size: 16px; color: var(--dim); display: flex; justify-content: space-between; align-items: center; }
+
+    .stage { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: repeat(4, 1fr); gap: 20px 24px; margin-top: 30px; flex: 1; min-height: 0; }
+    .eco { display: flex; align-items: center; gap: 18px; padding: 18px 22px; }
+    .eco b { display: block; font-family: 'Outfit', 'Microsoft YaHei UI', sans-serif; font-size: 24px; }
+    .eco span { display: block; font-size: 17px; color: var(--muted); margin-top: 4px; }
+    .hub { grid-column: 2; grid-row: 2 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 28px; gap: 14px;
+      background: linear-gradient(145deg, rgba(117,73,212,.45), rgba(78,191,207,.28)); border: 1px solid rgba(187,176,234,.65); box-shadow: 0 0 90px rgba(159,134,214,.32); }
+    .hub img { width: 112px; height: 112px; border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+    .hub b { font-family: 'Outfit'; font-size: 40px; }
+    .hub span { font-size: 19px; color: #d3dcf7; padding: 0 28px; text-align: center; }
+    </style></head><body><div class="wrap">
+      <div class="kicker">生态版图</div>
+      <h1 class="title display">不止是聊天：围绕小马的一整个小宇宙</h1><p class="lead">App、网页与独立子站，共同围绕小马角色展开。</p>
+      <div class="stage"><div class="card eco" style="grid-column:1;grid-row:1"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2z"/><path d="M12 18h.01"/></svg></div><div><b>Android 客户端</b><span>聊天 · 创造 · 游戏 · 语音</span></div></div><div class="card eco" style="grid-column:2;grid-row:1"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M2 12h20"/><path d="M12 2a15 15 0 010 20 15 15 0 010-20z"/></svg></div><div><b>官网与网页聊天</b><span>无需注册即可体验</span></div></div><div class="card eco" style="grid-column:3;grid-row:1"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><path d="M9 11a4 4 0 100-8 4 4 0 000 8z"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div><div><b>角色大厅</b><span>认证角色与公开档案</span></div></div><div class="card eco" style="grid-column:1;grid-row:2"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><path d="M9 18a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M21 16a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div><div><b>MLP Music</b><span>播放器 · 歌词 · 乐谱跟谱</span></div></div><div class="card eco" style="grid-column:3;grid-row:2"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></svg></div><div><b>像素小马谷</b><span>地图 · 角色工坊 · 图鉴</span></div></div><div class="card eco" style="grid-column:1;grid-row:3"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><path d="M12 19v3"/></svg></div><div><b>语音实验室</b><span>CosyVoice / Qwen3TTS</span></div></div><div class="card eco" style="grid-column:3;grid-row:3"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></div><div><b>MBTI 测试</b><span>标准版与小马情境版</span></div></div><div class="card eco" style="grid-column:1;grid-row:4"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg></div><div><b>PonyDrive</b><span>独立私人网盘</span></div></div><div class="card eco" style="grid-column:2;grid-row:4"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v14H5z"/><path d="M9 9h6v6H9z"/><path d="M9 1v3"/><path d="M15 1v3"/><path d="M9 20v3"/><path d="M15 20v3"/><path d="M20 9h3"/><path d="M20 14h3"/><path d="M1 9h3"/><path d="M1 14h3"/></svg></div><div><b>Companion</b><span>自研设备受控操作</span></div></div><div class="card eco" style="grid-column:3;grid-row:4"><div class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg></div><div><b>LLM 聊天站</b><span>OpenAI 兼容接口前端</span></div></div>
+        <div class="hub"><img src="../../../../logo/logoBK512.png"><b>PonyChat</b><span>My Little Pony 角色 AI 伴侣</span></div></div>
+      <div class="foot"><span>PonyChat · ponychat.org</span><span>04 / Ecosystem</span></div></div></body></html>
