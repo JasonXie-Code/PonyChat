@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-86.0 -25.0 74.0 79.0"><g>
+<!-- Subtle far-side golden collar cuff hugging left throat contour in 3/4 view -->
+<path d="M-82.0 -3.5 Q-84.0 6.0 -80.5 18.0 L-74.5 14.5 Q-77.5 4.5 -77.5 -4.0 Z" fill="#e8c072" stroke="#d4a550" stroke-width="1.8" stroke-linejoin="round"/>
+<!-- Main 3/4 golden regalia collar wrapping snugly across chest & shoulder -->
+<path d="M-21.0 -21.5 Q-32.0 -7.5 -52.5 0.5 Q-69.5 5.0 -81.5 5.5 Q-82.5 23.5 -73.5 38.0 Q-65.5 48.0 -53.5 50.0 Q-49.5 33.5 -38.0 20.0 Q-24.5 5.5 -17.0 -8.0 Q-15.0 -15.5 -21.0 -21.5 Z" fill="#ffe59d" stroke="#e8c072" stroke-width="2.5" stroke-linejoin="round"/>
+<!-- Rich 3/4 royal gold spiral scrollwork -->
+<path d="M-22.5 -15.0 Q-19.5 -10.5 -23.0 -6.0 Q-27.0 -3.0 -30.5 -6.0 Q-32.5 -8.5 -29.5 -11.0" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-32.5 -1.5 Q-30.5 5.0 -37.0 8.0 Q-43.5 9.5 -45.5 5.0 Q-47.0 1.0 -42.5 0.0 Q-39.5 0.0 -40.0 2.5" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-46.0 10.0 Q-43.0 18.5 -49.5 22.5 Q-55.5 24.5 -58.0 19.5 Q-59.0 16.0 -55.0 15.0" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<!-- Bold 3/4 Faceted Purple Chest Gemstone -->
+<g>
+<polygon points="-70.5,9.5 -58.5,23.5 -65.5,41.0 -78.0,26.0" fill="#9e5db5" stroke="#693c7a" stroke-width="1.8" stroke-linejoin="round"/>
+<polygon points="-70.5,9.5 -67.8,20.0 -73.2,25.2 -78.0,26.0" fill="#e0a0e3"/>
+<polygon points="-70.5,9.5 -58.5,23.5 -64.0,24.8 -67.8,20.0" fill="#bd62c9"/>
+<polygon points="-67.8,20.0 -64.0,24.8 -66.8,32.0 -73.2,25.2" fill="#c872d2"/>
+<polygon points="-73.2,25.2 -66.8,32.0 -65.5,41.0 -78.0,26.0" fill="#844998"/>
+<path d="M-70.5 9.5 L-67.8 20.0 L-73.2 25.2 L-78.0 26.0 M-67.8 20.0 L-64.0 24.8 L-58.5 23.5 M-73.2 25.2 L-66.8 32.0 L-64.0 24.8 M-66.8 32.0 L-65.5 41.0" fill="none" stroke="#693c7a" stroke-width="1.1" stroke-linejoin="round"/>
+</g>
+</g></svg>

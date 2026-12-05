@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>冬日小马谷 · PonyTown 像素小马</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top-Left: Current Winter Ponyville Location -->
+  <div id="top-left-hud">
+    <div class="hud-panel zone-badge">
+      <span class="snow-dot">❄️</span>
+      <span id="zone-name">冬日小马谷广场</span>
+    </div>
+    <div class="controls-tip">WASD / 方向键 / 点击雪地移动 · Space 跳跃 · C 坐下 · B 蹭鼻鼻</div>
+  </div>
+
+  <!-- Top-Right: Environment Toolbar & Live Pixel Minimap -->
+  <div id="top-right-hud">
+    <div class="top-toolbar">
+      <a href="ponyville-map.html" class="icon-btn" style="text-decoration:none;width:auto;padding:0 10px;font-size:12px;font-weight:600;gap:4px;" title="进入 S1–S3 完整小马谷像素地图">🗺️ S1–S3小马谷</a>
+      <a href="pony-creator.html" class="icon-btn" style="text-decoration:none;width:auto;padding:0 10px;font-size:12px;font-weight:600;gap:4px;" title="打开 Pony Town 角色捏脸工坊">🎨 捏小马</a>
+      <a href="certified-characters.html" class="icon-btn" style="text-decoration:none;width:auto;padding:0 10px;font-size:12px;font-weight:600;gap:4px;" title="查看 27 位认证角色像素图鉴">🌟 27位角色</a>
+      <a href="ponytown-replica.html" class="icon-btn" style="text-decoration:none;width:auto;padding:0 10px;font-size:12px;font-weight:600;gap:4px;" title="打开 1:1 PonyTown 原版复刻对比页">🎯 1:1原版页</a>
+      <a href="styles-gallery.html" class="icon-btn" style="text-decoration:none;width:auto;padding:0 10px;font-size:12px;font-weight:600;gap:4px;" title="打开碧琪 & 紫悦 5款风格对比页">✨ 风格选马</a>
+      <button id="btn-lighting" class="icon-btn" title="切换时段光照">☀️</button>
+      <button id="btn-snow" class="icon-btn active" title="切换降雪强度">❄️</button>
+      <button id="btn-customizer" class="icon-btn" title="小马外观工坊 (P)">🎨</button>
+      <button id="btn-help" class="icon-btn" title="操作说明">❓</button>
+    </div>
+    <div class="hud-panel minimap-wrap">
+      <canvas id="minimap-canvas" width="128" height="92" title="点击小地图快速前往"></canvas>
+      <span class="minimap-hint">点击导航</span>
+    </div>
+  </div>
+
+  <!-- Right-Edge: Pony Town Pixel Zoom Controls -->
+  <div id="zoom-controls">
+    <button id="btn-zoom-in" class="zoom-btn" title="放大画面 (+)">+</button>
+    <span id="zoom-indicator">3x</span>
+    <button id="btn-zoom-out" class="zoom-btn" title="缩小画面 (-)">−</button>
+  </div>
+
+  <!-- Bottom-Left: Pony Town Local Chat Panel -->
+  <div id="chat-panel" class="hud-panel">
+    <div class="chat-header">
+      <div class="chat-tabs">
+        <span class="chat-tab"><span class="chat-dot"></span> Local · 小马谷</span>
+      </div>
+      <button id="btn-chat-toggle" title="折叠 / 展开聊天窗">▾</button>
+    </div>
+    <div id="chat-messages"></div>
+    <div class="chat-quick-bar">
+      <button class="quick-phrase" data-msg="暖炉夜快乐！❄️">暖炉夜快乐❄️</button>
+      <button class="quick-phrase" data-msg="一起去冰封镜湖滑冰吧！⛸️">去滑冰⛸️</button>
+      <button class="quick-phrase" data-msg="篝火边好暖和呀 🔥">烤篝火🔥</button>
+      <button class="quick-phrase" data-msg="贴贴～ ❤️">贴贴❤️</button>
+    </div>
+    <div class="chat-input-row">
+      <input id="chat-input" type="text" maxlength="80" placeholder="按 Enter 输入聊天内容并弹出气泡...">
+      <button id="btn-chat-send">发送</button>
+    </div>
+  </div>
+
+  <!-- Bottom: Pony Town Action Dock & Quick G4 Pony Presets -->
+  <div id="bottom-bar">
+    <div class="hud-panel action-dock">
+      <div id="preset-strip" title="快速切换小马形象"></div>
+      <div class="dock-divider"></div>
+
+      <button id="btn-sit" class="action-btn" title="坐下 / 靠近长椅自动坐上长椅 (C)">
+        <span class="key-badge">C</span>
+        <span class="btn-ico">🪑</span>
+        <span class="btn-sub">坐下</span>
+      </button>
+      <button id="btn-lie" class="action-btn" title="趴下休息 (X)">
+        <span class="key-badge">X</span>
+        <span class="btn-ico">💤</span>
+        <span class="btn-sub">趴下</span>
+      </button>
+      <button id="btn-gait" class="action-btn" title="切换小跑 / 漫步 (按住 Shift)">
+        <span class="key-badge">⇧</span>
+        <span class="btn-ico">🐾</span>
+        <span class="btn-sub">小跑</span>
+      </button>
+      <button id="btn-hop" class="action-btn" title="跳跃 / 天马振翅 / 独角兽星光 (Space)">
+        <span class="key-badge">␣</span>
+        <span class="btn-ico">✨</span>
+        <span class="btn-sub">跳跃</span>
+      </button>
+      <button id="btn-boop" class="action-btn" title="蹭鼻鼻！靠近其他小马互动 (B)">
+        <span class="key-badge">B</span>
+        <span class="btn-ico">🐽</span>
+        <span class="btn-sub">蹭鼻鼻</span>
+      </button>
+      <button id="btn-scarf" class="action-btn" title="戴上 / 摘下冬日围巾 (V)">
+        <span class="key-badge">V</span>
+        <span class="btn-ico">🧣</span>
+        <span class="btn-sub">围巾</span>
+      </button>
+      <button id="btn-expr" class="action-btn" title="切换小马表情 (E)">
+        <span class="key-badge">E</span>
+        <span class="btn-ico">😊</span>
+        <span class="btn-sub">正常</span>
+      </button>
+      <button id="btn-heart" class="action-btn" title="冒出可爱爱心 (H)">
+        <span class="key-badge">H</span>
+        <span class="btn-ico">💖</span>
+        <span class="btn-sub">爱心</span>
+      </button>
+      <button id="btn-open-editor" class="action-btn" title="自定义你的像素小马 (P)">
+        <span class="key-badge">P</span>
+        <span class="btn-ico">🎨</span>
+        <span class="btn-sub">捏马</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Slide-out Pony Appearance Customizer Drawer -->
+  <aside id="customizer-drawer" class="hud-panel hidden">
+    <div class="drawer-header">
+      <h2>🎨 小马外观工坊</h2>
+      <button id="btn-close-customizer" class="close-btn" title="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="preview-box">
+        <canvas id="preview-canvas" width="168" height="160"></canvas>
+      </div>
+
+      <div class="field-group">
+        <label for="cust-name">小马昵称</label>
+        <input id="cust-name" class="text-input" type="text" maxlength="16" value="青云小马">
+      </div>
+
+      <div class="field-group">
+        <label>种族设定 (MLP G4)</label>
+        <div class="species-grid">
+          <button class="species-btn active" data-species="earth">陆马</button>
+          <button class="species-btn" data-species="unicorn">独角兽</button>
+          <button class="species-btn" data-species="pegasus">天马</button>
+          <button class="species-btn" data-species="alicorn">天角兽</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>毛色</label>
+        <div id="swatches-coat" class="swatch-row"></div>
+        <div class="color-pick-row">
+          <span>自定义毛色：</span>
+          <input id="cust-coat" type="color" value="#3ac6f2">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label for="cust-mane-style">鬃毛造型</label>
+          <select id="cust-mane-style" class="select-input"></select>
+        </div>
+        <div class="field-group">
+          <label for="cust-tail-style">尾巴造型</label>
+          <select id="cust-tail-style" class="select-input"></select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>鬃毛配色</label>
+        <div id="swatches-mane" class="swatch-row"></div>
+        <div class="color-pick-row">
+          <span>主色：</span><input id="cust-mane" type="color" value="#95ece6">
+          <span>挑染：</span><input id="cust-mane2" type="color" value="#6cd5e4">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label>眼睛颜色</label>
+          <div class="color-pick-row">
+            <input id="cust-eye" type="color" value="#1c77ba">
+            <span>G4 大眼高光</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="cust-cutie-mark">可爱标志</label>
+          <select id="cust-cutie-mark" class="select-input"></select>
+        </div>
+      </div>
+      <div id="swatches-eye" class="swatch-row"></div>
+
+      <div class="field-group">
+        <label class="checkbox-row">
+          <input id="cust-scarf" type="checkbox">
+          <span>佩戴冬日暖炉针织围巾 🧣</span>
+        </label>
+        <div id="swatches-scarf" class="swatch-row"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Compact Help Modal -->
+  <div id="help-modal" class="hud-panel hidden">
+    <div class="drawer-header">
+      <h2>❄️ 冬日小马谷游玩指南</h2>
+      <button id="btn-close-help" class="close-btn">×</button>
+    </div>
+    <div class="help-body">
+      <p>欢迎来到像素风冬日小马谷！探索北侧童话小屋、东侧冰封镜湖滑冰场、西侧甜苹果冬日果园篝火与中央广场：</p>
+      <div class="help-grid">
+        <div><span class="kbd">WASD</span> / <span class="kbd">方向键</span></div><div>八方向自由移动（也支持直接点击地面/小地图寻路）</div>
+        <div><span class="kbd">Shift</span></div><div>按住切换慢步 / 小跑姿态</div>
+        <div><span class="kbd">Space</span></div><div>开心跳跃（天马自动振翅，独角兽绽放星光！）</div>
+        <div><span class="kbd">C</span> / <span class="kbd">X</span></div><div>坐下（靠近长椅自动坐上长椅！） / 趴下休息</div>
+        <div><span class="kbd">B</span></div><div>蹭鼻鼻 (Boop)，靠近其他小马互动触发可爱回应</div>
+        <div><span class="kbd">Enter</span></div><div>打开聊天框发言，在头顶弹出气泡</div>
+        <div><span class="kbd">V</span> / <span class="kbd">E</span> / <span class="kbd">P</span></div><div>戴围巾 / 切换表情 / 打开小马外观工坊</div>
+        <div><span class="kbd">+</span> / <span class="kbd">-</span> / 滚轮</div><div>像素缩放（2x – 5x 整数像素无模糊）</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-dependency scripts (works both via HTTP server and direct file:// open!) -->
+  <script src="js/palette.js"></script>
+  <script src="js/pony-sprites.js"></script>
+  <script src="js/ponytown-exact.js"></script>
+  <script src="js/world-sprites.js"></script>
+  <script src="js/world-map.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

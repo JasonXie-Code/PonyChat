@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-85.0 -28.0 70.0 80.0"><g>
+<!-- Reshaped standard-neck Celestia golden collar (90° side profile, regal chest drape + zero back wing float!) -->
+<path d="M-23.5 -24.0 Q-33.5 -10.5 -53.0 -1.5 Q-69.5 4.5 -80.0 11.5 Q-81.0 24.5 -74.5 36.5 Q-69.0 45.0 -60.5 48.5 Q-59.5 32.0 -45.0 19.0 Q-29.5 6.5 -18.5 -7.0 Q-16.5 -16.5 -23.5 -24.0 Z" fill="#ffe59d" stroke="#e8c072" stroke-width="2.5" stroke-linejoin="round"/>
+<!-- Royal gold spiral scrollwork following standard pony neck curve -->
+<path d="M-24.0 -17.0 Q-20.5 -13.0 -24.0 -8.5 Q-28.0 -4.5 -32.5 -7.5 Q-35.0 -10.0 -32.0 -12.5 Q-29.5 -14.0 -28.0 -11.0" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-34.0 -3.5 Q-32.5 3.0 -39.0 5.5 Q-45.5 7.0 -47.5 2.0 Q-49.0 -1.5 -44.5 -2.5 Q-41.5 -3.0 -41.5 0.0" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-49.5 7.0 Q-47.5 14.5 -54.5 18.0 Q-61.5 20.5 -64.5 15.5 Q-66.5 12.0 -62.0 10.5 Q-59.0 10.0 -59.0 13.0" fill="none" stroke="#fbd384" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-64.5 23.5 Q-59.0 28.5 -61.5 35.0 Q-64.5 39.5 -68.5 36.5" fill="none" stroke="#fbd384" stroke-width="1.9" stroke-linecap="round"/>
+<!-- Side-profile faceted purple jewel flush against rounded chest -->
+<g>
+<polygon points="-79.0,11.0 -71.5,23.0 -74.0,38.0 -81.0,26.5" fill="#9e5db5" stroke="#693c7a" stroke-width="1.7" stroke-linejoin="round"/>
+<polygon points="-79.0,11.0 -75.5,20.5 -78.2,24.8 -81.0,26.5" fill="#e0a0e3"/>
+<polygon points="-75.5,20.5 -71.5,23.0 -74.0,38.0 -78.2,24.8" fill="#bd62c9"/>
+<polygon points="-78.2,24.8 -74.0,38.0 -81.0,26.5" fill="#844998"/>
+<polygon points="-77.8,20.0 -74.5,23.2 -76.0,29.0 -78.8,24.2" fill="#c872d2"/>
+</g>
+</g></svg>

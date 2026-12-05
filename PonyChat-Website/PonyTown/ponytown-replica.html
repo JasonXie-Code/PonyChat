@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1:1 Pony Town 原版风格像素小马复刻</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #23252a;
+      color: #edf2f7;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      padding: 18px 20px 44px;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: #2c2f36;
+      border: 1px solid #3d424d;
+      border-radius: 10px;
+    }
+    .header h1 { font-size: 19px; color: #ffffff; }
+    .header p { font-size: 12.5px; color: #aeb8c7; margin-top: 4px; }
+    .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      padding: 7px 13px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f0f6ff;
+      background: #3a404c;
+      border: 1px solid #525b6e;
+      transition: background 0.14s;
+    }
+    .nav-btn:hover { background: #4a5366; }
+
+    /* Authentic Pony Town Editor-Style White Preview Cards! */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .pt-card {
+      background: #2c2f36;
+      border: 2px solid #3c414d;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, transform 0.12s;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    }
+    .pt-card:hover { border-color: #6bc4f5; transform: translateY(-2px); }
+    .pt-card.active { border-color: #ffd659; }
+
+    .pt-stage {
+      position: relative;
+      background: #ffffff;
+      height: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .pt-stage.snow-bg {
+      background: linear-gradient(180deg, #cce4f7 0%, #e7f3fc 56%, #dfd3bc 56%, #d9ccb4 84%, #e5f2fb 84%);
+    }
+    .pt-name-pixel {
+      position: absolute;
+      top: 18px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow:
+        -2px -2px 0 #4d4d4d, 2px -2px 0 #4d4d4d,
+        -2px  2px 0 #4d4d4d, 2px  2px 0 #4d4d4d,
+         0px  2px 0 #4d4d4d, 2px  0px 0 #4d4d4d;
+      font-family: "Consolas", "Microsoft YaHei", monospace;
+    }
+    .pt-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      margin-top: 22px;
+    }
+    /* Exact Pony Town bottom dark toolbar strip under the white preview! */
+    .pt-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #23262b;
+      border-top: 1px solid #3a3e47;
+      font-size: 12px;
+    }
+    .pt-tag { color: #b7c4d6; }
+    .pt-pick {
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid #596275;
+      background: #363b46;
+      color: #f2f7ff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pt-card.active .pt-pick {
+      background: #ffd659;
+      border-color: #fff2b2;
+      color: #1f1b24;
+    }
+
+    /* Controls strip */
+    .ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      padding: 10px 14px;
+      background: #2c2f36;
+      border: 1px solid #3d424d;
+      border-radius: 8px;
+    }
+    .ctrl-grp { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .ctrl-lbl { font-size: 12px; color: #9fb0c7; font-weight: 600; margin-right: 3px; }
+    .btn {
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid #4d5464;
+      background: #353943;
+      color: #eef5ff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #464c5a; }
+    .btn.active {
+      background: #2298d6;
+      border-color: #8fe0ff;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Live Playable Winter Snow Stage */
+    .play-box {
+      background: #2c2f36;
+      border: 1px solid #3d424d;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .play-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #23262b;
+      border-bottom: 1px solid #3a3e47;
+    }
+    .play-top h2 { font-size: 14px; color: #ffffff; }
+    .play-wrap { position: relative; height: 348px; background: #e3f1fb; }
+    #play-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .play-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(24, 28, 38, 0.78);
+      font-size: 11.5px;
+      color: #eef6ff;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .cards-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div>
+        <h1>🎯 1:1 复刻 Pony Town 官方样式 · 像素小马</h1>
+        <p>严格还原 Pony Town 3/4 双眼微侧视角、纯黑高对比眼框、15px 修长渐变马腿、干净二阶色块阴影与饱满大尾（支持实时换姿与雪地试走）</p>
+      </div>
+      <div class="nav-btns">
+        <a class="nav-btn" href="ponyville-map.html">🗺️ S1–S3 小马谷完整地图</a>
+        <a class="nav-btn" href="pony-creator.html">🎨 角色捏脸工坊</a>
+        <a class="nav-btn" href="certified-characters.html">🌟 27 位认证角色图鉴</a>
+        <a class="nav-btn" href="index.html">❄️ 冬日广场</a>
+        <a class="nav-btn" href="styles-gallery.html">✨ 5 款画风对比</a>
+      </div>
+    </header>
+
+    <section class="ctrl-bar">
+      <div class="ctrl-grp">
+        <span class="ctrl-lbl">姿态动作</span>
+        <button class="btn pose-btn active" data-pose="idle">站立待机</button>
+        <button class="btn pose-btn" data-pose="walk">漫步 Walk</button>
+        <button class="btn pose-btn" data-pose="trot">小跑 Trot</button>
+        <button class="btn pose-btn" data-pose="sit">坐下 Sit</button>
+        <button class="btn pose-btn" data-pose="lie">趴下 Lie</button>
+        <button class="btn pose-btn" data-pose="happy">开心笑</button>
+        <button class="btn pose-btn" data-pose="blink">眨眼</button>
+      </div>
+      <div class="ctrl-grp">
+        <span class="ctrl-lbl">预览倍率</span>
+        <button class="btn zoom-btn" data-zoom="3">3x</button>
+        <button class="btn zoom-btn active" data-zoom="4">4x (同截图)</button>
+        <button class="btn zoom-btn" data-zoom="5">5x</button>
+      </div>
+      <div class="ctrl-grp">
+        <span class="ctrl-lbl">外观选项</span>
+        <button id="btn-bg" class="btn">❄️ 切换雪地背景</button>
+        <button id="btn-flip" class="btn">⇄ 翻转朝向</button>
+        <button id="btn-alicorn" class="btn active">🪽 紫悦：天角兽</button>
+        <button id="btn-scarf" class="btn">🧣 冬日围巾</button>
+      </div>
+    </section>
+
+    <section class="cards-3" id="cards-grid"></section>
+
+    <section class="play-box">
+      <div class="play-top">
+        <h2>❄️ 1:1 Pony Town 像素小马 · 冬日雪地实时试走场（<span id="active-char-label">青云小马</span> 领队）</h2>
+        <div class="ctrl-grp">
+          <button id="sb-sit" class="btn">🪑 坐下 (C)</button>
+          <button id="sb-lie" class="btn">💤 趴下 (X)</button>
+          <button id="sb-hop" class="btn">✨ 跳跃 (Space)</button>
+          <button id="sb-boop" class="btn">🐽 贴贴 (B)</button>
+        </div>
+      </div>
+      <div class="play-wrap">
+        <canvas id="play-canvas" width="1140" height="348"></canvas>
+        <div class="play-hint">1:1 统一像素网格（环境与角色完全等像素密度）· WASD / 方向键 或点击雪地移动 · 点击上方卡片切换领队！</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/ponytown-exact.js"></script>
+  <script src="js/world-sprites.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const state = {
+        pose: 'idle',
+        zoom: 4,
+        snowBg: false,
+        facingRight: false,
+        alicorn: true,
+        scarf: false,
+        activeId: 'cyan'
+      };
+
+      const presets = window.PonyTownExact.EXACT_PRESETS;
+      const worldSprites = window.WorldSprites.createWorldSprites();
+      const cardNodes = new Map();
+      const banks = new Map();
+
+      function rebuildBanks() {
+        presets.forEach(p => {
+          const cfg = Object.assign({}, p, {
+            species: p.id === 'twilight' ? (state.alicorn ? 'alicorn' : 'unicorn') : p.species,
+            scarf: state.scarf
+          });
+          banks.set(p.id, new window.PonyTownExact.PonyTownExactBank(cfg));
+        });
+      }
+      rebuildBanks();
+
+      const grid = document.getElementById('cards-grid');
+      const labels = {
+        cyan: { title: 'Jason Xie', desc: '1:1 原版截图复刻 · 陆马' },
+        twilight: { title: 'Twilight', desc: '紫悦 · 齐刘海紫红挑染' },
+        pinkie: { title: 'Pinkie Pie', desc: '碧琪 · 蓬松棉花糖卷鬃' }
+      };
+
+      presets.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'pt-card' + (p.id === state.activeId ? ' active' : '');
+        card.dataset.id = p.id;
+        card.innerHTML = `
+          <div class="pt-stage">
+            <div class="pt-name-pixel">${labels[p.id].title}</div>
+            <canvas class="pt-canvas" width="288" height="288"></canvas>
+          </div>
+          <div class="pt-toolbar">
+            <span class="pt-tag">${labels[p.id].desc}</span>
+            <button class="pt-pick">${p.id === state.activeId ? '⭐ 当前操控' : '选我试走'}</button>
+          </div>
+        `;
+        const selectChar = () => {
+          state.activeId = p.id;
+          document.getElementById('active-char-label').textContent = p.name;
+          document.querySelectorAll('.pt-card').forEach(el => {
+            const on = el.dataset.id === p.id;
+            el.classList.toggle('active', on);
+            el.querySelector('.pt-pick').textContent = on ? '⭐ 当前操控' : '选我试走';
+          });
+        };
+        card.querySelector('.pt-stage').addEventListener('click', selectChar);
+        card.querySelector('.pt-pick').addEventListener('click', selectChar);
+        grid.appendChild(card);
+        cardNodes.set(p.id, { card, stage: card.querySelector('.pt-stage'), canvas: card.querySelector('.pt-canvas') });
+      });
+
+      // Controls
+      document.querySelectorAll('.pose-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.pose = b.dataset.pose;
+          document.querySelectorAll('.pose-btn').forEach(x => x.classList.toggle('active', x === b));
+        });
+      });
+      document.querySelectorAll('.zoom-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.zoom = Number(b.dataset.zoom);
+          document.querySelectorAll('.zoom-btn').forEach(x => x.classList.toggle('active', x === b));
+        });
+      });
+      document.getElementById('btn-bg').addEventListener('click', (e) => {
+        state.snowBg = !state.snowBg;
+        e.target.classList.toggle('active', state.snowBg);
+        cardNodes.forEach(n => n.stage.classList.toggle('snow-bg', state.snowBg));
+      });
+      document.getElementById('btn-flip').addEventListener('click', (e) => {
+        state.facingRight = !state.facingRight;
+        e.target.classList.toggle('active', state.facingRight);
+      });
+      document.getElementById('btn-alicorn').addEventListener('click', (e) => {
+        state.alicorn = !state.alicorn;
+        e.target.classList.toggle('active', state.alicorn);
+        e.target.textContent = state.alicorn ? '🪽 紫悦：天角兽' : '🦄 紫悦：独角兽';
+        rebuildBanks();
+      });
+      document.getElementById('btn-scarf').addEventListener('click', (e) => {
+        state.scarf = !state.scarf;
+        e.target.classList.toggle('active', state.scarf);
+        rebuildBanks();
+      });
+
+      // Playable mini snow stage with all 3 ponies on ONE shared 1:1 logical pixel canvas (ZERO mixels!)
+      const playCanvas = document.getElementById('play-canvas');
+      const pctx = playCanvas.getContext('2d');
+      const STAGE_SCALE = 3; // Uniform 3x integer pixel zoom for EVERYTHING (ground, props, trees, benches, ponies!)
+      const LOG_W = Math.floor(playCanvas.width / STAGE_SCALE);  // 380 logical px
+      const LOG_H = Math.floor(playCanvas.height / STAGE_SCALE); // 116 logical px
+      const stageBuf = document.createElement('canvas');
+      stageBuf.width = LOG_W;
+      stageBuf.height = LOG_H;
+      const sctx = stageBuf.getContext('2d');
+      sctx.imageSmoothingEnabled = false;
+
+      // Pre-bake 1:1 Pony Town scalloped snowy meadow & sandy path ground buffer!
+      const bgBuf = document.createElement('canvas');
+      bgBuf.width = LOG_W;
+      bgBuf.height = LOG_H;
+      const bctx = bgBuf.getContext('2d');
+      bctx.imageSmoothingEnabled = false;
+      (function bakeStageGround() {
+        // Snowy ground top-down (Pony Town style — no tiny sub-pixels!)
+        bctx.fillStyle = '#ddeefa';
+        bctx.fillRect(0, 0, LOG_W, LOG_H);
+        // Subtle Pony Town snowy meadow tufts (1:1 logical pixels!)
+        for (let i = 0; i < 65; i++) {
+          const gx = (i * 59 + 17) % (LOG_W - 8) + 4;
+          const gy = (i * 31 + 9) % (LOG_H - 8) + 4;
+          bctx.fillStyle = i % 2 === 0 ? '#eef7ff' : '#c6dfef';
+          bctx.fillRect(gx, gy, 3, 1);
+          bctx.fillRect(gx + 1, gy - 1, 1, 1);
+        }
+        // Organic Pony Town scalloped sandy path band (y ~ 64..102)
+        for (let x = 0; x < LOG_W; x++) {
+          const topScallop = 65 + Math.round(Math.sin(x * 0.16) * 2.2 + Math.cos(x * 0.07) * 1.4);
+          const botScallop = 102 + Math.round(Math.sin(x * 0.14 + 1.4) * 2.0 + Math.cos(x * 0.08) * 1.2);
+          // Warm sandy path fill
+          bctx.fillStyle = '#e2d4b5';
+          bctx.fillRect(x, topScallop, 1, botScallop - topScallop);
+          // Soft 1px overhang shadow under north snow lip (just like official Pony Town!)
+          bctx.fillStyle = '#c9b898';
+          bctx.fillRect(x, topScallop, 1, 2);
+          // Crisp snow lip border
+          bctx.fillStyle = '#a4c0d8';
+          bctx.fillRect(x, topScallop - 1, 1, 1);
+          bctx.fillRect(x, botScallop, 1, 1);
+          bctx.fillStyle = '#f5fbff';
+          bctx.fillRect(x, topScallop - 2, 1, 1);
+          bctx.fillRect(x, botScallop + 1, 1, 1);
+        }
+        // Authentic Pony Town 1:1 path pebbles (3x2 rounded dots!)
+        for (let i = 0; i < 26; i++) {
+          const px = (i * 47 + 13) % (LOG_W - 10) + 5;
+          const py = 70 + ((i * 19) % 28);
+          bctx.fillStyle = '#c8b693';
+          bctx.fillRect(px, py, 3, 2);
+          bctx.fillStyle = '#efe4ca';
+          bctx.fillRect(px, py, 2, 1);
+        }
+      })();
+
+      const keys = new Set();
+      const actors = {
+        cyan: { x: 190, y: 86, vx: 0, vy: 0, z: 0, vz: 0, right: false, posture: 'stand', boop: 0, target: null, speech: null },
+        twilight: { x: 122, y: 84, vx: 0, vy: 0, z: 0, vz: 0, right: true, posture: 'stand', boop: 0, target: null, speech: null },
+        pinkie: { x: 258, y: 87, vx: 0, vy: 0, z: 0, vz: 0, right: false, posture: 'stand', boop: 0, target: null, speech: null }
+      };
+      const flakes = Array.from({ length: 38 }, () => ({
+        x: Math.random(), y: Math.random(), vy: 0.14 + Math.random() * 0.16, vx: -0.04, size: Math.random() > 0.78 ? 2 : 1
+      }));
+      const hearts = [];
+
+      window.addEventListener('keydown', (e) => {
+        if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          if (document.activeElement === document.body) e.preventDefault();
+        }
+        keys.add(e.code);
+        if (e.repeat) return;
+        const me = actors[state.activeId];
+        if (e.code === 'Space' && me.z <= 0.5) { me.posture = 'stand'; me.vz = 105; me.z = 0.5; }
+        if (e.code === 'KeyC') { me.posture = me.posture === 'sit' ? 'stand' : 'sit'; me.target = null; }
+        if (e.code === 'KeyX') { me.posture = me.posture === 'lie' ? 'stand' : 'lie'; me.target = null; }
+        if (e.code === 'KeyB') triggerBoop();
+      });
+      window.addEventListener('keyup', e => keys.delete(e.code));
+      window.addEventListener('blur', () => keys.clear());
+
+      function triggerBoop() {
+        const me = actors[state.activeId];
+        me.boop = 0.65;
+        hearts.push({ x: me.x, y: me.y - 34, life: 1.2 });
+        Object.entries(actors).forEach(([id, a]) => {
+          if (id === state.activeId) return;
+          if (Math.hypot(a.x - me.x, a.y - me.y) < 95) {
+            a.boop = 0.85;
+            a.right = me.x > a.x;
+            a.speech = {
+              text: id === 'pinkie' ? 'Boop!! 原版画风也太可爱啦 💖' : id === 'twilight' ? '暖炉夜快乐，好还原呀 ✨' : '嘿嘿，跟截图一模一样吧！❄️',
+              timer: 3.4
+            };
+          }
+        });
+      }
+
+      document.getElementById('sb-sit').addEventListener('click', () => {
+        const me = actors[state.activeId];
+        me.posture = me.posture === 'sit' ? 'stand' : 'sit'; me.target = null;
+      });
+      document.getElementById('sb-lie').addEventListener('click', () => {
+        const me = actors[state.activeId];
+        me.posture = me.posture === 'lie' ? 'stand' : 'lie'; me.target = null;
+      });
+      document.getElementById('sb-hop').addEventListener('click', () => {
+        const me = actors[state.activeId];
+        if (me.z <= 0.5) { me.posture = 'stand'; me.vz = 105; me.z = 0.5; }
+      });
+      document.getElementById('sb-boop').addEventListener('click', triggerBoop);
+
+      playCanvas.addEventListener('pointerdown', (e) => {
+        const r = playCanvas.getBoundingClientRect();
+        const tx = ((e.clientX - r.left) / r.width) * LOG_W;
+        const ty = ((e.clientY - r.top) / r.height) * LOG_H;
+        const me = actors[state.activeId];
+        me.target = { x: Math.max(24, Math.min(LOG_W - 24, tx)), y: Math.max(66, Math.min(LOG_H - 10, ty)) };
+        me.posture = 'stand';
+      });
+
+      let t = 0, last = performance.now();
+      function loop(now) {
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
+        last = now;
+        t += dt;
+
+        // 1. Render 3 Studio Preview Cards!
+        const fps = state.pose === 'trot' ? 9.5 : (state.pose === 'walk' ? 6.2 : 1.5);
+        const fr = Math.floor(t * fps);
+        const magicFr = Math.floor(t * 7.5) % 8;
+        presets.forEach((p, idx) => {
+          const node = cardNodes.get(p.id);
+          const ctx = node.canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, node.canvas.width, node.canvas.height);
+
+          const bank = banks.get(p.id);
+          let pose = state.pose, eye = 'open';
+          if (pose === 'blink') { pose = 'idle'; eye = 'blink'; }
+          else if (pose === 'happy') { pose = 'happy'; eye = 'happy'; }
+          else if (pose === 'idle') {
+            // Natural periodic blink every ~3.5s
+            const cyc = (t + idx * 1.1) % 3.8;
+            if (cyc > 3.65) eye = 'blink';
+            else if (cyc > 3.58) eye = 'half';
+          }
+          const img = bank.getFrame(pose, fr % 6, eye, false, state.facingRight, true, magicFr);
+          const sc = state.zoom;
+          const dw = 64 * sc, dh = 64 * sc;
+          const dx = Math.round((node.canvas.width - dw) / 2);
+          const dy = Math.round((node.canvas.height - dh) / 2) + 8;
+          ctx.drawImage(img, 0, 0, 64, 64, dx, dy, dw, dh);
+        });
+
+        // 2. Update Playable Winter Stage!
+        const me = actors[state.activeId];
+        let mx = 0, my = 0;
+        if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
+        if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+        if (keys.has('KeyW') || keys.has('ArrowUp')) my -= 1;
+        if (keys.has('KeyS') || keys.has('ArrowDown')) my += 1;
+        if (mx || my) {
+          const l = Math.hypot(mx, my); mx /= l; my /= l;
+          me.target = null; me.posture = 'stand';
+        } else if (me.target) {
+          const dx = me.target.x - me.x, dy = me.target.y - me.y, d = Math.hypot(dx, dy);
+          if (d < 4) me.target = null; else { mx = dx / d; my = dy / d; }
+        }
+        me.vx += (mx * 82 - me.vx) * Math.min(1, 12 * dt);
+        me.vy += (my * 62 - me.vy) * Math.min(1, 12 * dt);
+        if (Math.abs(mx) > 0.1) me.right = mx > 0;
+        me.x = Math.max(24, Math.min(LOG_W - 24, me.x + me.vx * dt));
+        me.y = Math.max(66, Math.min(LOG_H - 10, me.y + me.vy * dt));
+        if (me.z > 0 || me.vz !== 0) {
+          me.z += me.vz * dt; me.vz -= 390 * dt;
+          if (me.z <= 0) { me.z = 0; me.vz = 0; }
+        }
+
+        // Companions gently follow at comfortable spacing
+        let slot = 0;
+        Object.entries(actors).forEach(([id, a]) => {
+          if (a.boop > 0) a.boop = Math.max(0, a.boop - dt);
+          if (a.speech) { a.speech.timer -= dt; if (a.speech.timer <= 0) a.speech = null; }
+          if (id === state.activeId) return;
+          slot++;
+          const gx = me.x + (slot === 1 ? -54 : 54);
+          const gy = me.y + (slot === 1 ? -3 : 3);
+          const dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy);
+          if (d > 14) {
+            a.posture = 'stand';
+            a.vx += ((dx / d) * Math.min(72, d * 1.9) - a.vx) * Math.min(1, 8 * dt);
+            a.vy += ((dy / d) * Math.min(54, d * 1.5) - a.vy) * Math.min(1, 8 * dt);
+            if (Math.abs(a.vx) > 5) a.right = a.vx > 0;
+          } else {
+            a.vx *= Math.max(0, 1 - 10 * dt);
+            a.vy *= Math.max(0, 1 - 10 * dt);
+            a.right = me.x > a.x;
+          }
+          a.x = Math.max(24, Math.min(LOG_W - 24, a.x + a.vx * dt));
+          a.y = Math.max(66, Math.min(LOG_H - 10, a.y + a.vy * dt));
+        });
+
+        for (let i = hearts.length - 1; i >= 0; i--) {
+          hearts[i].life -= dt; hearts[i].y -= 14 * dt;
+          if (hearts[i].life <= 0) hearts.splice(i, 1);
+        }
+
+        // 3. Render Playable Winter Stage onto 1:1 Logical Pixel Buffer (ZERO mixels!)
+        sctx.imageSmoothingEnabled = false;
+        sctx.drawImage(bgBuf, 0, 0);
+
+        // Depth-sorted render list: props + ponies ALL at exact 1:1 logical pixels!
+        const drawList = [
+          { y: 58, draw: () => { const sp = worldSprites.pineSmall; sctx.drawImage(sp.canvas, Math.round(44 - sp.anchorX), Math.round(58 - sp.anchorY)); } },
+          { y: 56, draw: () => { const sp = worldSprites.bench; sctx.drawImage(sp.canvas, Math.round(190 - sp.anchorX), Math.round(56 - sp.anchorY)); } },
+          { y: 60, draw: () => { const sp = worldSprites.lantern; sctx.drawImage(sp.canvas, Math.round(148 - sp.anchorX), Math.round(60 - sp.anchorY)); } },
+          { y: 61, draw: () => { const sp = worldSprites.snowman; sctx.drawImage(sp.canvas, Math.round(334 - sp.anchorX), Math.round(61 - sp.anchorY)); } }
+        ];
+
+        const labelQueue = [];
+        for (const [id, a] of Object.entries(actors)) {
+          drawList.push({
+            y: a.y,
+            draw: () => {
+              const spd = Math.hypot(a.vx, a.vy);
+              let pose = 'idle', frIdx = Math.floor(t * 1.4) % 2, eye = 'open';
+              if (a.z > 1) { pose = 'hop'; frIdx = 0; }
+              else if (a.boop > 0) { pose = 'happy'; eye = 'happy'; }
+              else if (spd > 10) { pose = 'trot'; frIdx = Math.floor(t * 10.5) % 6; }
+              else if (a.posture === 'sit') pose = 'sit';
+              else if (a.posture === 'lie') { pose = 'lie'; eye = 'sleepy'; }
+
+              const img = banks.get(id).getFrame(pose, frIdx, eye, false, a.right, true, magicFr);
+              const cxOff = a.right ? (64 - 35) : 35;
+              const px = Math.round(a.x - cxOff);
+              const py = Math.round(a.y - 58 - a.z * 0.75);
+              sctx.drawImage(img, px, py);
+              labelQueue.push({ id, a, topY: py });
+            }
+          });
+        }
+        drawList.sort((a, b) => a.y - b.y);
+        for (const item of drawList) item.draw();
+
+        // 1:1 Logical Pixel Floating Hearts!
+        for (const ht of hearts) {
+          const hx = Math.round(ht.x), hy = Math.round(ht.y);
+          sctx.fillStyle = '#ff5e92';
+          sctx.fillRect(hx - 2, hy - 1, 2, 2); sctx.fillRect(hx + 1, hy - 1, 2, 2);
+          sctx.fillRect(hx - 2, hy, 5, 2); sctx.fillRect(hx - 1, hy + 2, 3, 1);
+          sctx.fillRect(hx, hy + 3, 1, 1);
+        }
+
+        // 1:1 Logical Pixel Snowflakes!
+        sctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        for (const fl of flakes) {
+          const fx = Math.floor(((fl.x + t * fl.vx) % 1 + 1) % 1 * LOG_W);
+          const fy = Math.floor(((fl.y + t * fl.vy) % 1) * LOG_H);
+          sctx.fillRect(fx, fy, fl.size, fl.size);
+        }
+
+        // Blit the entire 1:1 logical pixel world cleanly by uniform STAGE_SCALE (3x)!
+        pctx.imageSmoothingEnabled = false;
+        pctx.clearRect(0, 0, playCanvas.width, playCanvas.height);
+        pctx.drawImage(stageBuf, 0, 0, LOG_W, LOG_H, 0, 0, LOG_W * STAGE_SCALE, LOG_H * STAGE_SCALE);
+
+        // Crisp UI nameplates (above head) & speech bubbles on top
+        for (const { id, a, topY } of labelQueue) {
+          const sxPos = Math.round(a.x * STAGE_SCALE);
+          const nameY = Math.max(14, Math.round(topY * STAGE_SCALE) + 8);
+          pctx.font = '600 12px "Microsoft YaHei", sans-serif';
+          pctx.textAlign = 'center';
+          const nm = labels[id].title + (id === state.activeId ? ' ★' : '');
+          pctx.fillStyle = 'rgba(20, 26, 38, 0.8)';
+          pctx.fillText(nm, sxPos + 1, nameY + 1);
+          pctx.fillStyle = id === state.activeId ? '#ffe985' : '#ffffff';
+          pctx.fillText(nm, sxPos, nameY);
+
+          if (a.speech) {
+            const tw = pctx.measureText(a.speech.text).width + 18;
+            const bx = Math.round(sxPos - tw / 2), by = Math.max(4, nameY - 36);
+            pctx.fillStyle = 'rgba(24, 28, 40, 0.9)';
+            pctx.fillRect(bx, by, tw, 24);
+            pctx.fillStyle = '#ffffff';
+            pctx.fillText(a.speech.text, sxPos, by + 16);
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

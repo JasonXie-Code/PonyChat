@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-73.0 -106.0 56.0 58.0"><g transform="translate(-45.5,-81.5) rotate(10) scale(0.88)">
+<!-- Back/lower left notched ribbon streamer -->
+<path d="M-3.5 3.5 Q-10.0 14.5 -14.0 28.5 L-7.0 23.0 L-1.0 29.0 Q1.5 16.5 2.0 4.5 Z" fill="#9d6cce" stroke="#8455b6" stroke-width="2.0" stroke-linejoin="round"/>
+<!-- Near/right notched ribbon streamer -->
+<path d="M3.5 3.0 Q12.0 13.0 18.5 24.5 L11.5 21.5 L8.5 29.5 Q5.5 16.5 0.5 5.0 Z" fill="#9d6cce" stroke="#8455b6" stroke-width="2.0" stroke-linejoin="round"/>
+<!-- Far-left foreshortened bow loop -->
+<path d="M-2.5 -1.5 Q-13.5 -19.0 -20.5 -16.0 Q-26.5 -13.5 -21.5 -1.5 Q-17.5 8.5 -5.0 4.0 Z" fill="#9d6cce" stroke="#8455b6" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M-6.0 -2.5 Q-13.0 -9.0 -17.5 -8.0 Q-13.5 -5.0 -7.0 -0.5 Z" fill="#c7ace3"/>
+<path d="M-6.5 1.0 Q-13.5 1.0 -18.0 3.0 Q-13.0 3.5 -6.5 2.5 Z" fill="#c7ace3"/>
+<!-- Near-right fuller bow loop (3/4 perspective) -->
+<path d="M2.5 -3.0 Q12.0 -22.5 21.5 -19.0 Q28.5 -16.0 25.0 -2.0 Q21.5 10.0 5.5 4.0 Z" fill="#9d6cce" stroke="#8455b6" stroke-width="2.0" stroke-linejoin="round"/>
+<path d="M6.0 -3.5 Q14.5 -11.0 20.0 -9.5 Q15.0 -6.0 7.5 -1.0 Z" fill="#c7ace3"/>
+<path d="M7.0 0.5 Q15.0 0.5 20.5 2.5 Q14.5 3.5 7.0 2.0 Z" fill="#c7ace3"/>
+<!-- 5-petal white blossom over knot -->
+<g transform="translate(0.5,-1.5) scale(1.12)">
+<path d="M0.0 -10.5 C3.8 -12.0 7.2 -8.0 4.2 -3.2 C9.0 -4.8 11.8 0.5 7.2 3.4 C10.2 7.4 5.2 11.2 1.2 6.8 C-1.5 11.5 -7.5 9.2 -5.2 4.2 C-10.5 4.8 -11.2 -1.8 -5.8 -3.2 C-9.2 -7.6 -4.2 -12.0 0.0 -10.5 Z" fill="#ffffff" stroke="#d0d0f2" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="0.2" cy="-0.4" r="3.6" fill="#fef189" stroke="#f1be74" stroke-width="1.5"/>
+</g>
+</g></svg>

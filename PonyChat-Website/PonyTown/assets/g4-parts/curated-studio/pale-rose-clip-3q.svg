@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70.0 -104.0 48.0 48.0"><g transform="translate(-46.0,-80.5) rotate(6) scale(0.90)">
+<!-- 4 dainty pointed green leaves fanning behind the white rose -->
+<path d="M-5.5 -7.0 Q-16.0 -14.5 -21.0 -9.5 Q-15.0 -2.5 -6.5 -2.0 Z" fill="#6cc64d" stroke="#53a838" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M5.5 -8.5 Q16.5 -17.0 22.5 -11.5 Q17.0 -3.5 7.5 -2.5 Z" fill="#6cc64d" stroke="#53a838" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M-2.0 8.0 Q-9.0 17.5 -4.5 22.0 Q3.5 17.0 4.5 8.5 Z" fill="#6cc64d" stroke="#53a838" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M7.5 4.0 Q17.0 6.5 21.5 12.0 Q12.5 13.5 5.5 8.5 Z" fill="#6cc64d" stroke="#53a838" stroke-width="1.6" stroke-linejoin="round"/>
+<!-- Organic scalloped outer white rose petals (matching pale-rose-clip.svg DHX silhouette!) -->
+<path d="M-13.5 -5.5 Q-17.5 -13.5 -8.5 -14.5 Q-6.5 -18.5 1.5 -15.5 Q7.5 -17.5 11.5 -11.0 Q17.5 -9.5 14.5 -1.5 Q18.5 5.5 10.5 10.5 Q7.0 16.5 -1.5 14.0 Q-8.0 16.5 -12.0 10.0 Q-18.0 7.0 -14.5 0.0 Q-17.5 -3.0 -13.5 -5.5 Z" fill="#ffffff" stroke="#c3c3ea" stroke-width="2.2" stroke-linejoin="round"/>
+<!-- Mid-layer cupped rose petals -->
+<path d="M-10.5 -3.0 Q-11.5 -10.5 -3.0 -11.5 Q5.5 -12.5 10.0 -5.5 Q12.5 2.0 6.5 7.5 Q0.5 11.5 -7.0 8.0 Q-12.0 4.5 -10.5 -3.0 Z" fill="#ffffff" stroke="#d0d0f2" stroke-width="2.0" stroke-linejoin="round"/>
+<!-- Iconic inner spiral rose heart -->
+<path d="M-6.5 -3.5 Q-6.5 -8.5 0.0 -8.5 Q6.5 -8.0 7.0 -1.5 Q7.0 4.5 0.5 5.5 Q-5.5 6.0 -7.5 1.0" fill="none" stroke="#d0d0f2" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M-3.5 -2.5 Q-3.0 -5.5 1.0 -5.0 Q4.2 -4.2 3.8 0.0 Q3.2 3.0 -0.5 2.8 Q-3.8 2.4 -3.8 -0.8 Q-3.5 -2.5 -0.8 -2.2 Q1.2 -2.0 0.8 0.0" fill="none" stroke="#c3c3ea" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M-13.0 2.0 Q-9.5 6.5 -4.0 8.5 M8.0 -9.0 Q11.5 -4.0 10.5 2.5 M-8.0 -11.0 Q-2.0 -13.0 4.5 -10.5" fill="none" stroke="#d0d0f2" stroke-width="1.4" stroke-linecap="round"/>
+</g></svg>

@@ -1,0 +1,895 @@
+[
+  {
+    "id": "amethyst-star-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Amethyst Star",
+    "file": "amethyst-star-cutie-mark.svg",
+    "viewBox": [
+      -64.75,
+      -53.98,
+      129.49,
+      108.48
+    ],
+    "anchor": [
+      0.0,
+      0.26
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/amethyst-star.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/daaeeju",
+      "url": "https://mlpvector.club/cg/pony/v/174-Amethyst-Star"
+    },
+    "colorMap": {
+      "primary": [
+        "#e0f5f1"
+      ],
+      "primaryOutline": [
+        "#6bb1b6",
+        "#89decc"
+      ],
+      "secondary": [
+        "#d3f2ec",
+        "#b3efdd",
+        "#bef1e3",
+        "#a6e6d9",
+        "#defff6"
+      ]
+    }
+  },
+  {
+    "id": "braeburn-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Braeburn",
+    "file": "braeburn-cutie-mark.svg",
+    "viewBox": [
+      107.42,
+      3.91,
+      787.11,
+      992.19
+    ],
+    "anchor": [
+      500.98,
+      500.01
+    ],
+    "targetWidth": 20.63,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/braeburn.svg",
+      "detail": "MLP Vector Club / WentTheFox / http://fav.me/d9zls6n",
+      "url": "https://mlpvector.club/cg/pony/v/121-Braeburn"
+    },
+    "colorMap": {
+      "primary": [
+        "#de3825"
+      ],
+      "secondary": [
+        "#41311a"
+      ]
+    }
+  },
+  {
+    "id": "cheese-sandwich-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Cheese Sandwich",
+    "file": "cheese-sandwich-cutie-mark.svg",
+    "viewBox": [
+      12.7,
+      31.78,
+      795.39,
+      635.51
+    ],
+    "anchor": [
+      410.39,
+      349.53
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/cheese-sandwich.svg",
+      "detail": "MLP Vector Club / masemj / http://fav.me/d74od89",
+      "url": "https://mlpvector.club/cg/pony/v/46-Cheese-Sandwich"
+    },
+    "colorMap": {
+      "primary": [
+        "#e1d4ac"
+      ],
+      "primaryOutline": [
+        "#744126",
+        "#25150d",
+        "#8e7a50",
+        "#be916d"
+      ],
+      "secondary": [
+        "#ffff13"
+      ]
+    }
+  },
+  {
+    "id": "cherry-jubilee-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Cherry Jubilee",
+    "file": "cherry-jubilee-cutie-mark.svg",
+    "viewBox": [
+      5.01,
+      4.05,
+      68.94,
+      113.18
+    ],
+    "anchor": [
+      39.48,
+      60.64
+    ],
+    "targetWidth": 16.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/cherry-jubilee.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/ddyi7xm",
+      "url": "https://mlpvector.club/cg/pony/v/479-Cherry-Jubilee"
+    },
+    "colorMap": {
+      "primary": [
+        "#b61143"
+      ],
+      "primaryOutline": [
+        "#880b30"
+      ],
+      "secondary": [
+        "#413525"
+      ],
+      "accent": [
+        "#4b932c",
+        "#174406",
+        "#faffff"
+      ]
+    }
+  },
+  {
+    "id": "cloud-chaser-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Cloud Chaser",
+    "file": "cloud-chaser-cutie-mark.svg",
+    "viewBox": [
+      27.34,
+      488.28,
+      1945.31,
+      1023.44
+    ],
+    "anchor": [
+      1000.0,
+      1000.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/cloud-chaser.svg",
+      "detail": "MLP Vector Club / WentTheFox / http://fav.me/da7y90w",
+      "url": "https://mlpvector.club/cg/pony/v/100-Cloud-Chaser"
+    },
+    "colorMap": {
+      "primary": [
+        "#d2f0ff"
+      ],
+      "secondary": [
+        "#85c3ed"
+      ],
+      "accent": [
+        "#f2eba5"
+      ]
+    }
+  },
+  {
+    "id": "cozy-glow-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Cozy Glow",
+    "file": "cozy-glow-cutie-mark.svg",
+    "viewBox": [
+      716.15,
+      39.06,
+      5286.46,
+      6614.58
+    ],
+    "anchor": [
+      3359.38,
+      3346.35
+    ],
+    "targetWidth": 20.78,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/cozy-glow.svg",
+      "detail": "MLP Vector Club / Sinkbon / http://fav.me/dcpwl0l",
+      "url": "https://mlpvector.club/cg/pony/v/406-Cozy-Glow"
+    },
+    "colorMap": {
+      "primary": [
+        "#e25227"
+      ],
+      "primaryOutline": [
+        "#8c2a0a"
+      ]
+    }
+  },
+  {
+    "id": "diamond-tiara-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Diamond Tiara",
+    "file": "diamond-tiara-cutie-mark.svg",
+    "viewBox": [
+      -0.7,
+      -0.7,
+      121.31,
+      116.5
+    ],
+    "anchor": [
+      59.95,
+      57.55
+    ],
+    "targetWidth": 27.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/diamond-tiara.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/dauj5bo",
+      "url": "https://mlpvector.club/cg/pony/v/74-Diamond-Tiara"
+    },
+    "colorMap": {
+      "primary": [
+        "#718abf"
+      ]
+    }
+  },
+  {
+    "id": "hoity-toity-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Hoity Toity",
+    "file": "hoity-toity-cutie-mark.svg",
+    "viewBox": [
+      -0.68,
+      -1.02,
+      134.76,
+      175.54
+    ],
+    "anchor": [
+      66.7,
+      86.75
+    ],
+    "targetWidth": 21.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/hoity-toity.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/dbkd8ox",
+      "url": "https://mlpvector.club/cg/pony/v/257-Hoity-Toity"
+    },
+    "colorMap": {
+      "primary": [
+        "#ede383"
+      ],
+      "primaryOutline": [
+        "#d6c066",
+        "#d2ccaf"
+      ]
+    }
+  },
+  {
+    "id": "lightning-dust-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Lightning Dust",
+    "file": "lightning-dust-cutie-mark.svg",
+    "viewBox": [
+      -0.83,
+      -0.83,
+      143.06,
+      134.36
+    ],
+    "anchor": [
+      70.7,
+      66.35
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/lightning-dust.svg",
+      "detail": "MLP Vector Club / Ambassad0r / http://fav.me/d9fl30m",
+      "url": "https://mlpvector.club/cg/pony/v/56-Lightning-Dust"
+    },
+    "colorMap": {
+      "primary": [
+        "#fde687"
+      ],
+      "secondary": [
+        "#faf99d"
+      ]
+    }
+  },
+  {
+    "id": "limestone-pie-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Limestone Pie",
+    "file": "limestone-pie-cutie-mark.svg",
+    "viewBox": [
+      -33.85,
+      -41.34,
+      67.7,
+      83.18
+    ],
+    "anchor": [
+      0.0,
+      0.25
+    ],
+    "targetWidth": 21.9,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/limestone-pie.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/dbl5pd1",
+      "url": "https://mlpvector.club/cg/pony/v/51-Limestone-Pie"
+    },
+    "colorMap": {
+      "primary": [
+        "#90ba40",
+        "#ddea79"
+      ],
+      "primaryOutline": [
+        "#619623"
+      ],
+      "secondary": [
+        "#ccced2"
+      ]
+    }
+  },
+  {
+    "id": "lyra-heartstrings-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Lyra Heartstrings",
+    "file": "lyra-heartstrings-cutie-mark.svg",
+    "viewBox": [
+      -37.66,
+      -56.44,
+      75.31,
+      112.88
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 17.35,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/lyra-heartstrings.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/da97br3",
+      "url": "https://mlpvector.club/cg/pony/v/12-Lyra-Heartstrings"
+    },
+    "colorMap": {
+      "primary": [
+        "#f3ba36"
+      ],
+      "primaryOutline": [
+        "#b78000",
+        "#40ba8f"
+      ],
+      "secondary": [
+        "#ffe8a9"
+      ]
+    }
+  },
+  {
+    "id": "marble-pie-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Marble Pie",
+    "file": "marble-pie-cutie-mark.svg",
+    "viewBox": [
+      -0.15,
+      -0.15,
+      23.35,
+      26.04
+    ],
+    "anchor": [
+      11.53,
+      12.87
+    ],
+    "targetWidth": 23.31,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/marble-pie.svg",
+      "detail": "MLP Vector Club / Tralomine / http://fav.me/dbky1u6",
+      "url": "https://mlpvector.club/cg/pony/v/50-Marble-Pie"
+    },
+    "colorMap": {
+      "primary": [
+        "#9d8cb0"
+      ],
+      "secondary": [
+        "#88799c"
+      ]
+    }
+  },
+  {
+    "id": "maud-pie-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Maud Pie",
+    "file": "maud-pie-cutie-mark.svg",
+    "viewBox": [
+      79.26,
+      58.81,
+      1084.09,
+      1188.98
+    ],
+    "anchor": [
+      621.3,
+      653.3
+    ],
+    "targetWidth": 23.71,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/maud-pie.svg",
+      "detail": "MLP Vector Club / masemj / http://fav.me/d7apvq4",
+      "url": "https://mlpvector.club/cg/pony/v/52-Maud-Pie"
+    },
+    "colorMap": {
+      "primary": [
+        "#547176",
+        "#698d95",
+        "#85a2a7"
+      ],
+      "primaryOutline": [
+        "#30474b",
+        "#192425",
+        "#26383b"
+      ],
+      "secondary": [
+        "#9ab0b7",
+        "#476168",
+        "#b6c8cb",
+        "#7c949a"
+      ]
+    }
+  },
+  {
+    "id": "minuette-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Minuette",
+    "file": "minuette-cutie-mark.svg",
+    "viewBox": [
+      -20.39,
+      -33.39,
+      40.77,
+      66.77
+    ],
+    "anchor": [
+      0.0,
+      -0.01
+    ],
+    "targetWidth": 17.1,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/minuette.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/da9hno4",
+      "url": "https://mlpvector.club/cg/pony/v/10-Minuette"
+    },
+    "colorMap": {
+      "primary": [
+        "#dcbe10",
+        "#d3cf96",
+        "#ffea9b",
+        "#f6f5eb"
+      ],
+      "secondary": [
+        "#bae9fa"
+      ]
+    }
+  },
+  {
+    "id": "moon-dancer-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Moon Dancer",
+    "file": "moon-dancer-cutie-mark.svg",
+    "viewBox": [
+      -3.7,
+      -3.7,
+      618.1,
+      638.5
+    ],
+    "anchor": [
+      305.35,
+      315.55
+    ],
+    "targetWidth": 25.17,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/moon-dancer.svg",
+      "detail": "MLP Vector Club / Ambassad0r / http://fav.me/d9vcpeu",
+      "url": "https://mlpvector.club/cg/pony/v/36-Moon-Dancer"
+    },
+    "colorMap": {
+      "primary": [
+        "#663e64"
+      ],
+      "secondary": [
+        "#c670b7"
+      ]
+    }
+  },
+  {
+    "id": "pear-butter-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Pear Butter",
+    "file": "pear-butter-cutie-mark.svg",
+    "viewBox": [
+      -0.68,
+      -0.68,
+      93.67,
+      117.97
+    ],
+    "anchor": [
+      46.16,
+      58.3
+    ],
+    "targetWidth": 20.64,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/pear-butter.svg",
+      "detail": "MLP Vector Club / Remul-Lemlem / http://fav.me/dbjner1",
+      "url": "https://mlpvector.club/cg/pony/v/303-Pear-Butter"
+    },
+    "colorMap": {
+      "primary": [
+        "#96bfc1",
+        "#ebffff"
+      ],
+      "secondary": [
+        "#ffcb90",
+        "#e8685c"
+      ],
+      "accent": [
+        "#b9d338",
+        "#df5044",
+        "#c2362a"
+      ]
+    }
+  },
+  {
+    "id": "silver-spoon-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Silver Spoon",
+    "file": "silver-spoon-cutie-mark.svg",
+    "viewBox": [
+      0.56,
+      1.55,
+      30.88,
+      68.48
+    ],
+    "anchor": [
+      16.0,
+      35.79
+    ],
+    "targetWidth": 12.8,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/silver-spoon.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/dawapki",
+      "url": "https://mlpvector.club/cg/pony/v/67-Silver-Spoon"
+    },
+    "colorMap": {
+      "primary": [
+        "#d2fff9",
+        "#ffe9ff"
+      ],
+      "primaryOutline": [
+        "#9ad7ea"
+      ],
+      "secondary": [
+        "#ea77d4"
+      ]
+    }
+  },
+  {
+    "id": "soarin-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Soarin'",
+    "file": "soarin-cutie-mark.svg",
+    "viewBox": [
+      -0.74,
+      -0.74,
+      127.54,
+      108.51
+    ],
+    "anchor": [
+      63.03,
+      53.52
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/soarin.svg",
+      "detail": "MLP Vector Club / ChainChomp2 / http://fav.me/d72vipj",
+      "url": "https://mlpvector.club/cg/pony/v/127-Soarin"
+    },
+    "colorMap": {
+      "primary": [
+        "#728ac7"
+      ],
+      "secondary": [
+        "#e8d737",
+        "#ffff9a"
+      ]
+    }
+  },
+  {
+    "id": "spitfire-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Spitfire",
+    "file": "spitfire-cutie-mark.svg",
+    "viewBox": [
+      3.35,
+      0.0,
+      178.76,
+      239.72
+    ],
+    "anchor": [
+      92.73,
+      119.86
+    ],
+    "targetWidth": 19.39,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/spitfire.svg",
+      "detail": "MLP Vector Club / Pirill-Poveniy / http://fav.me/d5nzngs",
+      "url": "https://mlpvector.club/cg/pony/v/55-Spitfire"
+    },
+    "colorMap": {
+      "primary": [
+        "#ed7b00"
+      ],
+      "primaryOutline": [
+        "#aa4400"
+      ],
+      "secondary": [
+        "#fbbe33",
+        "#f8ea62"
+      ]
+    }
+  },
+  {
+    "id": "starlight-glimmer-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Starlight Glimmer",
+    "file": "starlight-glimmer-cutie-mark.svg",
+    "viewBox": [
+      9.8,
+      6.11,
+      267.05,
+      607.56
+    ],
+    "anchor": [
+      143.33,
+      309.89
+    ],
+    "targetWidth": 12.9,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/starlight-glimmer.svg",
+      "detail": "MLP Vector Club / illumnious / http://fav.me/d8old4s",
+      "url": "https://mlpvector.club/cg/pony/v/29-Starlight-Glimmer"
+    },
+    "colorMap": {
+      "primary": [
+        "#9be9d8"
+      ],
+      "primaryOutline": [
+        "#08bab7"
+      ],
+      "secondary": [
+        "#b765b8"
+      ],
+      "accent": [
+        "#fffff0"
+      ]
+    }
+  },
+  {
+    "id": "sunburst-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Sunburst",
+    "file": "sunburst-cutie-mark.svg",
+    "viewBox": [
+      -2.15,
+      -2.15,
+      363.12,
+      371.35
+    ],
+    "anchor": [
+      179.41,
+      183.53
+    ],
+    "targetWidth": 25.42,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/sunburst.svg",
+      "detail": "MLP Vector Club / ChainChomp2 / http://fav.me/d9iyv1r",
+      "url": "https://mlpvector.club/cg/pony/v/62-Sunburst"
+    },
+    "colorMap": {
+      "primary": [
+        "#fde065"
+      ],
+      "secondary": [
+        "#fbfbde"
+      ],
+      "accent": [
+        "#ee7c04",
+        "#3f9db0",
+        "#a6dcdc"
+      ]
+    }
+  },
+  {
+    "id": "sunset-shimmer-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Sunset Shimmer",
+    "file": "sunset-shimmer-cutie-mark.svg",
+    "viewBox": [
+      -35.68,
+      -42.84,
+      69.51,
+      82.84
+    ],
+    "anchor": [
+      -0.92,
+      -1.42
+    ],
+    "targetWidth": 21.82,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/sunset-shimmer.svg",
+      "detail": "MLP Vector Club / Parcly-Taxel / http://fav.me/dcefv8e",
+      "url": "https://mlpvector.club/cg/pony/v/313-Sunset-Shimmer"
+    },
+    "colorMap": {
+      "primary": [
+        "#eb3044"
+      ],
+      "secondary": [
+        "#ffe80f",
+        "#fff48a",
+        "#ffd600"
+      ],
+      "accent": [
+        "#ff794d"
+      ]
+    }
+  },
+  {
+    "id": "twinkleshine-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Twinkleshine",
+    "file": "twinkleshine-cutie-mark.svg",
+    "viewBox": [
+      -0.25,
+      -0.25,
+      43.3,
+      43.0
+    ],
+    "anchor": [
+      21.4,
+      21.25
+    ],
+    "targetWidth": 26.6,
+    "source": {
+      "path": "g4-assets-raw/vectors/mlp-vector-club/twinkleshine.svg",
+      "detail": "MLP Vector Club / ChainChomp2 / http://fav.me/d6t4847",
+      "url": "https://mlpvector.club/cg/pony/v/16-Twinkleshine"
+    },
+    "colorMap": {
+      "primary": [
+        "#b6e0f7"
+      ]
+    }
+  },
+  {
+    "id": "carrot-top-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Carrot Top",
+    "file": "carrot-top-cutie-mark.svg",
+    "viewBox": [
+      -4.65,
+      -22.89,
+      24.7,
+      35.23
+    ],
+    "anchor": [
+      7.7,
+      -5.28
+    ],
+    "targetWidth": 18.23,
+    "source": {
+      "path": "g4-assets-raw/community/svg/carrot-top-cutie-mark.svg",
+      "detail": "Zeth's Pony Rigs / zeffdakilla, SunBusting, TiredBrony, MintyRoot",
+      "url": "https://zeffdakilla.neocities.org/"
+    },
+    "colorMap": {
+      "primary": [
+        "#f37e0f",
+        "#f27d0f",
+        "#f27e10"
+      ],
+      "primaryOutline": [
+        "#a45d0a",
+        "#a35c09",
+        "#a35d0a"
+      ],
+      "secondary": [
+        "#53a028",
+        "#539f28",
+        "#2f420c",
+        "#2d400c",
+        "#293b0b"
+      ]
+    }
+  },
+  {
+    "id": "roseluck-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Roseluck",
+    "file": "roseluck-cutie-mark.svg",
+    "viewBox": [
+      -4.47,
+      -18.89,
+      23.01,
+      31.99
+    ],
+    "anchor": [
+      7.04,
+      -2.9
+    ],
+    "targetWidth": 18.7,
+    "source": {
+      "path": "g4-assets-raw/community/svg/roseluck-cutie-mark.svg",
+      "detail": "Zeth's Pony Rigs / zeffdakilla, SunBusting, TiredBrony, MintyRoot",
+      "url": "https://zeffdakilla.neocities.org/"
+    },
+    "colorMap": {
+      "primary": [
+        "#9ecc75"
+      ],
+      "primaryOutline": [
+        "#7fb050",
+        "#628542"
+      ],
+      "secondary": [
+        "#a53e5c",
+        "#d35279",
+        "#c1456d"
+      ]
+    }
+  },
+  {
+    "id": "neon-lights-cutie-mark",
+    "slot": "cutie-mark",
+    "category": "cutie-mark",
+    "label": "Neon Lights",
+    "file": "neon-lights-cutie-mark.svg",
+    "viewBox": [
+      26.05,
+      -10.95,
+      45.7,
+      44.71
+    ],
+    "anchor": [
+      48.9,
+      11.41
+    ],
+    "targetWidth": 26.6,
+    "source": {
+      "path": "g4-assets-raw/creator/svg/neon-lights-three-star-mark-left.svg",
+      "detail": "Ponies in Reverse / playerdotexe",
+      "url": "https://www.deviantart.com/ponies-in-reverse/art/Neon-Lights-Flash-Puppet-Rig-FV-487402192"
+    },
+    "colorMap": {
+      "primary": [
+        "#fafafd"
+      ]
+    }
+  }
+]

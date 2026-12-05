@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>27 位认证角色像素图鉴 · PonyChat × Pony Town</title>
+  <style>
+    :root {
+      --bg-page: #222428;
+      --bg-panel: #2c2f36;
+      --bg-bar: #23262b;
+      --bg-tile: #343841;
+      --border: #3d424d;
+      --border-light: #505768;
+      --accent: #c77c48;
+      --accent-hover: #d88b55;
+      --accent-glow: #e8a472;
+      --play-green: #4ea64e;
+      --play-green-hover: #5cb95c;
+      --play-green-border: #7fd47f;
+      --text: #eef2f7;
+      --text-muted: #a8b2c2;
+      --text-dim: #7f899a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    .pc-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .pc-svg {
+      width: 1.05em;
+      height: 1.05em;
+      display: block;
+      flex-shrink: 0;
+    }
+    .nav-link, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-page);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 16px 18px 48px;
+    }
+
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Top Header & Navigation */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      padding: 13px 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #d88b55, #a95f2e);
+      border: 1px solid #ebb084;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.3px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #eef4ff;
+      background: #353943;
+      border: 1px solid var(--border-light);
+      transition: background 0.14s, border-color 0.14s;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      background: #444a58;
+      border-color: #6b7488;
+    }
+
+    .nav-link.map-btn {
+      background: #314b37;
+      border-color: #548a5f;
+      color: #dcfce4;
+    }
+    .nav-link.map-btn:hover { background: #3e6146; }
+
+    .nav-link.creator-btn {
+      background: var(--accent);
+      border-color: var(--accent-glow);
+      color: #ffffff;
+    }
+    .nav-link.creator-btn:hover { background: var(--accent-hover); }
+
+    /* Controls Bar */
+    .controls-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 15px;
+      background: rgba(44, 47, 54, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+    }
+
+    .ctrl-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+
+    .ctrl-grp {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 3px;
+    }
+
+    .btn {
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-tile);
+      color: #edf2f8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.13s, border-color 0.13s, color 0.13s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #434957; }
+
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent-glow);
+      color: #ffffff;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 220px;
+      max-width: 310px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      font-size: 13px;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 6px 28px 6px 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+      background: #1b1e23;
+      color: #ffffff;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.14s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-glow);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #a6b0c0;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible { display: flex; }
+    .search-clear:hover { color: #ffffff; background: #3b404c; }
+
+    /* Custom OCs Banner & Section */
+    .custom-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      background: linear-gradient(90deg, #322c27 0%, #2c2f36 65%);
+      border: 1px solid #6b4d38;
+      border-radius: 9px;
+    }
+
+    .custom-banner-text {
+      font-size: 13px;
+      color: #f3e4d7;
+      font-weight: 600;
+    }
+
+    .custom-banner-cta {
+      padding: 6px 13px;
+      border-radius: 6px;
+      text-decoration: none;
+      background: var(--accent);
+      border: 1px solid var(--accent-glow);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: background 0.13s;
+    }
+    .custom-banner-cta:hover { background: var(--accent-hover); }
+
+    /* Section Headings */
+    .roster-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sec-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 6px;
+      border-bottom: 2px solid #353944;
+    }
+
+    .sec-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sec-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #363b46;
+      border: 1px solid #4e5668;
+      color: #cfd9e8;
+    }
+
+    .sec-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Character Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(266px, 1fr));
+      gap: 15px;
+    }
+
+    .char-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      transition: border-color 0.15s, transform 0.13s, box-shadow 0.15s;
+    }
+
+    .char-card:hover {
+      border-color: var(--accent-glow);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38);
+    }
+
+    .char-card.is-custom {
+      border-color: #79563c;
+    }
+
+    /* Live Pixel Canvas Stage */
+    .char-stage {
+      position: relative;
+      height: 226px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .char-stage.bg-meadow {
+      background:
+        linear-gradient(180deg,
+          #9ed8f8 0%, #c8edff 38%,
+          #92cf65 38%, #85c358 68%,
+          #e3d1a8 68%, #d6bf8f 88%,
+          #7ebc52 88%, #73b048 100%);
+    }
+
+    .stage-badges {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      letter-spacing: 0.2px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+    }
+
+    .badge-group-1 { background: #ede3ff; color: #52298a; border: 1px solid #cbb3f5; }
+    .badge-group-2 { background: #e1f0ff; color: #1b5082; border: 1px solid #a8d0f7; }
+    .badge-group-3 { background: #fff0dc; color: #8c4b14; border: 1px solid #f0c992; }
+    .badge-custom  { background: #ffe7d6; color: #8c4114; border: 1px solid #e6a06e; }
+
+    .badge-species {
+      background: rgba(34, 37, 44, 0.84);
+      color: #f3f7ff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .speech-bubble {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      right: 10px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: rgba(25, 29, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s, transform 0.18s;
+      pointer-events: none;
+    }
+
+    .speech-bubble.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .char-canvas {
+      width: 192px;
+      height: 192px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      margin-top: 12px;
+    }
+
+    /* Card Footer */
+    .char-info {
+      padding: 11px 12px 12px;
+      background: var(--bg-bar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .char-names {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .char-zh {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .char-en {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .char-tagline {
+      font-size: 12px;
+      color: #bcc6d6;
+      min-height: 18px;
+      flex: 1;
+    }
+
+    .char-actions {
+      display: flex;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .act-btn {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.13s, transform 0.08s;
+      border: 1px solid transparent;
+    }
+
+    .act-btn:active { transform: translateY(1px); }
+
+    .act-play {
+      background: linear-gradient(180deg, #54b154 0%, #419441 100%);
+      border-color: var(--play-green-border);
+      color: #ffffff;
+    }
+    .act-play:hover {
+      background: linear-gradient(180deg, #62c162 0%, #4ca44c 100%);
+    }
+
+    .act-edit {
+      background: #3a3f4b;
+      border-color: #596275;
+      color: #f0f5ff;
+    }
+    .act-edit:hover {
+      background: var(--accent);
+      border-color: var(--accent-glow);
+      color: #ffffff;
+    }
+
+    .act-del {
+      flex: 0 0 34px;
+      background: #3c292d;
+      border-color: #6b4147;
+      color: #f4b5bc;
+    }
+    .act-del:hover {
+      background: #c44444;
+      border-color: #e67c7c;
+      color: #ffffff;
+    }
+
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+      background: var(--bg-panel);
+      border: 1px dashed var(--border-light);
+      border-radius: 10px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    .nav-link.android-back-btn {
+      display: none;
+      cursor: pointer;
+      background: #2f3b52;
+      border-color: #5d749c;
+      color: #ffffff;
+    }
+    body.android-app .nav-link.android-back-btn {
+      display: inline-flex;
+      align-items: center;
+    }
+    body.android-app .desktop-only-link {
+      display: none;
+    }
+    body.android-app {
+      padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(74px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+    }
+
+    /* Desktop keeps the full expanded controls layout; mobile chrome stays hidden */
+    .ctrl-mobile-bar,
+    .ctrl-mobile-tabs,
+    .ctrl-mobile-foot,
+    .back-top-btn {
+      display: none;
+    }
+
+    .ctrl-drawer,
+    .ctrl-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn, .nav-link, .act-btn,
+    .ctrl-mobile-summary-btn, .ctrl-quick-btn, .ctrl-expand-pill,
+    .ctrl-tab-btn, .ctrl-foot-btn, .back-top-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Mobile Floating Collapsible Toolbar & Touch Ergonomics */
+    @media (max-width: 768px), (max-width: 960px) and (max-height: 520px) {
+      body {
+        padding:
+          calc(10px + max(env(safe-area-inset-top, 0px), var(--safe-top, 0px)))
+          calc(10px + max(env(safe-area-inset-right, 0px), var(--safe-right, 0px)))
+          calc(76px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom, 0px)))
+          calc(10px + max(env(safe-area-inset-left, 0px), var(--safe-left, 0px)));
+      }
+
+      body.android-app {
+        padding:
+          calc(8px + max(env(safe-area-inset-top, 0px), var(--safe-top, 0px)))
+          calc(10px + max(env(safe-area-inset-right, 0px), var(--safe-right, 0px)))
+          calc(76px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom, 0px)))
+          calc(10px + max(env(safe-area-inset-left, 0px), var(--safe-left, 0px)));
+      }
+
+      .shell {
+        gap: 10px;
+      }
+
+      /* Compact top header so ponies appear on the first mobile viewport */
+      .topbar {
+        padding: 10px 12px;
+        gap: 9px;
+        border-radius: 11px;
+      }
+
+      .brand {
+        gap: 9px;
+        min-width: 0;
+      }
+
+      .brand-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+
+      .brand h1 {
+        font-size: 15px;
+        line-height: 1.25;
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      .nav-links {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding: 0 6px 1px 0;
+      }
+
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-link {
+        padding: 6px 10px;
+        font-size: 12px;
+        min-height: 32px;
+        flex-shrink: 0;
+        border-radius: 8px;
+      }
+
+      /* Floating Collapsible Top Toolbar */
+      .controls-bar {
+        position: sticky;
+        top: calc(8px + max(env(safe-area-inset-top, 0px), var(--safe-top, 0px)));
+        z-index: 85;
+        padding: 0;
+        gap: 0;
+        background: transparent;
+        border: none;
+        border-radius: 12px;
+        box-shadow: none;
+        backdrop-filter: none;
+      }
+
+      .ctrl-mobile-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 48px;
+        padding: 6px 8px 6px 9px;
+        border-radius: 12px;
+        background: rgba(38, 41, 49, 0.93);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-light);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+        transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .controls-bar.is-floating .ctrl-mobile-bar,
+      .controls-bar.is-expanded .ctrl-mobile-bar {
+        background: rgba(32, 35, 42, 0.96);
+        border-color: rgba(232, 164, 114, 0.5);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(232, 164, 114, 0.14);
+      }
+
+      .ctrl-mobile-summary-btn {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 2px 4px 2px 2px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .ctrl-mobile-ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: rgba(199, 124, 72, 0.2);
+        border: 1px solid rgba(232, 164, 114, 0.38);
+        color: var(--accent-glow);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      .ctrl-mobile-meta {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .ctrl-mobile-title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .ctrl-mobile-title {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .ctrl-mobile-badge {
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.2;
+        padding: 1px 6px;
+        border-radius: 99px;
+        background: rgba(199, 124, 72, 0.26);
+        border: 1px solid rgba(232, 164, 114, 0.5);
+        color: #ffd9bc;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .ctrl-mobile-summary {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.25;
+      }
+
+      .ctrl-mobile-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .ctrl-quick-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        border: 1px solid var(--border-light);
+        background: rgba(52, 56, 65, 0.92);
+        color: #dce5f2;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.14s, border-color 0.14s, color 0.14s;
+      }
+
+      .ctrl-quick-btn.active {
+        background: rgba(199, 124, 72, 0.28);
+        border-color: var(--accent-glow);
+        color: #fff3e8;
+      }
+
+      .ctrl-expand-pill {
+        height: 34px;
+        padding: 0 10px 0 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(232, 164, 114, 0.55);
+        background: linear-gradient(180deg, #d0844f 0%, #b56c3a 100%);
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 3px 10px rgba(199, 124, 72, 0.3);
+        transition: background 0.14s, border-color 0.14s, transform 0.1s;
+      }
+
+      .ctrl-expand-pill:active,
+      .ctrl-quick-btn:active {
+        transform: scale(0.96);
+      }
+
+      .controls-bar.is-expanded .ctrl-expand-pill {
+        background: #363b45;
+        border-color: rgba(232, 164, 114, 0.55);
+        color: #ffe2ca;
+        box-shadow: none;
+      }
+
+      .ctrl-expand-chevron {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        transition: transform 0.18s ease;
+      }
+
+      .controls-bar.is-expanded .ctrl-expand-chevron {
+        transform: rotate(180deg);
+      }
+
+      /* Floating Overlay Drawer (expands without shifting page scroll!) */
+      .ctrl-drawer {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        gap: 0;
+        border-radius: 12px;
+        background: rgba(34, 37, 44, 0.97);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(232, 164, 114, 0.44);
+        box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6);
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(-8px) scale(0.985);
+        transform-origin: top center;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s linear 0.18s;
+      }
+
+      .controls-bar.is-expanded .ctrl-drawer {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s linear 0s;
+      }
+
+      .ctrl-mobile-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+        padding: 8px 8px 7px;
+        background: rgba(27, 30, 36, 0.85);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .ctrl-tab-btn {
+        position: relative;
+        min-height: 34px;
+        padding: 5px 4px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: rgba(48, 52, 62, 0.56);
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.13s, border-color 0.13s, color 0.13s;
+      }
+
+      .ctrl-tab-btn.active {
+        background: rgba(199, 124, 72, 0.24);
+        border-color: var(--accent-glow);
+        color: #ffffff;
+      }
+
+      .ctrl-tab-dot {
+        display: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent-glow);
+        box-shadow: 0 0 6px rgba(232, 164, 114, 0.85);
+        flex-shrink: 0;
+      }
+
+      .ctrl-tab-btn.has-active .ctrl-tab-dot {
+        display: inline-block;
+      }
+
+      .ctrl-body {
+        padding: 10px;
+        gap: 10px;
+        max-height: min(48vh, 330px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .ctrl-row {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .ctrl-row > [data-tab-pane] {
+        display: none;
+      }
+
+      .controls-bar[data-mobile-tab="filter"] .ctrl-row[data-tab-row="filter"],
+      .controls-bar[data-mobile-tab="pose"] .ctrl-row[data-tab-row="pose-stage"],
+      .controls-bar[data-mobile-tab="stage"] .ctrl-row[data-tab-row="pose-stage"],
+      .controls-bar[data-mobile-tab="expr"] .ctrl-row[data-tab-row="expr"] {
+        display: flex;
+      }
+
+      .controls-bar[data-mobile-tab="filter"] .ctrl-grp[data-tab-pane="filter"] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .controls-bar[data-mobile-tab="filter"] .search-wrap[data-tab-pane="filter"] {
+        display: flex;
+        order: -1;
+        flex: none;
+        width: 100%;
+        max-width: none;
+      }
+
+      .controls-bar[data-mobile-tab="pose"] .ctrl-grp[data-tab-pane="pose"] {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .controls-bar[data-mobile-tab="stage"] .ctrl-grp[data-tab-pane="stage"] {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .controls-bar[data-mobile-tab="stage"] .ctrl-grp[data-tab-pane="stage"] .bg-btn {
+        grid-column: span 3;
+      }
+
+      .controls-bar[data-mobile-tab="stage"] .ctrl-grp[data-tab-pane="stage"] #btn-magic,
+      .controls-bar[data-mobile-tab="stage"] .ctrl-grp[data-tab-pane="stage"] #btn-headturn,
+      .controls-bar[data-mobile-tab="stage"] .ctrl-grp[data-tab-pane="stage"] #btn-flip {
+        grid-column: span 2;
+      }
+
+      .controls-bar[data-mobile-tab="expr"] .ctrl-grp.expr-grp {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .controls-bar[data-mobile-tab="expr"] .ctrl-grp.ov-grp {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .ctrl-grp .ctrl-lbl {
+        grid-column: 1 / -1;
+        margin: 0 0 1px 1px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .ctrl-grp[data-tab-pane="pose"] .ctrl-lbl,
+      .ctrl-grp[data-tab-pane="filter"] .ctrl-lbl {
+        display: none;
+      }
+
+      .controls-bar .btn {
+        min-height: 36px;
+        padding: 6px 6px;
+        font-size: 12px;
+        border-radius: 8px;
+        gap: 4px;
+      }
+
+      .controls-bar .expr-grp .btn,
+      .controls-bar .ov-grp .btn {
+        min-height: 34px;
+        padding: 5px 3px;
+        font-size: 11.5px;
+        gap: 3px;
+      }
+
+      .search-input {
+        min-height: 38px;
+        padding: 7px 34px 7px 32px;
+        font-size: 16px;
+        border-radius: 8px;
+      }
+
+      .search-clear {
+        right: 6px;
+        width: 26px;
+        height: 26px;
+        font-size: 16px;
+      }
+
+      .ctrl-mobile-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        background: rgba(25, 28, 34, 0.9);
+        border-top: 1px solid var(--border);
+        user-select: none;
+      }
+
+      .ctrl-swipe-handle {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 0;
+        cursor: pointer;
+      }
+
+      .ctrl-swipe-handle span {
+        width: 34px;
+        height: 4px;
+        border-radius: 99px;
+        background: rgba(168, 178, 194, 0.42);
+      }
+
+      .ctrl-foot-btn {
+        min-height: 30px;
+        padding: 4px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border-light);
+        background: var(--bg-tile);
+        color: #dce4f0;
+        font-size: 11.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .ctrl-foot-btn:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+
+      .ctrl-foot-btn.ctrl-foot-close {
+        background: rgba(199, 124, 72, 0.22);
+        border-color: rgba(232, 164, 114, 0.5);
+        color: #ffe3cb;
+      }
+
+      /* Compact custom OC banner & comfortable card proportions on mobile */
+      .custom-banner {
+        padding: 9px 11px;
+        gap: 7px;
+      }
+
+      .custom-banner-text {
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .custom-banner-cta {
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+
+      .sec-header {
+        gap: 4px 8px;
+      }
+
+      .sec-title {
+        font-size: 14.5px;
+      }
+
+      .sec-sub {
+        font-size: 11.5px;
+      }
+
+      .cards-grid {
+        gap: 12px;
+      }
+
+      .char-stage {
+        height: 210px;
+      }
+
+      .char-canvas {
+        margin-top: 8px;
+      }
+
+      .act-btn {
+        min-height: 38px;
+        font-size: 12.5px;
+      }
+
+      /* Floating Back-to-Top pill (stacked cleanly above bottom-right BGM widget) */
+      .back-top-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        right: calc(14px + max(env(safe-area-inset-right, 0px), var(--safe-right, 0px)));
+        bottom: calc(66px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom, 0px)));
+        z-index: 75;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid rgba(232, 164, 114, 0.48);
+        background: rgba(32, 35, 42, 0.92);
+        color: #ffe2ca;
+        font-size: 17px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.44);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        cursor: pointer;
+        opacity: 0;
+        transform: translateY(10px) scale(0.92);
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .back-top-btn.visible {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+      }
+
+      .back-top-btn:active {
+        transform: scale(0.94);
+      }
+    }
+
+    /* Extra-narrow phones (<= 350px) */
+    @media (max-width: 350px) {
+      .controls-bar[data-mobile-tab="expr"] .ctrl-grp.expr-grp,
+      .controls-bar[data-mobile-tab="expr"] .ctrl-grp.ov-grp {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .ctrl-mobile-title {
+        font-size: 12px;
+      }
+    }
+
+    /* Compact mobile landscape viewport height cap */
+    @media (max-width: 960px) and (max-height: 520px) {
+      .ctrl-body {
+        max-height: calc(100vh - 156px - max(env(safe-area-inset-top, 0px), var(--safe-top, 0px)));
+      }
+    }
+  </style>
+  <script src="js/ponychat-icons.js?v=20261205"></script>
+</head>
+<body data-bgm-page="gallery">
+  <div class="shell">
+    <!-- Top Header & Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon"><i data-icon="star"></i></div>
+        <div>
+          <h1>27 位认证角色像素图鉴 · PonyChat × Pony Town</h1>
+          <p>完整收录 27 位官方认证角色 1:1 64×64 像素精灵（3x 整数倍动态预览）· 点击小马可打招呼，支持一键进入小马谷或二次捏脸！</p>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="站点导航">
+        <button type="button" id="btn-android-back" class="nav-link android-back-btn">← 返回游戏</button>
+        <a class="nav-link map-btn" href="ponyville-map.html"><i data-icon="map"></i>S1–S3 小马谷地图</a>
+        <a class="nav-link creator-btn" href="pony-creator.html"><i data-icon="palette"></i>角色捏脸工坊</a>
+        <a class="nav-link desktop-only-link" href="ponytown-replica.html"><i data-icon="target"></i>1:1 原版复刻</a>
+        <a class="nav-link desktop-only-link" href="styles-gallery.html"><i data-icon="palette"></i>画风对比</a>
+        <a class="nav-link desktop-only-link" href="index.html"><i data-icon="snowflake"></i>冬日广场</a>
+      </nav>
+    </header>
+
+    <!-- Controls Bar (Desktop: Sticky full toolbar; Mobile: Floating collapsible toolbar) -->
+    <section id="controls-bar" class="controls-bar" data-mobile-tab="pose" aria-label="图鉴筛选与动画控制">
+      <div class="ctrl-mobile-bar">
+        <button type="button" id="ctrl-mobile-toggle" class="ctrl-mobile-summary-btn" aria-expanded="false" aria-controls="ctrl-drawer">
+          <span class="ctrl-mobile-ico"><i data-icon="sliders"></i></span>
+          <span class="ctrl-mobile-meta">
+            <span class="ctrl-mobile-title-row">
+              <span class="ctrl-mobile-title">图鉴控制</span>
+              <span id="ctrl-mobile-badge" class="ctrl-mobile-badge hidden"></span>
+            </span>
+            <span id="ctrl-mobile-summary" class="ctrl-mobile-summary">全部 27 位 · 站立 · 微笑</span>
+          </span>
+        </button>
+        <div class="ctrl-mobile-actions">
+          <button type="button" id="ctrl-mobile-search-btn" class="ctrl-quick-btn" title="搜索角色" aria-label="搜索角色">
+            <svg class="pc-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button type="button" id="ctrl-mobile-expand-btn" class="ctrl-expand-pill" aria-expanded="false" aria-controls="ctrl-drawer">
+            <span id="ctrl-expand-text">展开</span>
+            <span class="ctrl-expand-chevron"><i data-icon="chevron-down"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="ctrl-drawer" class="ctrl-drawer">
+        <div class="ctrl-mobile-tabs" role="tablist" aria-label="图鉴控制分类">
+          <button type="button" class="ctrl-tab-btn" role="tab" data-tab="filter" aria-selected="false">
+            <i data-icon="users"></i><span>筛选</span><span class="ctrl-tab-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="ctrl-tab-btn active" role="tab" data-tab="pose" aria-selected="true">
+            <i data-icon="footprints"></i><span>姿态</span><span class="ctrl-tab-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="ctrl-tab-btn" role="tab" data-tab="expr" aria-selected="false">
+            <i data-icon="smile"></i><span>表情</span><span class="ctrl-tab-dot" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="ctrl-tab-btn" role="tab" data-tab="stage" aria-selected="false">
+            <i data-icon="layers"></i><span>场景</span><span class="ctrl-tab-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="ctrl-body">
+          <div class="ctrl-row" data-tab-row="filter">
+            <div class="ctrl-grp" data-tab-pane="filter" role="group" aria-label="阵营分组筛选">
+              <span class="ctrl-lbl">分组筛选</span>
+              <button class="btn grp-btn active" data-group="all">全部 27 位</button>
+              <button class="btn grp-btn" data-group="1">核心主角团 (8)</button>
+              <button class="btn grp-btn" data-group="2">皇家与镇民 (11)</button>
+              <button class="btn grp-btn" data-group="3">小马驹与伙伴 (8)</button>
+            </div>
+
+            <div class="search-wrap" data-tab-pane="filter">
+              <span class="search-icon"><i data-icon="compass"></i></span>
+              <input id="search-input" class="search-input" type="text" inputmode="search" enterkeyhint="search" placeholder="搜索中文名 / 英文名 / 简介..." aria-label="搜索角色">
+              <button id="search-clear" class="search-clear" type="button" title="清空搜索">×</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row" data-tab-row="pose-stage">
+            <div class="ctrl-grp" data-tab-pane="pose" role="group" aria-label="全局动画姿态">
+              <span class="ctrl-lbl">全局姿态</span>
+              <button class="btn pose-btn active" data-pose="idle">站立 Idle</button>
+              <button class="btn pose-btn" data-pose="walk">漫步 Walk</button>
+              <button class="btn pose-btn" data-pose="trot">小跑 Trot</button>
+              <button class="btn pose-btn" data-pose="fly"><i data-icon="feather"></i>飞翔 Fly</button>
+              <button class="btn pose-btn" data-pose="hop"><i data-icon="bolt"></i>跳跃 Hop</button>
+              <button class="btn pose-btn" data-pose="sit">坐下 Sit</button>
+              <button class="btn pose-btn" data-pose="lie">趴下 Lie</button>
+              <button class="btn pose-btn" data-pose="boop"><i data-icon="heart"></i>击蹄</button>
+              <button class="btn pose-btn" data-pose="kiss"><i data-icon="heart"></i>亲亲</button>
+              <button class="btn pose-btn" data-pose="dance"><i data-icon="sparkles"></i>跳舞</button>
+              <button class="btn pose-btn" data-pose="dance_party"><i data-icon="sparkles"></i>狂欢</button>
+              <button class="btn pose-btn" data-pose="applause"><i data-icon="sparkles"></i>鼓掌</button>
+            </div>
+
+            <div class="ctrl-grp" data-tab-pane="stage">
+              <span class="ctrl-lbl">卡面背景</span>
+              <button class="btn bg-btn active" data-bg="white">⬜ 纯白卡面</button>
+              <button class="btn bg-btn" data-bg="meadow"><i data-icon="leaf"></i>小马谷草地</button>
+              <button id="btn-magic" class="btn" type="button" title="切换所有独角兽 / 天角兽的魔法发光效果"><i data-icon="wand"></i>施法发光</button>
+              <button id="btn-headturn" class="btn" type="button" title="仅头部转向 (回头)"><i data-icon="rotate"></i>回头</button>
+              <button id="btn-flip" class="btn" type="button"><i data-icon="flip"></i>翻转朝向</button>
+            </div>
+          </div>
+
+          <div class="ctrl-row" data-tab-row="expr">
+            <div class="ctrl-grp expr-grp" data-tab-pane="expr" role="group" aria-label="全局表情切换">
+              <span class="ctrl-lbl">全局表情</span>
+              <button class="btn expr-btn active" data-expr="normal"><i data-icon="smile"></i>微笑</button>
+              <button class="btn expr-btn" data-expr="happy"><i data-icon="smile"></i>开心</button>
+              <button class="btn expr-btn" data-expr="laugh"><i data-icon="smile"></i>大笑</button>
+              <button class="btn expr-btn" data-expr="sleep"><i data-icon="zzz"></i>睡觉 Zzz</button>
+              <button class="btn expr-btn" data-expr="angry"><i data-icon="angry"></i>生气</button>
+              <button class="btn expr-btn" data-expr="sad"><i data-icon="frown"></i>委屈</button>
+              <button class="btn expr-btn" data-expr="surprised"><i data-icon="eye"></i>惊讶</button>
+              <button class="btn expr-btn" data-expr="sneeze" title="坐下/趴下/移动时均可打喷嚏"><i data-icon="wind"></i>喷嚏</button>
+              <button class="btn expr-btn" data-expr="yawn" title="坐下/趴下/移动时均可打哈欠"><i data-icon="meh"></i>哈欠</button>
+              <button class="btn expr-btn" data-expr="wink" title="坐下/趴下/移动时均可眨眼"><i data-icon="smile"></i>眨眼</button>
+              <button class="btn expr-btn" data-expr="silly_wink" title="坐下/趴下/移动时均可吐舌"><i data-icon="smile"></i>吐舌</button>
+              <button class="btn expr-btn" data-expr="chew" title="坐下/趴下/移动时均可空口咀嚼"><i data-icon="smile"></i>咀嚼</button>
+            </div>
+            <div class="ctrl-grp ov-grp" data-tab-pane="expr" role="group" aria-label="叠加表情特效">
+              <span class="ctrl-lbl">叠加特效</span>
+              <button class="btn ov-btn" data-overlay="blush"><i data-icon="heart"></i>脸红</button>
+              <button class="btn ov-btn" data-overlay="tears"><i data-icon="droplet"></i>含泪</button>
+              <button class="btn ov-btn" data-overlay="cry"><i data-icon="cloud-rain"></i>哭泣</button>
+              <button class="btn ov-btn" data-overlay="hearts"><i data-icon="heart"></i>爱心</button>
+              <button class="btn ov-btn" data-overlay="sleepZzz"><i data-icon="zzz"></i>Zzz</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ctrl-mobile-foot" class="ctrl-mobile-foot">
+          <button type="button" id="ctrl-mobile-reset" class="ctrl-foot-btn" disabled>
+            <i data-icon="rotate"></i><span id="ctrl-reset-text">恢复默认</span>
+          </button>
+          <div id="ctrl-swipe-handle" class="ctrl-swipe-handle" title="上滑或点击收起工具栏" aria-hidden="true"><span></span></div>
+          <button type="button" id="ctrl-mobile-collapse" class="ctrl-foot-btn ctrl-foot-close">
+            <span>收起</span><i data-icon="chevron-up"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Saved Custom OCs Section (populated dynamically from CustomStore) -->
+    <section id="custom-section"></section>
+
+    <!-- Certified 27 Characters Container -->
+    <main id="roster-root" style="display:flex;flex-direction:column;gap:22px;"></main>
+  </div>
+
+  <button type="button" id="btn-back-top" class="back-top-btn" title="回到顶部" aria-label="回到顶部">
+    <i data-icon="chevron-up"></i>
+  </button>
+
+  <script src="js/ponytown-exact.js?v=20261204m"></script>
+  <script src="js/ponytown-parts.js?v=20261204m"></script>
+  <script src="js/ponytown-hair-pack.js?v=20261204m"></script>
+  <script src="js/ponytown-actions.js?v=20261204m"></script>
+  <script src="js/certified-ponies.js?v=20261206-greetings12"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const PT = window.PonyTownExact;
+      const CP = window.CertifiedPonies;
+      if (!PT || !CP || !CP.ROSTER) {
+        document.getElementById('roster-root').innerHTML =
+          '<div class="empty-state">⚠️ 渲染脚本未就绪，请检查 js/ponytown-exact.js、js/ponytown-parts.js、js/certified-ponies.js。</div>';
+        return;
+      }
+
+      const Store = CP.CustomStore;
+      const ROSTER = CP.ROSTER;
+
+      const state = {
+        group: 'all',
+        query: '',
+        pose: 'idle',
+        expr: 'normal',
+        overlays: { blush: false, tears: false, cry: false, hearts: false, sleepZzz: false },
+        magicOn: false,
+        headTurn: false,
+        visualHeadTurn: false,
+        headTurnAnimTimer: 0,
+        poseQueue: [],
+        poseTransTimer: 0,
+        bg: 'white',
+        facingRight: false
+      };
+
+      function buildPoseTransitionSteps(fromPose, toPose) {
+        const a = (fromPose === 'walk' || fromPose === 'trot') ? 'idle' : fromPose;
+        const b = (toPose === 'walk' || toPose === 'trot') ? 'idle' : toPose;
+        if (a === b) return [];
+        if (a === 'idle' && b === 'sit') return [{ pose: 'sit_mid', duration: 0.085 }];
+        if (a === 'sit' && b === 'idle') return [{ pose: 'sit_mid', duration: 0.075 }];
+        if (a === 'sit' && b === 'lie') return [{ pose: 'lie_mid', duration: 0.090 }];
+        if (a === 'lie' && b === 'sit') return [{ pose: 'lie_mid', duration: 0.085 }];
+        if (a === 'idle' && b === 'lie') return [
+          { pose: 'sit_mid', duration: 0.070 },
+          { pose: 'sit',     duration: 0.070 },
+          { pose: 'lie_mid', duration: 0.070 }
+        ];
+        if (a === 'lie' && b === 'idle') return [
+          { pose: 'lie_mid', duration: 0.060 },
+          { pose: 'sit',     duration: 0.060 },
+          { pose: 'sit_mid', duration: 0.060 }
+        ];
+        if (a === 'idle' && b === 'boop') return [{ pose: 'boop_mid', duration: 0.065 }];
+        if (a === 'boop' && b === 'idle') return [{ pose: 'boop_mid', duration: 0.075 }];
+        if (a === 'sit' && b === 'boop') return [
+          { pose: 'sit_mid', duration: 0.060 },
+          { pose: 'boop_mid', duration: 0.065 }
+        ];
+        if (a === 'boop' && b === 'sit') return [
+          { pose: 'boop_mid', duration: 0.065 },
+          { pose: 'sit_mid', duration: 0.085 }
+        ];
+        if (a === 'lie' && b === 'boop') return [
+          { pose: 'lie_mid', duration: 0.055 },
+          { pose: 'sit',     duration: 0.055 },
+          { pose: 'sit_mid', duration: 0.055 },
+          { pose: 'boop_mid', duration: 0.065 }
+        ];
+        if (a === 'boop' && b === 'lie') return [
+          { pose: 'boop_mid', duration: 0.060 },
+          { pose: 'sit_mid',  duration: 0.065 },
+          { pose: 'sit',      duration: 0.065 },
+          { pose: 'lie_mid',  duration: 0.070 }
+        ];
+        return [];
+      }
+
+      function buildCardBoopSteps(curPose) {
+        const base = (curPose === 'walk' || curPose === 'trot') ? 'idle' : curPose;
+        const steps = [];
+        if (base === 'sit') {
+          steps.push({ pose: 'sit_mid', duration: 0.055 });
+        } else if (base === 'lie') {
+          steps.push({ pose: 'lie_mid', duration: 0.050 }, { pose: 'sit', duration: 0.045 }, { pose: 'sit_mid', duration: 0.045 });
+        }
+        if (base !== 'boop') steps.push({ pose: 'boop_mid', duration: 0.065 });
+        steps.push({ pose: 'boop', duration: 0.560, expr: 'boop' });
+        if (base !== 'boop') steps.push({ pose: 'boop_mid', duration: 0.075 });
+        if (base === 'sit') {
+          steps.push({ pose: 'sit_mid', duration: 0.075 });
+        } else if (base === 'lie') {
+          steps.push({ pose: 'sit_mid', duration: 0.060 }, { pose: 'sit', duration: 0.055 }, { pose: 'lie_mid', duration: 0.065 });
+        }
+        return steps;
+      }
+
+      // Live animation registry for all rendered cards (certified + custom)
+      const activeCards = [];
+      let visibleSet = new Set();
+
+      const observer = ('IntersectionObserver' in window)
+        ? new IntersectionObserver((entries) => {
+            entries.forEach(en => {
+              if (en.isIntersecting) visibleSet.add(en.target);
+              else visibleSet.delete(en.target);
+            });
+          }, { rootMargin: '120px 0px' })
+        : null;
+
+      function formatSpeciesBadge(cfg) {
+        const arch = (cfg && cfg.bodyArchetype) || 'mare';
+        const sp = (cfg && cfg.species) || 'earth';
+        const spMap = {
+          earth: '陆马',
+          pegasus: '飞马',
+          unicorn: '独角兽',
+          alicorn: '天角兽'
+        };
+        if (arch === 'baby_dragon') return '🐉 幼龙';
+        if (arch === 'draconequus') return '⚡ 混沌龙马';
+        if (arch === 'zebra' || (cfg && cfg.zebraStripes)) return '🦓 斑马';
+        if (arch === 'tall_alicorn') return '👑 皇家天角兽';
+        if (arch === 'stallion') return '🐴 公马 · ' + (spMap[sp] || '陆马');
+        if (arch === 'filly') return '🎀 小马驹 · ' + (spMap[sp] || '陆马');
+        const icon = sp === 'alicorn' ? '👑 ' : (sp === 'unicorn' ? '🦄 ' : (sp === 'pegasus' ? '🪽 ' : '🌿 '));
+        return icon + (spMap[sp] || '陆马');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function createCardNode(char, idx, isCustom) {
+        const card = document.createElement('article');
+        card.className = 'char-card' + (isCustom ? ' is-custom' : '');
+
+        const groupBadgeClass = isCustom ? 'badge-custom' : ('badge-group-' + (char.group || 1));
+        const groupText = isCustom ? '✨ 原创 OC' : (char.groupLabel || '认证角色');
+        const speciesText = formatSpeciesBadge(char.config);
+        const tagline = isCustom
+          ? '你的专属原创小马 · 本地角色库已保存'
+          : (char.tagline || '');
+
+        const mapUrl = 'ponyville-map.html?char=' + encodeURIComponent(char.id);
+        const creatorUrl = 'pony-creator.html?from=' + encodeURIComponent(char.id);
+
+        card.innerHTML = `
+          <div class="char-stage${state.bg === 'meadow' ? ' bg-meadow' : ''}" title="点击和 ${escapeHtml(char.zhName)} 打招呼！">
+            <div class="stage-badges">
+              <span class="badge ${groupBadgeClass}">${escapeHtml(groupText)}</span>
+              <span class="badge badge-species">${escapeHtml(speciesText)}</span>
+            </div>
+            <canvas class="char-canvas" width="192" height="192"></canvas>
+            <div class="speech-bubble"></div>
+          </div>
+          <div class="char-info">
+            <div class="char-names">
+              <span class="char-zh">${escapeHtml(char.zhName)}</span>
+              <span class="char-en">${escapeHtml(char.enName || '')}</span>
+            </div>
+            <div class="char-tagline">${escapeHtml(tagline)}</div>
+            <div class="char-actions">
+              <a class="act-btn act-play" href="${mapUrl}">🗺️ 选 TA 进小马谷</a>
+              <a class="act-btn act-edit" href="${creatorUrl}">${isCustom ? '🎨 继续编辑' : '🎨 基于 TA 捏脸'}</a>
+              ${isCustom ? '<button class="act-btn act-del" type="button" title="删除原创角色">🗑️</button>' : ''}
+            </div>
+          </div>
+        `;
+
+        // Persist active selection on map link click
+        card.querySelector('.act-play').addEventListener('click', () => {
+          Store.setActive(char.id);
+        });
+
+        if (isCustom) {
+          const delBtn = card.querySelector('.act-del');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => {
+              if (!confirm(`确定要删除原创角色「${char.zhName}」吗？`)) return;
+              Store.remove(char.id);
+              renderAll();
+            });
+          }
+        }
+
+        const stage = card.querySelector('.char-stage');
+        const canvas = card.querySelector('.char-canvas');
+        const bubble = card.querySelector('.speech-bubble');
+        const bank = new PT.PonyTownExactBank(char.config || {});
+
+        const entry = {
+          card,
+          stage,
+          canvas,
+          ctx: canvas.getContext('2d'),
+          bank,
+          phaseOffset: (idx * 0.73) % 3.8,
+          boopTimer: 0,
+          clickAction: null,
+          boopQueue: [],
+          boopTransTimer: 0,
+          bubbleTimer: null,
+          greetIdx: 0
+        };
+
+        stage.addEventListener('click', () => {
+          const meta = PT.OFFICIAL_ACTION_META;
+          const cfg0 = bank && bank.config;
+          const arch0 = cfg0 && cfg0.bodyArchetype;
+          const cannotFly0 = !!(cfg0 && (cfg0.cannotFly || cfg0.id === 'scootaloo')) || char.id === 'scootaloo';
+          const canFly0 = !cannotFly0 && (arch0 === 'draconequus' || (arch0 !== 'baby_dragon' && (
+            (cfg0 && cfg0.wingStyle !== undefined) ? (cfg0.wingStyle !== 'none' && cfg0.wingStyle !== '')
+            : (cfg0 && (cfg0.species === 'pegasus' || cfg0.species === 'alicorn'))
+          )));
+          const bp = (state.pose === 'sit') ? 'boop_sit'
+            : (state.pose === 'lie') ? 'boop_lie'
+            : (state.pose === 'fly' && canFly0) ? 'boop_fly'
+            : 'boop';
+          const m = meta && (meta[bp] || meta.boop);
+          entry.boopQueue = [];
+          entry.boopTransTimer = 0;
+          entry.boopTimer = 0;
+          if (m) {
+            entry.clickAction = {
+              pose: bp,
+              startT: performance.now() / 1000,
+              stepDur: (m.dur || 40) / 1000,
+              total: m.activeLen || m.total || 18
+            };
+          } else {
+            entry.boopTimer = 0.65;
+          }
+          const lines = (char.greetings && char.greetings.length)
+            ? char.greetings
+            : [`你好呀！我是 ${char.zhName}，一起去小马谷逛逛吧！✨`];
+          const text = lines[entry.greetIdx % lines.length];
+          entry.greetIdx++;
+          bubble.textContent = text;
+          bubble.classList.add('show');
+          clearTimeout(entry.bubbleTimer);
+          entry.bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 2800);
+        });
+
+        // Paint frame 0 immediately so there's zero blank flash!
+        entry.ctx.imageSmoothingEnabled = false;
+        const initOpts = (state.expr !== 'normal' || state.headTurn)
+          ? { expr: state.expr, headTurn: state.headTurn }
+          : undefined;
+        const initImg = bank.getFrame(state.pose, 0, 'open', false, state.facingRight, true, 0, initOpts);
+        entry.ctx.drawImage(initImg, 0, 0, 64, 64, 0, 0, 192, 192);
+
+        if (observer) observer.observe(card);
+        activeCards.push(entry);
+        return card;
+      }
+
+      function clearRegisteredCards() {
+        if (observer) {
+          activeCards.forEach(item => observer.unobserve(item.card));
+        }
+        activeCards.length = 0;
+        visibleSet.clear();
+      }
+
+      function matchesQuery(char, q) {
+        if (!q) return true;
+        const hay = `${char.zhName || ''} ${char.enName || ''} ${char.tagline || ''} ${char.groupLabel || ''} ${char.id || ''}`.toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderAll() {
+        clearRegisteredCards();
+
+        const q = state.query.trim().toLowerCase();
+
+        // 1. Custom OCs Section
+        const customSection = document.getElementById('custom-section');
+        customSection.innerHTML = '';
+        const customList = Store.list();
+
+        if (customList.length > 0) {
+          const filteredCustoms = customList.filter(c => matchesQuery(c, q));
+          if (filteredCustoms.length > 0 || !q) {
+            const sec = document.createElement('div');
+            sec.className = 'roster-section';
+            sec.innerHTML = `
+              <div class="sec-header">
+                <div class="sec-title">✨ 我的原创角色 (Custom OCs) <span class="sec-count">${filteredCustoms.length} 位</span></div>
+                <a class="custom-banner-cta" href="pony-creator.html">➕ 去角色工坊再捏一只</a>
+              </div>
+              <div class="cards-grid" id="custom-cards-grid"></div>
+            `;
+            const grid = sec.querySelector('#custom-cards-grid');
+            filteredCustoms.forEach((oc, i) => {
+              grid.appendChild(createCardNode(oc, i, true));
+            });
+            customSection.appendChild(sec);
+          }
+        } else if (!q) {
+          customSection.innerHTML = `
+            <div class="custom-banner">
+              <span class="custom-banner-text">✨ 想拥有独一无二的原创小马？打开「小马角色工坊」自由搭配前角、翅膀、15 款发型与可爱标志，保存后会同步展示在这里！</span>
+              <a class="custom-banner-cta" href="pony-creator.html">🎨 打开角色捏脸工坊 →</a>
+            </div>
+          `;
+        }
+
+        // 2. Certified 27 Characters Roster
+        const root = document.getElementById('roster-root');
+        root.innerHTML = '';
+
+        const filtered = ROSTER.filter(c => {
+          const okGroup = (state.group === 'all') || (String(c.group) === String(state.group));
+          return okGroup && matchesQuery(c, q);
+        });
+
+        if (!filtered.length) {
+          root.innerHTML = `
+            <div class="empty-state">
+              <div style="font-size:28px;">🔍</div>
+              <div>没有找到匹配「<strong>${escapeHtml(state.query)}</strong>」的认证角色</div>
+              <button id="btn-reset-filter" class="btn active" type="button">显示全部 27 位角色</button>
+            </div>
+          `;
+          document.getElementById('btn-reset-filter').addEventListener('click', () => {
+            state.group = 'all';
+            state.query = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-clear').classList.remove('visible');
+            document.querySelectorAll('.grp-btn').forEach(b => b.classList.toggle('active', b.dataset.group === 'all'));
+            renderAll();
+            syncToolbarSummary();
+          });
+          return;
+        }
+
+        const groupMeta = [
+          { num: 1, icon: '⭐', title: '核心主角团', sub: 'Mane 6 + 小呆 + 月亮公主' },
+          { num: 2, icon: '👑', title: '皇家与镇民', sub: '宇宙公主、音韵公主、派家姐妹、水疗双姝与小马谷名流' },
+          { num: 3, icon: '🎀', title: '小马驹与伙伴', sub: '可爱标志童子军、小马谷校园同学、穗龙与无序' }
+        ];
+
+        let cardIdx = customList.length;
+        if (state.group === 'all' && !q) {
+          // Grouped clean sections showing all 27 characters
+          groupMeta.forEach(gm => {
+            const members = filtered.filter(c => c.group === gm.num);
+            if (!members.length) return;
+            const sec = document.createElement('section');
+            sec.className = 'roster-section';
+            sec.innerHTML = `
+              <div class="sec-header">
+                <div class="sec-title">${gm.icon} ${gm.title} <span class="sec-count">${members.length} 位</span></div>
+                <span class="sec-sub">${gm.sub}</span>
+              </div>
+              <div class="cards-grid"></div>
+            `;
+            const grid = sec.querySelector('.cards-grid');
+            members.forEach(ch => {
+              grid.appendChild(createCardNode(ch, cardIdx++, false));
+            });
+            root.appendChild(sec);
+          });
+        } else {
+          // Filtered or searched unified grid
+          const sec = document.createElement('section');
+          sec.className = 'roster-section';
+          const titleLabel = q
+            ? `搜索结果：「${escapeHtml(state.query)}」`
+            : (groupMeta.find(g => String(g.num) === String(state.group))?.title || '认证角色');
+          sec.innerHTML = `
+            <div class="sec-header">
+              <div class="sec-title">🌟 ${titleLabel} <span class="sec-count">共 ${filtered.length} 位</span></div>
+              <span class="sec-sub">点击小马卡面可触发互动台词</span>
+            </div>
+            <div class="cards-grid"></div>
+          `;
+          const grid = sec.querySelector('.cards-grid');
+          filtered.forEach(ch => {
+            grid.appendChild(createCardNode(ch, cardIdx++, false));
+          });
+          root.appendChild(sec);
+        }
+      }
+
+      // Mobile Floating Collapsible Toolbar Controller
+      const controlsBar = document.getElementById('controls-bar');
+      const topbarEl = document.querySelector('.topbar');
+      const mobileToggleBtn = document.getElementById('ctrl-mobile-toggle');
+      const mobileExpandBtn = document.getElementById('ctrl-mobile-expand-btn');
+      const mobileExpandText = document.getElementById('ctrl-expand-text');
+      const mobileSearchBtn = document.getElementById('ctrl-mobile-search-btn');
+      const mobileSummaryEl = document.getElementById('ctrl-mobile-summary');
+      const mobileBadgeEl = document.getElementById('ctrl-mobile-badge');
+      const mobileResetBtn = document.getElementById('ctrl-mobile-reset');
+      const mobileResetText = document.getElementById('ctrl-reset-text');
+      const mobileCollapseBtn = document.getElementById('ctrl-mobile-collapse');
+      const mobileFootEl = document.getElementById('ctrl-mobile-foot');
+      const mobileSwipeHandle = document.getElementById('ctrl-swipe-handle');
+      const backTopBtn = document.getElementById('btn-back-top');
+      const mobileTabBtns = Array.from(document.querySelectorAll('.ctrl-tab-btn'));
+
+      const MOBILE_MQ = window.matchMedia
+        ? window.matchMedia('(max-width: 768px), (max-width: 960px) and (max-height: 520px)')
+        : { matches: false };
+
+      const GROUP_SHORT = { all: '全部 27 位', '1': '主角团', '2': '皇家与镇民', '3': '小马驹' };
+      const POSE_SHORT = {
+        idle: '站立', walk: '漫步', trot: '小跑', fly: '飞翔', hop: '跳跃',
+        sit: '坐下', lie: '趴下', boop: '击蹄', kiss: '亲亲',
+        dance: '跳舞', dance_party: '狂欢', applause: '鼓掌'
+      };
+      const EXPR_SHORT = {
+        normal: '微笑', happy: '开心', laugh: '大笑', sleep: '睡觉',
+        angry: '生气', sad: '委屈', surprised: '惊讶', sneeze: '喷嚏',
+        yawn: '哈欠', wink: '眨眼', silly_wink: '吐舌', chew: '咀嚼'
+      };
+
+      let mobileExpanded = false;
+      let lastExpandScrollY = 0;
+      let ignoreAutoCollapseUntil = 0;
+
+      function isMobileToolbarMode() {
+        return !!MOBILE_MQ.matches;
+      }
+
+      function setMobileExpanded(next) {
+        mobileExpanded = !!next;
+        if (controlsBar) controlsBar.classList.toggle('is-expanded', mobileExpanded);
+        const expandedStr = mobileExpanded ? 'true' : 'false';
+        if (mobileToggleBtn) mobileToggleBtn.setAttribute('aria-expanded', expandedStr);
+        if (mobileExpandBtn) mobileExpandBtn.setAttribute('aria-expanded', expandedStr);
+        if (mobileExpandText) mobileExpandText.textContent = mobileExpanded ? '收起' : '展开';
+        if (mobileExpanded) {
+          lastExpandScrollY = window.scrollY || 0;
+        }
+      }
+
+      function setMobileTab(tabName) {
+        if (!controlsBar || !tabName) return;
+        controlsBar.dataset.mobileTab = tabName;
+        mobileTabBtns.forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      function syncToolbarSummary() {
+        const q = state.query.trim();
+        const overlayCount = Object.values(state.overlays).filter(Boolean).length;
+        const filterActive = state.group !== 'all' || q.length > 0;
+        const poseActive = state.pose !== 'idle';
+        const exprActive = state.expr !== 'normal' || overlayCount > 0;
+        const stageActive = state.bg !== 'white' || state.magicOn || state.headTurn || state.facingRight;
+
+        let changeCount = 0;
+        if (state.group !== 'all') changeCount++;
+        if (q.length > 0) changeCount++;
+        if (poseActive) changeCount++;
+        if (state.expr !== 'normal') changeCount++;
+        changeCount += overlayCount;
+        if (state.bg !== 'white') changeCount++;
+        if (state.magicOn) changeCount++;
+        if (state.headTurn) changeCount++;
+        if (state.facingRight) changeCount++;
+
+        const parts = [];
+        if (q) {
+          const clipped = q.length > 8 ? (q.slice(0, 8) + '…') : q;
+          parts.push(`搜「${clipped}」`);
+        } else {
+          parts.push(GROUP_SHORT[state.group] || '全部 27 位');
+        }
+        parts.push(POSE_SHORT[state.pose] || state.pose);
+        parts.push(EXPR_SHORT[state.expr] || state.expr);
+        if (overlayCount > 0) parts.push(`+${overlayCount}特效`);
+        if (state.bg === 'meadow') parts.push('草地');
+        if (state.magicOn) parts.push('施法');
+        if (state.headTurn) parts.push('回头');
+        if (state.facingRight) parts.push('翻转');
+
+        if (mobileSummaryEl) mobileSummaryEl.textContent = parts.join(' · ');
+        if (mobileBadgeEl) {
+          if (changeCount > 0) {
+            mobileBadgeEl.textContent = `已调 ${changeCount}`;
+            mobileBadgeEl.classList.remove('hidden');
+          } else {
+            mobileBadgeEl.classList.add('hidden');
+          }
+        }
+
+        const tabFlags = { filter: filterActive, pose: poseActive, expr: exprActive, stage: stageActive };
+        mobileTabBtns.forEach(btn => {
+          btn.classList.toggle('has-active', !!tabFlags[btn.dataset.tab]);
+        });
+
+        if (mobileSearchBtn) mobileSearchBtn.classList.toggle('active', q.length > 0);
+        if (mobileResetBtn) mobileResetBtn.disabled = changeCount === 0;
+        if (mobileResetText) mobileResetText.textContent = changeCount > 0 ? `恢复默认 (${changeCount})` : '恢复默认';
+      }
+
+      function scrollResultsIntoViewOnMobile() {
+        if (!isMobileToolbarMode() || !topbarEl) return;
+        const rect = topbarEl.getBoundingClientRect();
+        if (rect.bottom < 0) {
+          ignoreAutoCollapseUntil = performance.now() + 450;
+          const targetTop = Math.max(0, topbarEl.offsetTop + topbarEl.offsetHeight + 4);
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      }
+
+      function syncFloatingState() {
+        const sy = window.scrollY || 0;
+        if (controlsBar && topbarEl) {
+          const floating = isMobileToolbarMode() && topbarEl.getBoundingClientRect().bottom <= 12;
+          controlsBar.classList.toggle('is-floating', floating);
+        }
+        if (backTopBtn) {
+          backTopBtn.classList.toggle('visible', isMobileToolbarMode() && sy > 320);
+        }
+      }
+
+      if (mobileToggleBtn) {
+        mobileToggleBtn.addEventListener('click', () => setMobileExpanded(!mobileExpanded));
+      }
+      if (mobileExpandBtn) {
+        mobileExpandBtn.addEventListener('click', () => setMobileExpanded(!mobileExpanded));
+      }
+      if (mobileCollapseBtn) {
+        mobileCollapseBtn.addEventListener('click', () => setMobileExpanded(false));
+      }
+      if (mobileSwipeHandle) {
+        mobileSwipeHandle.addEventListener('click', () => setMobileExpanded(false));
+      }
+      if (mobileFootEl) {
+        let footTouchStartY = null;
+        mobileFootEl.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) footTouchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        mobileFootEl.addEventListener('touchend', (e) => {
+          if (footTouchStartY === null) return;
+          const endY = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : footTouchStartY;
+          if (footTouchStartY - endY > 24) setMobileExpanded(false);
+          footTouchStartY = null;
+        }, { passive: true });
+      }
+      mobileTabBtns.forEach(btn => {
+        btn.addEventListener('click', () => setMobileTab(btn.dataset.tab));
+      });
+      if (backTopBtn) {
+        backTopBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // Bind global controls
+      document.querySelectorAll('.grp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.group = btn.dataset.group;
+          document.querySelectorAll('.grp-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderAll();
+          syncToolbarSummary();
+          scrollResultsIntoViewOnMobile();
+        });
+      });
+
+      const searchInput = document.getElementById('search-input');
+      const searchClear = document.getElementById('search-clear');
+      searchInput.addEventListener('input', () => {
+        state.query = searchInput.value;
+        searchClear.classList.toggle('visible', state.query.length > 0);
+        renderAll();
+        syncToolbarSummary();
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && isMobileToolbarMode()) {
+          searchInput.blur();
+          setMobileExpanded(false);
+          scrollResultsIntoViewOnMobile();
+        }
+      });
+      searchClear.addEventListener('click', () => {
+        state.query = '';
+        searchInput.value = '';
+        searchClear.classList.remove('visible');
+        renderAll();
+        syncToolbarSummary();
+      });
+
+      if (mobileSearchBtn) {
+        mobileSearchBtn.addEventListener('click', () => {
+          const onFilterTab = controlsBar && controlsBar.dataset.mobileTab === 'filter';
+          if (mobileExpanded && onFilterTab) {
+            setMobileExpanded(false);
+            return;
+          }
+          setMobileTab('filter');
+          setMobileExpanded(true);
+          requestAnimationFrame(() => {
+            searchInput.focus();
+            if (searchInput.value) searchInput.select();
+          });
+        });
+      }
+
+      document.querySelectorAll('.pose-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextPose = btn.dataset.pose;
+          const prevPose = state.pose;
+          state.pose = nextPose;
+          const steps = buildPoseTransitionSteps(prevPose, nextPose);
+          state.poseQueue = steps.map(s => Object.assign({}, s));
+          state.poseTransTimer = state.poseQueue.length ? state.poseQueue[0].duration : 0;
+          document.querySelectorAll('.pose-btn').forEach(b => b.classList.toggle('active', b === btn));
+          syncToolbarSummary();
+        });
+      });
+
+      document.querySelectorAll('.expr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.expr = btn.dataset.expr || 'normal';
+          document.querySelectorAll('.expr-btn').forEach(b => b.classList.toggle('active', b === btn));
+          syncToolbarSummary();
+        });
+      });
+
+      document.querySelectorAll('.ov-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.overlay;
+          state.overlays[k] = !state.overlays[k];
+          if (k === 'cry' && state.overlays.cry) state.overlays.tears = false;
+          if (k === 'tears' && state.overlays.tears) state.overlays.cry = false;
+          document.querySelectorAll('.ov-btn').forEach(b => b.classList.toggle('active', !!state.overlays[b.dataset.overlay]));
+          syncToolbarSummary();
+        });
+      });
+
+      document.getElementById('btn-magic').addEventListener('click', (e) => {
+        state.magicOn = !state.magicOn;
+        e.currentTarget.classList.toggle('active', state.magicOn);
+        syncToolbarSummary();
+      });
+
+      document.getElementById('btn-headturn').addEventListener('click', (e) => {
+        state.headTurn = !state.headTurn;
+        state.headTurnAnimTimer = 0.11;
+        e.currentTarget.classList.toggle('active', state.headTurn);
+        syncToolbarSummary();
+      });
+
+      document.querySelectorAll('.bg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bg = btn.dataset.bg;
+          document.querySelectorAll('.bg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          activeCards.forEach(item => {
+            item.stage.classList.toggle('bg-meadow', state.bg === 'meadow');
+          });
+          syncToolbarSummary();
+        });
+      });
+
+      document.getElementById('btn-flip').addEventListener('click', (e) => {
+        state.facingRight = !state.facingRight;
+        e.currentTarget.classList.toggle('active', state.facingRight);
+        syncToolbarSummary();
+      });
+
+      if (mobileResetBtn) {
+        mobileResetBtn.addEventListener('click', () => {
+          const needRender = state.group !== 'all' || state.query.trim().length > 0;
+          state.group = 'all';
+          state.query = '';
+          state.pose = 'idle';
+          state.poseQueue = [];
+          state.poseTransTimer = 0;
+          state.expr = 'normal';
+          Object.keys(state.overlays).forEach(k => { state.overlays[k] = false; });
+          state.magicOn = false;
+          state.headTurn = false;
+          state.headTurnAnimTimer = 0.11;
+          state.bg = 'white';
+          state.facingRight = false;
+
+          searchInput.value = '';
+          searchClear.classList.remove('visible');
+          document.querySelectorAll('.grp-btn').forEach(b => b.classList.toggle('active', b.dataset.group === 'all'));
+          document.querySelectorAll('.pose-btn').forEach(b => b.classList.toggle('active', b.dataset.pose === 'idle'));
+          document.querySelectorAll('.expr-btn').forEach(b => b.classList.toggle('active', b.dataset.expr === 'normal'));
+          document.querySelectorAll('.ov-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.bg-btn').forEach(b => b.classList.toggle('active', b.dataset.bg === 'white'));
+          document.getElementById('btn-magic').classList.remove('active');
+          document.getElementById('btn-headturn').classList.remove('active');
+          document.getElementById('btn-flip').classList.remove('active');
+
+          if (needRender) {
+            renderAll();
+          } else {
+            activeCards.forEach(item => item.stage.classList.remove('bg-meadow'));
+          }
+          syncToolbarSummary();
+        });
+      }
+
+      // Tap outside floating toolbar collapses it without blocking page scrolling
+      let outsideDown = null;
+      document.addEventListener('pointerdown', (e) => {
+        if (!mobileExpanded || !isMobileToolbarMode() || !controlsBar) {
+          outsideDown = null;
+          return;
+        }
+        if (controlsBar.contains(e.target)) {
+          outsideDown = null;
+          return;
+        }
+        outsideDown = { x: e.clientX, y: e.clientY };
+      }, { passive: true });
+
+      document.addEventListener('pointerup', (e) => {
+        if (!outsideDown || !mobileExpanded || !isMobileToolbarMode() || !controlsBar) {
+          outsideDown = null;
+          return;
+        }
+        const dx = Math.abs(e.clientX - outsideDown.x);
+        const dy = Math.abs(e.clientY - outsideDown.y);
+        outsideDown = null;
+        if (dx < 10 && dy < 10 && !controlsBar.contains(e.target)) {
+          setMobileExpanded(false);
+        }
+      }, { passive: true });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mobileExpanded) {
+          setMobileExpanded(false);
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        syncFloatingState();
+        if (
+          mobileExpanded &&
+          isMobileToolbarMode() &&
+          document.activeElement !== searchInput &&
+          performance.now() >= ignoreAutoCollapseUntil &&
+          Math.abs((window.scrollY || 0) - lastExpandScrollY) > 72
+        ) {
+          setMobileExpanded(false);
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (!isMobileToolbarMode() && mobileExpanded) {
+          setMobileExpanded(false);
+        }
+        syncFloatingState();
+      }, { passive: true });
+
+      syncToolbarSummary();
+      syncFloatingState();
+
+      // Crisp 3x scaled 1:1 pixel Z / z sleep particle helper for gallery cards!
+      function drawCardSleepZs(ctx, t, phaseOffset, pose, facingRight, headTurn) {
+        const lookRight = headTurn ? !facingRight : facingRight;
+        const dir = lookRight ? 1 : -1;
+        const baseX = lookRight ? 46 : 16;
+        let baseY = 29;
+        if (pose === 'sit_mid') baseY = 32;
+        else if (pose === 'sit') baseY = 35;
+        else if (pose === 'lie_mid') baseY = 38;
+        else if (pose === 'lie') baseY = 40;
+        const px = (lx, ly, w, h) => ctx.fillRect(Math.round(lx) * 3, Math.round(ly) * 3, w * 3, h * 3);
+        for (let k = 0; k < 2; k++) {
+          const p = ((t + phaseOffset) * 0.55 + k * 0.5) % 1;
+          const alpha = p > 0.78 ? (1 - (p - 0.78) / 0.22) : 1;
+          const zx = baseX + dir * (p * 5 + Math.sin(p * 6.28) * 0.9);
+          const zy = baseY - p * 16;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#000000';
+          if (p < 0.24) {
+            px(zx, zy, 1, 1);
+          } else if (p < 0.54) {
+            px(zx - 1, zy - 1, 3, 1);
+            px(zx, zy, 1, 1);
+            px(zx - 1, zy + 1, 3, 1);
+          } else {
+            px(zx - 2, zy - 2, 4, 1);
+            px(zx, zy - 1, 1, 1);
+            px(zx - 1, zy, 1, 1);
+            px(zx - 2, zy + 1, 4, 1);
+          }
+          ctx.restore();
+        }
+      }
+
+      // Shared Animation Loop (only repaints visible cards!)
+      let lastTs = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        const t = now / 1000;
+        const magicFr = Math.floor(t * 10.5) % 9;
+        const ovFr = Math.floor(t * 12.5);
+
+        if (state.poseQueue.length > 0) {
+          state.poseTransTimer -= dt;
+          while (state.poseQueue.length > 0 && state.poseTransTimer <= 0) {
+            const leftover = -state.poseTransTimer;
+            state.poseQueue.shift();
+            state.poseTransTimer = state.poseQueue.length ? (state.poseQueue[0].duration - leftover) : 0;
+          }
+        }
+        if (state.headTurnAnimTimer > 0) {
+          state.headTurnAnimTimer = Math.max(0, state.headTurnAnimTimer - dt);
+          if (state.headTurnAnimTimer <= 0.055) state.visualHeadTurn = state.headTurn;
+        } else {
+          state.visualHeadTurn = state.headTurn;
+        }
+        const headTurnTrans = state.headTurnAnimTimer > 0 ? (state.headTurnAnimTimer > 0.055 ? 1 : 2) : 0;
+        const headTurnVis = !!state.visualHeadTurn;
+
+        for (let i = 0; i < activeCards.length; i++) {
+          const item = activeCards[i];
+          if (item.boopTimer > 0) {
+            item.boopTimer = Math.max(0, item.boopTimer - dt);
+          }
+          if (item.boopQueue && item.boopQueue.length > 0) {
+            item.boopTransTimer -= dt;
+            while (item.boopQueue.length > 0 && item.boopTransTimer <= 0) {
+              const leftover = -item.boopTransTimer;
+              item.boopQueue.shift();
+              item.boopTransTimer = item.boopQueue.length ? (item.boopQueue[0].duration - leftover) : 0;
+            }
+          }
+          if (observer && !visibleSet.has(item.card)) continue;
+
+          let pose = state.pose;
+          let eye = 'open';
+          let activeExpr = state.expr || 'normal';
+          let forcedFrIdx = -1;
+          if (item.clickAction) {
+            const ca = item.clickAction;
+            const elapsed = Math.max(0, t - ca.startT);
+            const idx = Math.floor(elapsed / ca.stepDur) + 1;
+            if (idx >= ca.total) {
+              item.clickAction = null;
+            } else {
+              pose = ca.pose;
+              forcedFrIdx = idx;
+              if (activeExpr === 'normal') activeExpr = 'boop';
+            }
+          }
+          if (forcedFrIdx < 0) {
+            if (item.boopQueue && item.boopQueue.length > 0) {
+              const cur = item.boopQueue[0];
+              pose = cur.pose;
+              if (cur.expr) activeExpr = cur.expr;
+            } else if (item.boopTimer > 0) {
+              pose = 'boop';
+              activeExpr = 'boop';
+            } else if (state.poseQueue.length > 0) {
+              const cur = state.poseQueue[0];
+              pose = cur.pose;
+              if (cur.expr) activeExpr = cur.expr;
+            } else if (pose === 'boop') {
+              if (activeExpr === 'normal') activeExpr = 'boop';
+            } else if ((activeExpr === 'normal' || activeExpr === 'chew') && pose === 'idle') {
+              const cyc = (t + item.phaseOffset) % 3.8;
+              if (cyc > 3.65) eye = 'blink';
+              else if (cyc > 3.57) eye = 'half';
+            }
+          }
+
+          if (pose === 'fly' || pose === 'boop_fly' || pose === 'kiss_fly' || pose === 'dance_fly') {
+            const cfg = item.bank && item.bank.config;
+            const arch = cfg && cfg.bodyArchetype;
+            const cannotFly = !!(cfg && (cfg.cannotFly || cfg.id === 'scootaloo')) || (item.char && item.char.id === 'scootaloo');
+            const canFly = !cannotFly && (arch === 'draconequus' || (arch !== 'baby_dragon' && (
+              (cfg && cfg.wingStyle !== undefined) ? (cfg.wingStyle !== 'none' && cfg.wingStyle !== '')
+              : (cfg && (cfg.species === 'pegasus' || cfg.species === 'alicorn'))
+            )));
+            if (!canFly) pose = (pose === 'fly' ? 'idle' : pose.replace('_fly', ''));
+          }
+          const hopSeq = [0, 1, 2, 2, 3, 4, 4];
+          const actMeta = PT.OFFICIAL_ACTION_META && PT.OFFICIAL_ACTION_META[pose];
+          const cfgW = item.bank && item.bank.config && item.bank.config.wingStyle;
+          const isFastWing = cfgW === 'tiny' || cfgW === 'changeling';
+          let frIdx = 0;
+          if (forcedFrIdx >= 0) {
+            frIdx = forcedFrIdx;
+          } else if (actMeta) {
+            const afps = 1000 / (actMeta.dur || 40);
+            const raw = Math.floor((t + item.phaseOffset * 0.25) * afps) % actMeta.total;
+            frIdx = (pose === 'boop' && raw === 0) ? 1 : raw;
+          } else if (pose === 'hop') {
+            frIdx = hopSeq[Math.floor((t + item.phaseOffset * 0.25) * 9.5) % hopSeq.length];
+          } else {
+            const fps = pose === 'trot' ? 25 : (pose === 'walk' ? 14 : (pose === 'fly' ? (isFastWing ? 25 : 16.67) : 1.5));
+            const mod = (pose === 'trot' || pose === 'walk') ? 16 : (pose === 'fly' ? (isFastWing ? 20 : 10) : 6);
+            frIdx = Math.floor((t + item.phaseOffset * 0.25) * fps) % mod;
+          }
+          const animExprMeta = PT.ANIM_EXPR_META && PT.ANIM_EXPR_META[activeExpr];
+          const exprFr = animExprMeta ? (Math.floor((t + item.phaseOffset * 0.25) * (1000 / (animExprMeta.dur || 80))) % animExprMeta.total) : 0;
+          const opts = {
+            expr: activeExpr, headTurn: headTurnVis, headTurnTrans, magicOn: !!state.magicOn,
+            blush: !!state.overlays.blush, tears: !!state.overlays.tears,
+            cry: !!state.overlays.cry, hearts: !!state.overlays.hearts,
+            sleepZzz: !!state.overlays.sleepZzz, ovFrame: ovFr, exprFrame: exprFr
+          };
+          const img = item.bank.getFrame(pose, frIdx, eye, false, state.facingRight, true, magicFr, opts);
+
+          item.ctx.imageSmoothingEnabled = false;
+          item.ctx.clearRect(0, 0, 192, 192);
+          item.ctx.drawImage(img, 0, 0, 64, 64, 0, 0, 192, 192);
+          if (activeExpr === 'sleep') {
+            drawCardSleepZs(item.ctx, t, item.phaseOffset, pose, state.facingRight, headTurnVis);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      if (window.PonyChatAndroid) {
+        document.body.classList.add('android-app');
+        const backBtn = document.getElementById('btn-android-back');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            if (typeof window.PonyChatAndroid.close === 'function') window.PonyChatAndroid.close();
+          });
+        }
+      }
+      renderAll();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+  <script defer src="js/ponyville-bgm.js?v=20261205-realtime-world"></script>
+</body>
+</html>

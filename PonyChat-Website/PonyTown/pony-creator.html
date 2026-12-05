@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>小马角色工坊 · Pony Town 像素捏脸编辑器</title>
+  <link rel="stylesheet" href="css/pony-creator.css?v=20261206-float">
+  <link rel="stylesheet" href="css/ponychat-color-picker.css?v=20261205-v2">
+  <link rel="stylesheet" href="css/g4-part-library.css?v=20261205-dhx10">
+  <script src="js/ponychat-icons.js?v=20261206-float"></script>
+</head>
+<body data-bgm-page="creator">
+  <div class="shell">
+    <!-- Floating Mobile Draggable Live Preview (appears when switch is ON & main stage scrolls out of view) -->
+    <div id="floating-preview-dock" class="floating-preview-dock" aria-label="悬浮实时预览（可拖动）" aria-hidden="true">
+      <div class="float-dock-inner">
+        <div class="float-dock-head" title="按住可拖动位置">
+          <span class="float-drag-grip" aria-hidden="true"><i data-icon="grip"></i></span>
+          <span id="float-pony-name" class="float-pony-name">星海小马</span>
+          <div class="float-head-btns">
+            <button id="btn-float-size" type="button" class="float-hdr-btn" title="放大为 3x 细节预览" aria-label="切换预览大小" aria-pressed="false">2x</button>
+            <button id="btn-float-close" type="button" class="float-hdr-btn float-close-btn" title="关闭悬浮预览" aria-label="关闭悬浮预览"><i data-icon="x"></i></button>
+          </div>
+        </div>
+        <div id="float-stage" class="float-stage" title="按住拖动位置，轻点可击蹄">
+          <canvas id="float-preview-canvas" width="128" height="128"></canvas>
+        </div>
+        <div class="float-dock-actions">
+          <button id="btn-float-flip" type="button" class="float-mini-btn" title="翻转方向" aria-label="翻转方向"><i data-icon="flip"></i></button>
+          <button id="btn-float-bg" type="button" class="float-mini-btn" title="切换预览背景" aria-label="切换预览背景"><i data-icon="sun"></i></button>
+          <button id="btn-float-undo" type="button" class="float-mini-btn" title="撤销" aria-label="撤销" disabled><i data-icon="undo"></i></button>
+          <button id="btn-float-save" type="button" class="float-mini-btn float-save-btn" title="保存角色" aria-label="保存角色"><i data-icon="save"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Header & Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge"><i data-icon="palette"></i></div>
+        <div>
+          <h1>小马角色工坊 · Pony Town 像素捏脸</h1>
+          <p>1:1 原版 64×64 像素渲染引擎 · 支持前角 / 翅膀 / 50 款发型与尾巴 / 可爱标志 · 一键保存进小马谷游玩</p>
+        </div>
+      </div>
+      <nav class="nav-links" aria-label="站点导航">
+        <button type="button" id="btn-android-back" class="nav-link android-back-btn">← 返回游戏</button>
+        <a class="nav-link primary-nav" href="ponyville-map.html"><i data-icon="map"></i>S1–S3 小马谷地图</a>
+        <a class="nav-link" href="certified-characters.html"><i data-icon="star"></i>27 位认证图鉴</a>
+        <a class="nav-link desktop-only-link" href="ponytown-replica.html"><i data-icon="target"></i>1:1 原版复刻</a>
+        <a class="nav-link desktop-only-link" href="styles-gallery.html"><i data-icon="palette"></i>画风对比</a>
+        <a class="nav-link desktop-only-link" href="index.html"><i data-icon="snowflake"></i>冬日广场</a>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT STICKY PREVIEW STUDIO -->
+      <aside class="studio-col">
+        <section class="studio-card">
+          <div class="name-bar">
+            <div class="name-row">
+              <input id="input-zh-name" class="name-input" type="text" maxlength="24" placeholder="输入小马名字（中/英文）">
+              <span id="save-status" class="status-pill">原创 OC</span>
+            </div>
+            <div class="name-row">
+              <input id="input-en-name" class="name-input name-input-sub" type="text" maxlength="32" placeholder="英文名 / 副标题（可选，如 Starlight OC）">
+            </div>
+          </div>
+
+          <div class="export-toolbar" role="group" aria-label="保存当前预览">
+            <button id="toggle-preview-name" class="mini-btn" type="button" aria-controls="stage-name-pixel" aria-expanded="true">隐藏昵称</button>
+            <button id="export-png" class="mini-btn" type="button">保存 PNG</button>
+            <button id="export-gif" class="mini-btn" type="button">保存 GIF</button>
+            <label class="float-switch float-switch-toolbar" title="开启后向下滚动编辑参数时，角色将悬浮在界面上并可自由拖动">
+              <span class="float-switch-text">悬浮预览</span>
+              <input id="chk-float-preview" type="checkbox" role="switch" aria-checked="true" data-float-preview-toggle checked>
+              <span class="float-switch-track" aria-hidden="true"><span class="float-switch-thumb"></span></span>
+            </label>
+            <span id="export-status" role="status"></span>
+          </div>
+
+          <div id="preview-stage" class="stage-wrap" title="点击小马可以击蹄互动哦！">
+            <div id="stage-name-pixel" class="pt-name-pixel">星海小马</div>
+            <canvas id="preview-canvas" width="256" height="256"></canvas>
+            <span class="stage-hint">点击小马可击蹄 <i data-icon="sparkles"></i></span>
+          </div>
+
+          <div class="stage-toolbar">
+            <div class="tb-group" aria-label="倍率切换">
+              <button class="mini-btn zoom-btn" data-zoom="3">3x</button>
+              <button class="mini-btn zoom-btn active" data-zoom="4">4x</button>
+              <button class="mini-btn zoom-btn" data-zoom="5">5x</button>
+            </div>
+            <div class="tb-group" aria-label="背景切换">
+              <button class="mini-btn bg-btn active" data-bg="white"><i data-icon="sun"></i>纯白</button>
+              <button class="mini-btn bg-btn" data-bg="meadow"><i data-icon="leaf"></i>草地</button>
+              <button class="mini-btn bg-btn" data-bg="snow"><i data-icon="snowflake"></i>雪地</button>
+            </div>
+            <div class="tb-group">
+              <button id="btn-magic-preview" class="mini-btn" title="切换独角兽/天角兽魔法发光预览"><i data-icon="sparkles"></i>施法</button>
+              <button id="btn-headturn" class="mini-btn" title="仅头部向后转 (回头)"><i data-icon="rotate"></i>回头</button>
+              <button id="btn-flip" class="mini-btn"><i data-icon="flip"></i>翻转</button>
+            </div>
+          </div>
+
+          <details id="pose-drawer" class="pose-drawer" open>
+            <summary class="pose-drawer-summary">
+              <span><i data-icon="sliders"></i>姿态 / 表情 / 特效 / 耳朵预览</span>
+              <span class="pose-drawer-chevron">展开 / 收起</span>
+            </summary>
+            <div class="pose-drawer-body">
+              <div class="pose-strip" aria-label="动画姿态">
+                <button class="mini-btn pose-btn active" data-pose="idle">站立 Idle</button>
+                <button class="mini-btn pose-btn" data-pose="walk">漫步 Walk</button>
+                <button class="mini-btn pose-btn" data-pose="trot">小跑 Trot</button>
+                <button class="mini-btn pose-btn" data-pose="fly"><i data-icon="feather"></i>飞翔 Fly</button>
+                <button class="mini-btn pose-btn" data-pose="hop"><i data-icon="bolt"></i>跳跃 Hop</button>
+                <button class="mini-btn pose-btn" data-pose="sit">坐下 Sit</button>
+                <button class="mini-btn pose-btn" data-pose="lie">趴下 Lie</button>
+                <button class="mini-btn pose-btn" data-pose="boop"><i data-icon="heart"></i>击蹄</button>
+                <button class="mini-btn pose-btn" data-pose="kiss"><i data-icon="heart"></i>亲亲</button>
+                <button class="mini-btn pose-btn" data-pose="dance"><i data-icon="sparkles"></i>跳舞</button>
+                <button class="mini-btn pose-btn" data-pose="dance_party"><i data-icon="sparkles"></i>狂欢</button>
+                <button class="mini-btn pose-btn" data-pose="applause"><i data-icon="sparkles"></i>鼓掌</button>
+              </div>
+
+              <div class="pose-strip expression-strip" aria-label="表情预览" style="padding-top:6px;border-top:1px dashed #343844;">
+                <button class="mini-btn expr-btn active" data-expr="normal"><i data-icon="smile"></i>微笑</button>
+                <button class="mini-btn expr-btn" data-expr="calm"><i data-icon="meh"></i>平静</button>
+                <button class="mini-btn expr-btn" data-expr="happy"><i data-icon="smile"></i>开心</button>
+                <button class="mini-btn expr-btn" data-expr="laugh"><i data-icon="smile"></i>大笑</button>
+                <button class="mini-btn expr-btn" data-expr="sleep"><i data-icon="zzz"></i>睡觉 Zzz</button>
+                <button class="mini-btn expr-btn" data-expr="angry"><i data-icon="angry"></i>生气</button>
+                <button class="mini-btn expr-btn" data-expr="sad"><i data-icon="frown"></i>委屈</button>
+                <button class="mini-btn expr-btn" data-expr="surprised"><i data-icon="eye"></i>惊讶</button>
+                <button class="mini-btn expr-btn" data-expr="sneeze" title="坐下/趴下/移动时均可打喷嚏"><i data-icon="wind"></i>喷嚏</button>
+                <button class="mini-btn expr-btn" data-expr="yawn" title="坐下/趴下/移动时均可打哈欠"><i data-icon="meh"></i>哈欠</button>
+                <button class="mini-btn expr-btn" data-expr="wink" title="坐下/趴下/移动时均可眨眼"><i data-icon="smile"></i>眨眼</button>
+                <button class="mini-btn expr-btn" data-expr="silly_wink" title="坐下/趴下/移动时均可吐舌"><i data-icon="smile"></i>吐舌</button>
+                <button class="mini-btn expr-btn" data-expr="chew" title="坐下/趴下/移动时均可空口咀嚼"><i data-icon="smile"></i>咀嚼</button>
+              </div>
+
+              <div class="pose-strip" aria-label="叠加表情特效" style="padding-top:6px;border-top:1px dashed #343844;">
+                <button class="mini-btn ov-btn" data-overlay="blush"><i data-icon="heart"></i>脸红</button>
+                <button class="mini-btn ov-btn" data-overlay="tears"><i data-icon="droplet"></i>含泪</button>
+                <button class="mini-btn ov-btn" data-overlay="cry"><i data-icon="cloud-rain"></i>哭泣</button>
+                <button class="mini-btn ov-btn" data-overlay="hearts"><i data-icon="heart"></i>爱心</button>
+                <button class="mini-btn ov-btn" data-overlay="sleepZzz"><i data-icon="zzz"></i>Zzz</button>
+              </div>
+
+              <div class="pose-strip" aria-label="耳朵角度与抖耳朵动画" style="padding-top:6px;border-top:1px dashed #343844;">
+                <button class="mini-btn ear-btn active" data-ear="up" title="耳朵完全立起"><i data-icon="chevron-up"></i>完全立起</button>
+                <button class="mini-btn ear-btn" data-ear="half" title="耳朵耷拉一半">◀️ 耷拉一半</button>
+                <button class="mini-btn ear-btn" data-ear="down" title="耳朵完全耷拉贴着脑袋侧面"><i data-icon="chevron-down"></i>完全耷拉</button>
+                <button id="btn-ear-flick" class="mini-btn" title="触发 5 帧抖耳朵动画"><i data-icon="sparkles"></i>抖耳朵</button>
+              </div>
+            </div>
+          </details>
+
+          <div class="action-panel">
+            <div class="action-row">
+              <button id="btn-undo" class="btn" title="撤销 (Ctrl+Z)" disabled><i data-icon="undo"></i>撤销</button>
+              <button id="btn-redo" class="btn" title="重做 (Ctrl+Y)" disabled><i data-icon="redo"></i>重做</button>
+              <button id="btn-random" class="btn btn-amber" style="flex:1;"><i data-icon="shuffle"></i>随机捏一只</button>
+              <button id="btn-new" class="btn" title="新建空白原创小马"><i data-icon="sparkles"></i>新建</button>
+            </div>
+            <div class="action-row">
+              <button id="btn-save" class="btn btn-save"><i data-icon="save"></i>保存角色</button>
+              <button id="btn-save-play" class="btn btn-play"><i data-icon="map"></i>保存并进入小马谷</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- My Saved Custom OCs Strip -->
+        <section class="oc-strip-card">
+          <div class="oc-strip-hdr">
+            <span><i data-icon="user"></i>我的已保存原创小马 (<span id="oc-count">0</span>)</span>
+            <span style="font-size:11px;font-weight:500;color:var(--text-muted);">点击头像即可载入编辑</span>
+          </div>
+          <div id="oc-strip" class="oc-strip-body"></div>
+        </section>
+      </aside>
+
+      <!-- RIGHT TABBED EDITOR PANEL -->
+      <section class="editor-card">
+        <div class="mobile-float-bar" aria-label="悬浮预览开关">
+          <div class="mobile-float-info">
+            <span class="mobile-float-title"><i data-icon="move"></i>悬浮角色预览</span>
+            <span id="mobile-float-hint" class="mobile-float-hint">开启中 · 可自由拖动位置</span>
+          </div>
+          <label class="float-switch" aria-label="切换悬浮角色预览">
+            <input id="chk-float-preview-sticky" type="checkbox" role="switch" aria-checked="true" data-float-preview-toggle checked>
+            <span class="float-switch-track" aria-hidden="true"><span class="float-switch-thumb"></span></span>
+          </label>
+        </div>
+        <div class="tab-bar" role="tablist">
+          <button class="tab-btn active" data-tab="body" role="tab">
+            <span><i data-icon="footprints"></i>体型与种族</span>
+            <span class="tab-en">Body</span>
+          </button>
+          <button class="tab-btn" data-tab="mane" role="tab">
+            <span><i data-icon="scissors"></i>发型</span>
+            <span class="tab-en">Mane</span>
+          </button>
+          <button class="tab-btn" data-tab="tail" role="tab">
+            <span><i data-icon="sparkles"></i>尾巴</span>
+            <span class="tab-en">Tail</span>
+          </button>
+          <button class="tab-btn" data-tab="face" role="tab">
+            <span><i data-icon="eye"></i>五官与表情</span>
+            <span class="tab-en">Face</span>
+          </button>
+          <button class="tab-btn" data-tab="items" role="tab">
+            <span><i data-icon="crown"></i>服饰与配件</span>
+            <span class="tab-en">Items</span>
+          </button>
+          <button class="tab-btn" data-tab="extra" role="tab">
+            <span>⭐ 标志与管理</span>
+            <span class="tab-en">Extra</span>
+          </button>
+        </div>
+
+        <div class="tab-content">
+          <!-- TAB 1: BODY -->
+          <div id="pane-body" class="tab-pane active">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="layers"></i>体型模型 (Body Archetype)</span>
+                <span class="ed-sec-sub">6 种官方比例与特殊种族体态</span>
+              </div>
+              <div id="arch-grid" class="arch-grid"></div>
+              <div id="special-arch-note" class="info-banner hidden">
+                <span><i data-icon="info"></i>提示：当前选择的特殊模型（小龙 / 无序）拥有专属整体像素身姿，毛色与瞳色仍可自由调整，部分小马鬃毛或配件将自动适配。</span>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="bolt"></i>种族快捷预设 (Species Presets)</span>
+                <span class="ed-sec-sub">一键切换角与翅膀组合，下方仍可单独微调</span>
+              </div>
+              <div id="species-row" class="pill-row"></div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="palette"></i>毛色 (Coat Color)</span>
+                <label class="check-pill">
+                  <input id="chk-auto-coat-outline" type="checkbox" checked>
+                  <span>自动轮廓与阴影色</span>
+                </label>
+              </div>
+              <div class="color-controls">
+                <div class="color-row">
+                  <div class="color-field">
+                    <label for="col-coat">主毛色</label>
+                    <input id="col-coat" type="color" value="#8fd3ff">
+                    <input id="hex-coat" class="hex-input" type="text" value="#8fd3ff" maxlength="7">
+                  </div>
+                  <div id="wrap-coat-shade" class="color-field hidden">
+                    <label for="col-coat-shade">阴影色</label>
+                    <input id="col-coat-shade" type="color" value="#72a9cc">
+                    <input id="hex-coat-shade" class="hex-input" type="text" value="#72a9cc" maxlength="7">
+                  </div>
+                  <div id="wrap-coat-outline" class="color-field hidden">
+                    <label for="col-coat-outline">轮廓色</label>
+                    <input id="col-coat-outline" type="color" value="#2b5570">
+                    <input id="hex-coat-outline" class="hex-input" type="text" value="#2b5570" maxlength="7">
+                  </div>
+                </div>
+                <div id="swatches-coat" class="swatch-row"></div>
+
+                <!-- Stallion Fetlocks / Zebra Stripes contextual extras -->
+                <div id="row-stallion-extra" class="color-row hidden">
+                  <label class="check-pill">
+                    <input id="chk-fetlocks" type="checkbox">
+                    <span>公马毛绒马蹄毛 (Fetlocks)</span>
+                  </label>
+                  <div id="wrap-fetlocks-col" class="color-field hidden">
+                    <label for="col-fetlocks">蹄毛色</label>
+                    <input id="col-fetlocks" type="color" value="#fff8ac">
+                    <input id="hex-fetlocks" class="hex-input" type="text" value="#fff8ac" maxlength="7">
+                  </div>
+                </div>
+                <div id="row-zebra-extra" class="color-row">
+                  <label class="check-pill">
+                    <input id="chk-zebra-stripes" type="checkbox">
+                    <span><i data-icon="layers"></i>斑马条纹花纹 (Zebra Stripes)</span>
+                  </label>
+                  <div id="wrap-stripes-col" class="color-field hidden">
+                    <label for="col-stripes">条纹颜色</label>
+                    <input id="col-stripes" type="color" value="#6b6978">
+                    <input id="hex-stripes" class="hex-input" type="text" value="#6b6978" maxlength="7">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="sparkles"></i>前角编辑 (Front Horn)</span>
+                <span class="ed-sec-sub">5 款 Pony Town 官方前角 + 魔法星光光环</span>
+              </div>
+              <div id="horn-grid" class="thumb-grid compact"></div>
+              <div class="color-controls">
+                <div class="color-row">
+                  <label class="check-pill">
+                    <input id="chk-lock-horn" type="checkbox" checked>
+                    <span>角颜色锁定为毛色 (Lock to coat)</span>
+                  </label>
+                  <div id="wrap-horn-col" class="color-field">
+                    <label for="col-horn">角颜色</label>
+                    <input id="col-horn" type="color" value="#8fd3ff">
+                    <input id="hex-horn" class="hex-input" type="text" value="#8fd3ff" maxlength="7">
+                  </div>
+                </div>
+                <div class="color-row">
+                  <label class="check-pill">
+                    <input id="chk-horn-glow" type="checkbox">
+                    <span><i data-icon="sparkles"></i>预览魔法发光效果 (地图中按 F / 点击施法控制)</span>
+                  </label>
+                  <div id="wrap-magic-col" class="color-field">
+                    <label for="col-magic">魔法光色</label>
+                    <input id="col-magic" type="color" value="#7dd1f5">
+                    <input id="hex-magic" class="hex-input" type="text" value="#7dd1f5" maxlength="7">
+                  </div>
+                </div>
+                <div id="swatches-magic" class="swatch-row"></div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="feather"></i>翅膀编辑 (Wings)</span>
+                <span class="ed-sec-sub">5 款 Pony Town 官方翅膀，支持独立上色</span>
+              </div>
+              <div id="wing-grid" class="thumb-grid compact"></div>
+              <div class="color-row">
+                <label class="check-pill">
+                  <input id="chk-lock-wing" type="checkbox" checked>
+                  <span>翅膀锁定为毛色 (Lock to coat)</span>
+                </label>
+                <div id="wrap-wing-col" class="color-field">
+                  <label for="col-wing">翅膀颜色</label>
+                  <input id="col-wing" type="color" value="#8fd3ff">
+                  <input id="hex-wing" class="hex-input" type="text" value="#8fd3ff" maxlength="7">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: MANE -->
+          <div id="pane-mane" class="tab-pane">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="scissors"></i>发型库 (Mane Style · 50 款)</span>
+                <span class="ed-sec-sub">缩略图实时同步当前发色</span>
+              </div>
+              <div id="mane-template-note" class="info-banner hidden">
+                <span id="mane-template-text"></span>
+              </div>
+              <div id="mane-grid" class="thumb-grid"></div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="palette"></i>鬃毛配色 (Mane Colors)</span>
+                <label class="check-pill">
+                  <input id="chk-lock-mane" type="checkbox">
+                  <span>锁定副色 2 / 3 与主色一致</span>
+                </label>
+              </div>
+              <div class="color-controls">
+                <div class="color-row">
+                  <div class="color-field">
+                    <label for="col-mane">主色 1</label>
+                    <input id="col-mane" type="color" value="#4a55b8">
+                    <input id="hex-mane" class="hex-input" type="text" value="#4a55b8" maxlength="7">
+                  </div>
+                  <div id="wrap-mane2" class="color-field">
+                    <label for="col-mane2">挑染色 2</label>
+                    <input id="col-mane2" type="color" value="#ff6eb4">
+                    <input id="hex-mane2" class="hex-input" type="text" value="#ff6eb4" maxlength="7">
+                  </div>
+                  <div id="wrap-mane3" class="color-field">
+                    <label for="col-mane3">挑染色 3</label>
+                    <input id="col-mane3" type="color" value="#ffe585">
+                    <input id="hex-mane3" class="hex-input" type="text" value="#ffe585" maxlength="7">
+                  </div>
+                </div>
+                <div id="swatches-mane" class="swatch-row"></div>
+
+                <!-- Optional Rainbow / Aurora Colors 4-6 -->
+                <div style="margin-top:4px;padding-top:9px;border-top:1px dashed #3a3f4b;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                    <span style="font-size:12px;font-weight:700;color:#d6e0ee;"><i data-icon="sparkles"></i>彩虹 / 极光扩展色 (色带 4–6，用于彩虹刺猬头、极光长鬃等)</span>
+                    <button id="btn-apply-rainbow" class="mini-btn" type="button"><i data-icon="sparkles"></i>一键填充彩虹 6 色</button>
+                  </div>
+                  <div class="color-row">
+                    <div class="color-field">
+                      <label for="col-mane4">色带 4</label>
+                      <input id="col-mane4" type="color" value="#4bd200">
+                      <input id="hex-mane4" class="hex-input" type="text" value="#4bd200" maxlength="7">
+                    </div>
+                    <div class="color-field">
+                      <label for="col-mane5">色带 5</label>
+                      <input id="col-mane5" type="color" value="#2e92c7">
+                      <input id="hex-mane5" class="hex-input" type="text" value="#2e92c7" maxlength="7">
+                    </div>
+                    <div class="color-field">
+                      <label for="col-mane6">色带 6</label>
+                      <input id="col-mane6" type="color" value="#630b91">
+                      <input id="hex-mane6" class="hex-input" type="text" value="#630b91" maxlength="7">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="sparkles"></i>星空 / 极光飘逸特效 (Ethereal Sparkle)</span>
+                <span class="ed-sec-sub">为鬃毛与尾巴添加动态闪烁星光</span>
+              </div>
+              <div id="ethereal-row" class="pill-row">
+                <button class="pill-btn active" data-ethereal="">无特效 (None)</button>
+                <button class="pill-btn" data-ethereal="luna"><i data-icon="moon"></i>夜空星光 (Luna)</button>
+                <button class="pill-btn" data-ethereal="celestia"><i data-icon="sparkles"></i>极光流光 (Celestia)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: TAIL -->
+          <div id="pane-tail" class="tab-pane">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="sparkles"></i>尾巴库 (Tail Style · 50 款)</span>
+                <span class="ed-sec-sub">点击即可实时预览摆动效果</span>
+              </div>
+              <div id="tail-template-note" class="info-banner hidden">
+                <span id="tail-template-text"></span>
+              </div>
+              <div id="tail-grid" class="thumb-grid"></div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="palette"></i>尾巴配色说明</span>
+                <span class="status-pill saved"><i data-icon="check"></i>与鬃毛同色自动同步</span>
+              </div>
+              <div class="info-banner">
+                <span>尾巴自动继承「发型」中的主色 1–3 及彩虹色带 4–6，与 Pony Town 同步配色机制一致；你也可以在这里快速微调配色或统一纯色。</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button id="btn-tail-sync-solid" class="mini-btn" type="button"><i data-icon="palette"></i>一键同步为纯主色</button>
+                  <button id="btn-tail-match-mane" class="mini-btn" type="button"><i data-icon="link"></i>匹配同系列发型</button>
+                </div>
+              </div>
+              <div id="tail-palette-bar" class="color-row"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: FACE -->
+          <div id="pane-face" class="tab-pane">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="eye"></i>眼型风格 (Eye Style)</span>
+                <label class="check-pill">
+                  <input id="chk-eyelash" type="checkbox" checked>
+                  <span>显示睫毛 (Eyelashes)</span>
+                </label>
+              </div>
+              <div id="eye-grid" class="face-grid"></div>
+              <div class="color-controls">
+                <div class="color-row">
+                  <div class="color-field">
+                    <label for="col-eye">虹膜瞳色</label>
+                    <input id="col-eye" type="color" value="#4b2d8f">
+                    <input id="hex-eye" class="hex-input" type="text" value="#4b2d8f" maxlength="7">
+                  </div>
+                  <div class="color-field">
+                    <label for="col-eyeshadow">眼影色</label>
+                    <input id="col-eyeshadow" type="color" value="#b8e1f0">
+                    <input id="hex-eyeshadow" class="hex-input" type="text" value="#b8e1f0" maxlength="7">
+                  </div>
+                </div>
+                <div id="swatches-eye" class="swatch-row"></div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="smile"></i>嘴型与表情 (Mouth Style)</span>
+                <span class="ed-sec-sub">选择常态表情，击蹄/开心姿态自动切换笑颜</span>
+              </div>
+              <div id="mouth-grid" class="face-grid"></div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="info"></i>耳朵角度与动画 (Ear Angle & Flick)</span>
+                <span class="ed-sec-sub">支持完全立起 / 耷拉一半 / 完全贴头 3 档角度，全 50 款发型自动适配</span>
+              </div>
+              <div id="ear-state-row" class="pill-row">
+                <button class="pill-btn active" data-ear="up" type="button"><i data-icon="chevron-up"></i>完全立起 (Up)</button>
+                <button class="pill-btn" data-ear="half" type="button">◀️ 耷拉一半 (Half)</button>
+                <button class="pill-btn" data-ear="down" type="button"><i data-icon="chevron-down"></i>完全贴头 (Down)</button>
+                <button id="btn-ear-flick-face" class="mini-btn" type="button" style="padding:6px 12px;"><i data-icon="sparkles"></i>抖耳朵</button>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="sparkles"></i>脸颊雀斑 (Freckles)</span>
+                <span class="ed-sec-sub">苹果嘉儿 / 麦托什 / 巴布西西同款</span>
+              </div>
+              <div class="color-row">
+                <label class="check-pill">
+                  <input id="chk-freckles" type="checkbox">
+                  <span>开启脸颊小雀斑</span>
+                </label>
+                <div id="wrap-freckles-col" class="color-field">
+                  <label for="col-freckles">雀斑颜色</label>
+                  <input id="col-freckles" type="color" value="#ffffff">
+                  <input id="hex-freckles" class="hex-input" type="text" value="#ffffff" maxlength="7">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: ITEMS -->
+          <div id="pane-items" class="tab-pane">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="crown"></i>帽子与头饰 (Hats & Headwear)</span>
+                <span class="ed-sec-sub">像素缩略图支持自定义主色</span>
+              </div>
+              <div id="hat-grid" class="thumb-grid compact"></div>
+              <div class="color-row">
+                <div class="color-field">
+                  <label for="col-hat">头饰主色</label>
+                  <input id="col-hat" type="color" value="#ca9a56">
+                  <input id="hex-hat" class="hex-input" type="text" value="#ca9a56" maxlength="7">
+                </div>
+                <div id="swatches-hat" class="swatch-row"></div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="glasses"></i>眼镜 (Glasses)</span>
+                <span class="ed-sec-sub">复古圆框眼镜，可自定镜框颜色</span>
+              </div>
+              <div id="glasses-row" class="pill-row"></div>
+              <div class="color-row">
+                <div class="color-field">
+                  <label for="col-glasses">镜框颜色</label>
+                  <input id="col-glasses" type="color" value="#15b0df">
+                  <input id="hex-glasses" class="hex-input" type="text" value="#15b0df" maxlength="7">
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="tag"></i>颈部配饰 (Neck Accessories)</span>
+                <span class="ed-sec-sub">冬日围巾、皇家胸甲、丝带、珍珠项链、木轭、金环</span>
+              </div>
+              <div id="neck-row" class="pill-row"></div>
+              <div class="color-row">
+                <div class="color-field">
+                  <label for="col-scarf">围巾主色</label>
+                  <input id="col-scarf" type="color" value="#e0485c">
+                  <input id="hex-scarf" class="hex-input" type="text" value="#e0485c" maxlength="7">
+                </div>
+                <div class="color-field">
+                  <label for="col-scarf-stripe">围巾条纹</label>
+                  <input id="col-scarf-stripe" type="color" value="#ffe384">
+                  <input id="hex-scarf-stripe" class="hex-input" type="text" value="#ffe384" maxlength="7">
+                </div>
+                <div class="color-field">
+                  <label for="col-accent">宝石 / 束带点缀色</label>
+                  <input id="col-accent" type="color" value="#ec3f41">
+                  <input id="hex-accent" class="hex-input" type="text" value="#ec3f41" maxlength="7">
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="shirt"></i>身体服饰 (Outfits)</span>
+                <span class="ed-sec-sub">星光魔术披风、简约束腰连衣裙等</span>
+              </div>
+              <div id="outfit-row" class="pill-row"></div>
+              <div class="color-row">
+                <div class="color-field">
+                  <label for="col-outfit">服饰 / 铠甲主色</label>
+                  <input id="col-outfit" type="color" value="#9c82da">
+                  <input id="hex-outfit" class="hex-input" type="text" value="#9c82da" maxlength="7">
+                </div>
+                <div id="swatches-outfit" class="swatch-row"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 6: EXTRA -->
+          <div id="pane-extra" class="tab-pane">
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title">⭐ 可爱标志 (Cutie Mark · 24 款)</span>
+                <button id="btn-mark-from-mane" class="mini-btn" type="button"><i data-icon="palette"></i>从鬃毛配色提取</button>
+              </div>
+              <div id="mark-grid" class="thumb-grid compact"></div>
+              <div class="color-row">
+                <div class="color-field">
+                  <label for="col-mark1">标志色 1</label>
+                  <input id="col-mark1" type="color" value="#ff6eb4">
+                  <input id="hex-mark1" class="hex-input" type="text" value="#ff6eb4" maxlength="7">
+                </div>
+                <div class="color-field">
+                  <label for="col-mark2">标志色 2</label>
+                  <input id="col-mark2" type="color" value="#ffffff">
+                  <input id="hex-mark2" class="hex-input" type="text" value="#ffffff" maxlength="7">
+                </div>
+                <div class="color-field">
+                  <label for="col-mark3">标志色 3</label>
+                  <input id="col-mark3" type="color" value="#ffe585">
+                  <input id="hex-mark3" class="hex-input" type="text" value="#ffe585" maxlength="7">
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="star"></i>基于 27 位认证角色修改</span>
+                <span class="ed-sec-sub">一键载入任意官方认证角色作为二次创作模板</span>
+              </div>
+              <div class="template-row">
+                <select id="select-template" class="select-input"></select>
+                <button id="btn-load-template" class="btn btn-amber" type="button"><i data-icon="upload"></i>载入模板到工坊</button>
+              </div>
+            </div>
+
+            <div class="ed-section">
+              <div class="ed-sec-head">
+                <span class="ed-sec-title"><i data-icon="box"></i>JSON 导出 / 导入 & 透明 PNG 下载</span>
+                <span class="ed-sec-sub">分享配方代码给好友，或导出高清像素立绘</span>
+              </div>
+              <textarea id="json-box" class="json-area" spellcheck="false" aria-label="角色配置 JSON"></textarea>
+              <div class="pill-row">
+                <button id="btn-copy-json" class="btn" type="button"><i data-icon="copy"></i>复制 JSON</button>
+                <button id="btn-import-json" class="btn btn-amber" type="button"><i data-icon="upload"></i>导入 JSON</button>
+                <button id="btn-export-png" class="btn" type="button"><i data-icon="image"></i>下载 4x 透明 PNG</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/ponytown-exact.js?v=20261205-calm"></script>
+  <script src="js/ponytown-parts.js?v=20261205-calm"></script>
+  <script src="js/ponytown-hair-pack.js?v=20261204m"></script>
+  <script src="js/ponytown-actions.js?v=20261204m"></script>
+  <script src="js/certified-ponies.js?v=20261206-greetings12"></script>
+  <script src="js/pony-creator-config.js"></script>
+  <script src="js/pony-creator-preview.js?v=20261206-float"></script>
+  <script src="js/pony-creator-gif.js"></script>
+  <script src="js/pony-creator-export.js?v=20261205-nickname"></script>
+  <script src="js/ponychat-color-picker.js?v=20261205-v2"></script>
+  <script src="js/pony-creator-float.js?v=20261206-float"></script>
+  <script src="js/pony-creator.js?v=20261206-float"></script>
+  <script defer src="js/g4-color-engine.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-rig-runtime.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-renderer.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-creator-state.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-creator-export.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-atlas-baker.js?v=20261205-dhx10"></script>
+  <script defer src="js/g4-part-library.js?v=20261205-dhx10"></script>
+  <script defer src="js/ponyville-bgm.js?v=20261205-bgm4"></script>
+</body>
+</html>

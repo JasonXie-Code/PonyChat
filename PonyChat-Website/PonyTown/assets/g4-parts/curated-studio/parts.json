@@ -1,0 +1,3601 @@
+[
+  {
+    "id": "filly-pegasus-wing-back",
+    "label": "幼马小羽翼(远)",
+    "category": "wing",
+    "slot": "wing-back",
+    "file": "filly-pegasus-wing-back.svg",
+    "viewBox": [
+      -23.0,
+      1.0,
+      42.0,
+      53.0
+    ],
+    "anchor": [
+      7.89,
+      51.89
+    ],
+    "targetWidth": 27.51,
+    "inheritCoat": true,
+    "baseTypes": [
+      "filly",
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo filly pegasus wing SL_WingSide (far wing)."
+    },
+    "colorMap": {
+      "primary": [
+        "#e2a75a"
+      ],
+      "secondary": [
+        "#db652e"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child-colt": [
+        1.0,
+        1.0,
+        1.02
+      ]
+    }
+  },
+  {
+    "id": "filly-pegasus-wing-top",
+    "label": "幼马小羽翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "filly-pegasus-wing-top.svg",
+    "viewBox": [
+      -17.0,
+      5.0,
+      44.0,
+      55.0
+    ],
+    "anchor": [
+      7.89,
+      51.89
+    ],
+    "targetWidth": 28.82,
+    "inheritCoat": true,
+    "linkedBack": "filly-pegasus-wing-back",
+    "baseTypes": [
+      "filly",
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo filly pegasus wing SL_WingSide."
+    },
+    "colorMap": {
+      "primary": [
+        "#fbba64"
+      ],
+      "primaryOutline": [
+        "#f37033"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child-colt": [
+        1.0,
+        1.0,
+        1.02
+      ]
+    }
+  },
+  {
+    "id": "celestia-royal-wing-far",
+    "label": "皇家圣洁羽翼(远)",
+    "category": "wing",
+    "slot": "wing-back",
+    "file": "celestia-royal-wing-far.svg",
+    "viewBox": [
+      -48.0,
+      -258.0,
+      208.0,
+      274.0
+    ],
+    "anchor": [
+      -31.36,
+      -60.72
+    ],
+    "targetWidth": 70.0,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / COMPONENTS_ALL/CELESTIA/Celestia_WingStatic_Far_Side, frame 0"
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        -12,
+        -12,
+        0.94
+      ],
+      "stallion": [
+        -10,
+        -7,
+        0.979
+      ],
+      "draft": [
+        -14,
+        -10,
+        0.979
+      ],
+      "filly": [
+        -8,
+        -8,
+        0.656
+      ],
+      "teen-mare": [
+        -10,
+        0,
+        0.658
+      ],
+      "teen-stallion": [
+        -11.5,
+        -10.5,
+        0.855
+      ],
+      "child-colt": [
+        -7.0,
+        -7.0,
+        0.656
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#fff9fd"
+      ],
+      "secondary": [
+        "#f0d0e2"
+      ]
+    }
+  },
+  {
+    "id": "celestia-royal-wing-near",
+    "label": "皇家圣洁羽翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "celestia-royal-wing-near.svg",
+    "viewBox": [
+      -19.0,
+      -247.0,
+      235.0,
+      267.0
+    ],
+    "anchor": [
+      -0.2,
+      -54.76
+    ],
+    "targetWidth": 74.0,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / COMPONENTS_ALL/CELESTIA/Celestia_WingStatic_Near_Side, frame 0"
+    },
+    "inheritCoat": true,
+    "linkedBack": "celestia-royal-wing-far",
+    "baseOffsets": {
+      "mare": [
+        -12,
+        -10,
+        0.96
+      ],
+      "stallion": [
+        -10,
+        -5,
+        1.0
+      ],
+      "draft": [
+        -14,
+        -8,
+        1.0
+      ],
+      "filly": [
+        -8,
+        -6,
+        0.68
+      ],
+      "teen-mare": [
+        -10,
+        0,
+        0.69
+      ],
+      "teen-stallion": [
+        -11.5,
+        -8.5,
+        0.874
+      ],
+      "child-colt": [
+        -7.0,
+        -5.0,
+        0.68
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#fff9fd"
+      ],
+      "secondary": [
+        "#f0d0e2"
+      ]
+    }
+  },
+  {
+    "id": "daybreaker-royal-wing",
+    "label": "日耀烈焰长翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "daybreaker-royal-wing.svg",
+    "viewBox": [
+      -5.0,
+      -304.0,
+      249.0,
+      318.0
+    ],
+    "anchor": [
+      9.94,
+      -49.6
+    ],
+    "targetWidth": 72.0,
+    "source": {
+      "path": "g4-assets-raw/archives/svg/daybreaker-wing-profile.svg",
+      "url": "https://archive.org/download/MLP-FLA-Collection/FiM%20-%20S07E10%20%28A%20Royal%20Problem%29.7z",
+      "detail": "DBR_profile_wing 第 0 帧，保留左侧面翼根注册和羽尖。"
+    },
+    "inheritCoat": false,
+    "baseOffsets": {
+      "mare": [
+        -12,
+        -4,
+        0.96
+      ],
+      "stallion": [
+        -12,
+        -4,
+        1.0
+      ],
+      "filly": [
+        -9,
+        -3,
+        0.704
+      ],
+      "draft": [
+        -13,
+        -5,
+        1.0
+      ],
+      "teen-mare": [
+        -4,
+        0,
+        0.773
+      ],
+      "teen-stallion": [
+        -11.5,
+        -2.5,
+        0.874
+      ],
+      "child-colt": [
+        -8.0,
+        -2.0,
+        0.704
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#ff8753"
+      ],
+      "primaryOutline": [
+        "#dd5a1c"
+      ],
+      "secondary": [
+        "#f2ad48"
+      ]
+    }
+  },
+  {
+    "id": "young-luna-feather-wing",
+    "label": "露娜夜空羽翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "young-luna-feather-wing.svg",
+    "viewBox": [
+      -14.0,
+      -210.0,
+      158.0,
+      220.0
+    ],
+    "anchor": [
+      -1.36,
+      -47.2
+    ],
+    "targetWidth": 64.0,
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/download/MLP-FLA-Collection/Update%2022.10.2024/%21Misc.%20FLA%20Files%21%20-UDP1.7z",
+      "detail": "PL Wing_Side 第 0 帧，在左侧面主符号第 108 帧经负横轴变换挂翼。"
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        -14,
+        -10,
+        0.922
+      ],
+      "filly": [
+        -8,
+        -5,
+        0.704
+      ],
+      "stallion": [
+        -11,
+        -5,
+        1.0
+      ],
+      "draft": [
+        -14,
+        -9,
+        1.0
+      ],
+      "teen-mare": [
+        -14.0,
+        -9.5,
+        0.876
+      ],
+      "teen-stallion": [
+        -13.5,
+        -8.5,
+        0.839
+      ],
+      "child-colt": [
+        -7.0,
+        -4.0,
+        0.704
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#6265bb"
+      ],
+      "primaryOutline": [
+        "#332b96"
+      ],
+      "secondary": [
+        "#3a42ac"
+      ]
+    }
+  },
+  {
+    "id": "derpy-pegasus-wing",
+    "label": "小呆萌系天马翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "derpy-pegasus-wing.svg",
+    "viewBox": [
+      -4.0,
+      -114.0,
+      85.0,
+      125.0
+    ],
+    "anchor": [
+      2.8,
+      -29.0
+    ],
+    "targetWidth": 52.0,
+    "source": {
+      "path": "g4-assets-raw/archives/svg/derpy-wing-side.svg",
+      "url": "https://archive.org/download/MLP-FLA-Collection/Update%2019.07.2026/%21Misc.%20FLA%20Files%21%20-UDP3.7z",
+      "detail": "DP Wing_side 第 0 帧，翼根注册点和后伸方向保留，大小适配素体。"
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        -12,
+        -11,
+        0.96
+      ],
+      "filly": [
+        -8,
+        -7,
+        0.738
+      ],
+      "stallion": [
+        -10,
+        -7,
+        1.0
+      ],
+      "draft": [
+        -13,
+        -11,
+        1.02
+      ],
+      "teen-mare": [
+        -12.0,
+        -10.5,
+        0.912
+      ],
+      "teen-stallion": [
+        -11.5,
+        -9.5,
+        0.874
+      ],
+      "child-colt": [
+        -7.0,
+        -6.0,
+        0.738
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#c5d1e0"
+      ],
+      "primaryOutline": [
+        "#91a1be"
+      ]
+    }
+  },
+  {
+    "id": "lightningbolt-bat-wing",
+    "label": "暗夜蝙蝠翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "lightningbolt-bat-wing.svg",
+    "viewBox": [
+      -222.794,
+      48.998,
+      157.281,
+      152.743
+    ],
+    "anchor": [
+      -216.5,
+      174.25
+    ],
+    "targetWidth": 64.0,
+    "source": {
+      "path": "PeteScarfFly.svg #g93475",
+      "url": "https://derpibooru.org/images/3134489",
+      "detail": "LightningBolt 的社区独立绘图。从原始矢量分离并镜像到左向，保留轮廓。",
+      "downloadUrl": "https://derpicdn.net/img/view/2023/5/30/3134489.svg",
+      "sha256": "cf2c05a391d59edd802ce90635e31d39e580e217e4bc9448b54393b29b3aec8b"
+    },
+    "inheritCoat": false,
+    "baseOffsets": {
+      "mare": [
+        -33,
+        -9,
+        0.92
+      ],
+      "stallion": [
+        -32,
+        -8,
+        0.98
+      ],
+      "draft": [
+        -34,
+        -10,
+        0.98
+      ],
+      "filly": [
+        -25,
+        -7,
+        0.718
+      ],
+      "teen-mare": [
+        -14,
+        -10,
+        0.773
+      ],
+      "teen-stallion": [
+        -10,
+        -4,
+        0.88
+      ],
+      "child-colt": [
+        -24.0,
+        -6.0,
+        0.718
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#4d4d4d"
+      ],
+      "primaryOutline": [
+        "#1a1a1a"
+      ]
+    }
+  },
+  {
+    "id": "nightmare-moon-spread-wing",
+    "label": "梦魇展开黑翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "nightmare-moon-spread-wing.svg",
+    "viewBox": [
+      -15.0,
+      -268.0,
+      203.0,
+      241.0
+    ],
+    "anchor": [
+      -4.85,
+      -75.2
+    ],
+    "targetWidth": 72.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/selected/s09e24-the-ending-of-the-end-assets-update--924_C10_Nightmare_Moo-_07262018_16_47_22390.fla",
+      "url": "https://archive.org/download/MLP-FLA-Collection/Update%2022.10.2024/FiM%20-%20S09E24%20%28The%20Ending%20of%20the%20End%20-%20Part%201%29%20-UDP1.7z",
+      "detail": "~NM_Character 第 107 帧（索引 106）近侧 WING_3-4 层。沿用该正侧面整马帧实际使用的 NM_Wing_3-4 第 1 帧及其矩阵。"
+    },
+    "inheritCoat": false,
+    "baseOffsets": {
+      "mare": [
+        -16,
+        -6,
+        0.94
+      ],
+      "stallion": [
+        -16,
+        -5,
+        1.0
+      ],
+      "filly": [
+        -11,
+        -5,
+        0.702
+      ],
+      "draft": [
+        -18,
+        -7,
+        1.0
+      ],
+      "teen-stallion": [
+        0,
+        0,
+        0.794
+      ],
+      "teen-mare": [
+        -16.0,
+        -5.5,
+        0.893
+      ],
+      "child-colt": [
+        -10.0,
+        -4.0,
+        0.702
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#3a42ac"
+      ],
+      "secondary": [
+        "#080f14"
+      ]
+    }
+  },
+  {
+    "id": "captain-dash-mechanical-wing",
+    "label": "蒸汽朋克机械翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "captain-dash-mechanical-wing.svg",
+    "viewBox": [
+      1333.0,
+      1177.0,
+      795.0,
+      770.0
+    ],
+    "anchor": [
+      1380.7,
+      1685.2
+    ],
+    "targetWidth": 60.0,
+    "source": {
+      "path": "g4-assets-raw/community/svg/captain-dash-mechanical-wing.svg",
+      "url": "https://www.deviantart.com/cheezedoodle96/art/Captain-Dash-575122686",
+      "detail": "cheezedoodle96 的 Captain Dash 独立机械翼组 g32937，保留原路径和姿态，锚在翼根的前侧铰接。"
+    },
+    "inheritCoat": false,
+    "baseOffsets": {
+      "mare": [
+        -33,
+        -19,
+        0.883
+      ],
+      "stallion": [
+        -14,
+        -7,
+        0.96
+      ],
+      "filly": [
+        -10,
+        -6,
+        0.686
+      ],
+      "draft": [
+        -15,
+        -9,
+        0.98
+      ],
+      "teen-mare": [
+        -20,
+        -12,
+        0.955
+      ],
+      "teen-stallion": [
+        -32.5,
+        -17.5,
+        0.804
+      ],
+      "child-colt": [
+        -9.0,
+        -5.0,
+        0.686
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#d3cbd2"
+      ],
+      "primaryOutline": [
+        "#72646d",
+        "#beb2bb",
+        "#7f737c"
+      ]
+    }
+  },
+  {
+    "id": "young-luna-mane-front",
+    "label": "露娜柔波刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "young-luna-mane-front.svg",
+    "viewBox": [
+      -83.0,
+      -136.0,
+      66.0,
+      84.0
+    ],
+    "anchor": [
+      -31.0,
+      -129.5
+    ],
+    "targetWidth": 44.88,
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "社区归档的动画角色木偶，第 109 帧左侧面。头部两层 Hair_bangs。保留源图层变换。"
+    },
+    "baseOffsets": {
+      "mare": [
+        4.0,
+        -2.5,
+        1.02
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#6fa2ff"
+      ],
+      "primaryOutline": [
+        "#5767c4"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "young-luna-mane-front-3q.svg",
+      "viewBox": [
+        -141.66,
+        -123.36,
+        84.89,
+        94.52
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#6fa2ff"
+        ],
+        "primaryOutline": [
+          "#5767c4"
+        ]
+      }
+    }
+  },
+  {
+    "id": "young-luna-mane-back",
+    "label": "露娜星夜后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "young-luna-mane-back.svg",
+    "viewBox": [
+      -14.0,
+      -141.0,
+      93.0,
+      191.0
+    ],
+    "anchor": [
+      17.0,
+      -107.5
+    ],
+    "targetWidth": 63.24,
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "社区归档的动画角色木偶，第 109 帧左侧面。角色近侧和远侧鬃毛层。保留源图层变换。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -2.5,
+        -2.0,
+        1.02
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#6fa2ff"
+      ],
+      "primaryOutline": [
+        "#5767c4"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "linkedFar": "young-luna-mane-far",
+    "variant3q": {
+      "file": "young-luna-mane-back-3q.svg",
+      "viewBox": [
+        -47.48,
+        -115.76,
+        82.39,
+        186.77
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#6fa2ff"
+        ],
+        "primaryOutline": [
+          "#5767c4"
+        ]
+      }
+    }
+  },
+  {
+    "id": "young-luna-mane-far",
+    "label": "露娜星夜远鬃",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "young-luna-mane-far.svg",
+    "viewBox": [
+      -117.0,
+      -150.0,
+      152.0,
+      172.0
+    ],
+    "anchor": [
+      17.0,
+      -107.5
+    ],
+    "targetWidth": 103.36,
+    "hidden": true,
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        -2.5,
+        -2.0,
+        1.02
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "~PL*Character f=108 L33 MANE_far behind-body flowing starry mane."
+    },
+    "colorMap": {
+      "primary": [
+        "#6fa2ff"
+      ],
+      "primaryOutline": [
+        "#5767c4"
+      ]
+    },
+    "variant3q": {
+      "file": "young-luna-mane-far-3q.svg",
+      "viewBox": [
+        -174.99,
+        -145.32,
+        164.29,
+        194.37
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#6fa2ff"
+        ],
+        "primaryOutline": [
+          "#5767c4"
+        ]
+      }
+    }
+  },
+  {
+    "id": "young-luna-tail",
+    "label": "露娜柔和长尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "young-luna-tail.svg",
+    "viewBox": [
+      95.0,
+      13.0,
+      205.0,
+      197.0
+    ],
+    "anchor": [
+      114.0,
+      52.0
+    ],
+    "targetWidth": 114.8,
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "社区归档的动画角色木偶，第 109 帧左侧面。PL Tail 第 1 帧，保留该侧面源帧的镜像变换。保留源图层变换。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -14.0,
+        5.0,
+        1.12
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#6fa2ff"
+      ],
+      "primaryOutline": [
+        "#5767c4"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "starlight-s6-mane-front-side",
+    "label": "星光熠熠斜刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "starlight-s6-mane-front-side.svg",
+    "viewBox": [
+      -116.0,
+      -155.0,
+      75.0,
+      108.0
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 50.25,
+    "linkedFar": "starlight-s6-mane-far-side",
+    "baseTypes": [
+      "mare"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "S06 official Starlight Glimmer ~STL_Character f=110 ~STL_Head L04 STLNH_Bang_Comp."
+    },
+    "colorMap": {
+      "primary": [
+        "#6a3391",
+        "#8740b7"
+      ],
+      "primaryOutline": [
+        "#582978"
+      ],
+      "secondary": [
+        "#9deadb"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-s6-mane-front-3q.svg",
+      "viewBox": [
+        -121.0,
+        -153.0,
+        92.0,
+        107.0
+      ],
+      "anchor": [
+        -86.0,
+        -104.0
+      ],
+      "targetWidth": 61.64,
+      "layerOverride": "above-horn",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "layerOverride": "above-horn",
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  {
+    "id": "starlight-s6-mane-back-side",
+    "label": "星光条纹后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "starlight-s6-mane-back-side.svg",
+    "viewBox": [
+      -67.0,
+      -119.0,
+      82.0,
+      166.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 54.94,
+    "linkedFar": "starlight-s6-mane-far-side",
+    "baseTypes": [
+      "mare"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "S06 official Starlight Glimmer ~STL_Character f=110 L11 STL_Mane."
+    },
+    "colorMap": {
+      "primary": [
+        "#6a3391",
+        "#8740b7"
+      ],
+      "primaryOutline": [
+        "#582978"
+      ],
+      "secondary": [
+        "#9deadb"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-s6-mane-back-3q.svg",
+      "viewBox": [
+        -64.0,
+        -119.0,
+        77.0,
+        165.0
+      ],
+      "anchor": [
+        -38.0,
+        -82.0
+      ],
+      "targetWidth": 51.59,
+      "layerOverride": "under-ear"
+    },
+    "layerOverride": "under-ear"
+  },
+  {
+    "id": "starlight-s6-mane-far-side",
+    "label": "星光蓬松远侧鬃",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "starlight-s6-mane-far-side.svg",
+    "viewBox": [
+      -130.0,
+      -159.0,
+      140.0,
+      130.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 93.8,
+    "hidden": true,
+    "baseTypes": [
+      "mare"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "S06 official Starlight Glimmer ~STL_Character f=110 L21 STL_Hair_back + ~STL_Head L38 STLNH_Bang_Piece."
+    },
+    "colorMap": {
+      "primary": [
+        "#6a3391",
+        "#8740b7",
+        "#612e83"
+      ],
+      "primaryOutline": [
+        "#582978"
+      ],
+      "secondary": [
+        "#9deadb"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-s6-mane-far-3q.svg",
+      "viewBox": [
+        -118.0,
+        -158.0,
+        127.0,
+        124.0
+      ],
+      "anchor": [
+        -38.0,
+        -82.0
+      ],
+      "targetWidth": 85.09
+    }
+  },
+  {
+    "id": "starlight-s6-tail-side",
+    "label": "星光条纹卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "starlight-s6-tail-side.svg",
+    "viewBox": [
+      15.0,
+      -48.0,
+      116.0,
+      180.0
+    ],
+    "anchor": [
+      72.0,
+      10.0
+    ],
+    "targetWidth": 77.72,
+    "baseTypes": [
+      "mare"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "S06 official Starlight Glimmer ~STL_Character f=110 L25 STL_Tail."
+    },
+    "colorMap": {
+      "primary": [
+        "#8740b7",
+        "#6a3391"
+      ],
+      "primaryOutline": [
+        "#582978"
+      ],
+      "secondary": [
+        "#9deadb"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-s6-tail-3q.svg",
+      "viewBox": [
+        9.0,
+        -51.0,
+        106.0,
+        180.0
+      ],
+      "anchor": [
+        72.0,
+        10.0
+      ],
+      "targetWidth": 71.02
+    }
+  },
+  {
+    "id": "starlight-cm-side",
+    "label": "星光紫星丝带标 (S06)",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "starlight-cm-side.svg",
+    "viewBox": [
+      -18.0,
+      -25.0,
+      44.0,
+      54.0
+    ],
+    "anchor": [
+      4.0,
+      2.0
+    ],
+    "targetWidth": 22.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "S06 official Starlight Glimmer STL_CutieMark f=3."
+    },
+    "colorMap": {
+      "primary": [
+        "#9deadb"
+      ],
+      "primaryOutline": [
+        "#0ababa"
+      ],
+      "secondary": [
+        "#b966bb"
+      ],
+      "accent": [
+        "#fefef1"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-cm-3q.svg",
+      "viewBox": [
+        -22.0,
+        -22.0,
+        46.0,
+        54.0
+      ],
+      "anchor": [
+        1.0,
+        5.0
+      ],
+      "targetWidth": 22.0
+    }
+  },
+  {
+    "id": "s7-cm-scootaloo",
+    "label": "可爱军团飞翼闪电盾",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-scootaloo.svg",
+    "viewBox": [
+      -15.0,
+      -12.0,
+      29.0,
+      29.0
+    ],
+    "anchor": [
+      -0.5,
+      2.5
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo CMC Shield SL_CutieMark f=0."
+    },
+    "colorMap": {
+      "primary": [
+        "#a83267",
+        "#bf5d95"
+      ],
+      "secondary": [
+        "#f6b8d2",
+        "#f74160"
+      ],
+      "accent": [
+        "#9e279b",
+        "#ff40fb"
+      ]
+    },
+    "variant3q": {
+      "file": "scootaloo-cm-shield-3q.svg",
+      "viewBox": [
+        -14.0,
+        -12.0,
+        29.0,
+        28.0
+      ],
+      "anchor": [
+        0.5,
+        2.0
+      ],
+      "targetWidth": 26.0
+    }
+  },
+  {
+    "id": "sweetie-belle-bangs",
+    "label": "甜心宝宝卷刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "sweetie-belle-bangs.svg",
+    "viewBox": [
+      -43.06,
+      -57.64,
+      20.05,
+      21.89
+    ],
+    "anchor": [
+      -29.85,
+      -55.44
+    ],
+    "targetWidth": 20.852,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / Basic Puppets/Fillies and Colts/BasicPuppet_Sweetie, frame 0 / layer 1 (hair curl above horn, under ear)."
+    },
+    "colorMap": {
+      "primary": [
+        "#b28dc0"
+      ],
+      "outline": [
+        "#795b8a"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "layerOverride": "above-horn-under-ear",
+    "baseOffsets": {
+      "filly": [
+        4.5,
+        3.0,
+        1.07
+      ]
+    },
+    "linkedFar": "sweetie-belle-crown",
+    "variant3q": {
+      "file": "sweetie-belle-bangs-3q.svg",
+      "viewBox": [
+        -90.0,
+        -76.0,
+        78.0,
+        58.0
+      ],
+      "nativeSpace": true,
+      "layerOverride": "above-horn-under-ear",
+      "colorMap": {
+        "primary": [
+          "#b28dc0"
+        ],
+        "outline": [
+          "#795b8a"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sweetie-belle-crown",
+    "label": "甜心宝宝顶鬃",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "sweetie-belle-crown.svg",
+    "viewBox": [
+      -72.0,
+      -70.0,
+      70.0,
+      43.0
+    ],
+    "anchor": [
+      -29.85,
+      -55.44
+    ],
+    "targetWidth": 72.8,
+    "hidden": true,
+    "layerOverride": "above-face",
+    "baseTypes": [
+      "filly"
+    ],
+    "baseOffsets": {
+      "filly": [
+        -23.01,
+        -11.41,
+        1.07
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / Basic Puppets/Fillies and Colts/BasicPuppet_Sweetie, frame 0 / layers 5, 6 (hair tip + center behind horn)."
+    },
+    "colorMap": {
+      "primary": [
+        "#b28dc0"
+      ],
+      "secondary": [
+        "#f6b8d2"
+      ],
+      "outline": [
+        "#795b8a"
+      ]
+    },
+    "variant3q": {
+      "file": "sweetie-belle-crown-3q.svg",
+      "viewBox": [
+        -116.0,
+        -98.0,
+        128.0,
+        72.0
+      ],
+      "nativeSpace": true,
+      "layerOverride": "above-face",
+      "colorMap": {
+        "primary": [
+          "#b28dc0"
+        ],
+        "secondary": [
+          "#f6b8d2"
+        ],
+        "outline": [
+          "#795b8a"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sweetie-belle-mane",
+    "label": "甜心宝宝双色后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "sweetie-belle-mane.svg",
+    "viewBox": [
+      -21.0,
+      -59.0,
+      39.0,
+      80.0
+    ],
+    "anchor": [
+      -3.39,
+      -41.59
+    ],
+    "targetWidth": 47.0,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / Basic Puppets/Fillies and Colts/BasicPuppet_Sweetie, frame 0 / layers 2, 7, 8"
+    },
+    "colorMap": {
+      "primary": [
+        "#b28dc0"
+      ],
+      "secondary": [
+        "#f6b8d2"
+      ],
+      "outline": [
+        "#795b8a"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "baseOffsets": {
+      "filly": [
+        -1.5,
+        2.5,
+        1.02
+      ]
+    },
+    "variant3q": {
+      "file": "sweetie-belle-mane-3q.svg",
+      "viewBox": [
+        -28.0,
+        -78.0,
+        72.0,
+        134.0
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#b28dc0"
+        ],
+        "secondary": [
+          "#f6b8d2"
+        ],
+        "outline": [
+          "#795b8a"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sweetie-belle-tail",
+    "label": "甜心宝贝卷曲尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "sweetie-belle-tail.svg",
+    "viewBox": [
+      7.0,
+      -19.0,
+      65.0,
+      77.0
+    ],
+    "anchor": [
+      21.5,
+      5.0
+    ],
+    "targetWidth": 94.0,
+    "baseTypes": [
+      "filly"
+    ],
+    "colorMap": {
+      "primary": [
+        "#b28dc0"
+      ],
+      "secondary": [
+        "#f6b8d2"
+      ],
+      "outline": [
+        "#795b8a"
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "BasicPuppet_Sweetie tail layers 42-44"
+    },
+    "baseOffsets": {
+      "filly": [
+        -3.0,
+        2.0,
+        1.0
+      ]
+    }
+  },
+  {
+    "id": "scootaloo-bangs",
+    "label": "醒目露露尖刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "scootaloo-bangs.svg",
+    "viewBox": [
+      -145.0,
+      -103.0,
+      142.0,
+      83.0
+    ],
+    "anchor": [
+      -60.0,
+      -68.0
+    ],
+    "targetWidth": 93.01,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo ~SL_Character f=104 front bangs."
+    },
+    "colorMap": {
+      "primary": [
+        "#bf5d95"
+      ],
+      "outline": [
+        "#bf1f79"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "scootaloo-s7-mane-front-3q.svg",
+      "viewBox": [
+        -129.0,
+        -100.0,
+        141.0,
+        83.0
+      ],
+      "anchor": [
+        -60.0,
+        -68.0
+      ],
+      "targetWidth": 92.36
+    }
+  },
+  {
+    "id": "scootaloo-mane",
+    "label": "醒目露露动感后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "scootaloo-mane.svg",
+    "viewBox": [
+      -18.0,
+      -85.0,
+      42.0,
+      110.0
+    ],
+    "anchor": [
+      -18.0,
+      -46.0
+    ],
+    "targetWidth": 27.51,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo ~SL_Character f=104 L30 back mane."
+    },
+    "colorMap": {
+      "primary": [
+        "#bf5d95"
+      ],
+      "outline": [
+        "#bf1f79"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "scootaloo-s7-mane-back-3q.svg",
+      "viewBox": [
+        -16.0,
+        -90.0,
+        38.0,
+        113.0
+      ],
+      "anchor": [
+        -18.0,
+        -46.0
+      ],
+      "targetWidth": 24.89
+    }
+  },
+  {
+    "id": "scootaloo-tail",
+    "label": "醒目露露短俏尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "scootaloo-tail.svg",
+    "viewBox": [
+      19.0,
+      -9.0,
+      141.0,
+      150.0
+    ],
+    "anchor": [
+      54.0,
+      48.0
+    ],
+    "targetWidth": 92.36,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "S07 official Scootaloo ~SL_Character f=104 L31 complete multi-layer tail."
+    },
+    "colorMap": {
+      "primary": [
+        "#bf5d95"
+      ],
+      "outline": [
+        "#bf1f79"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "scootaloo-s7-tail-3q.svg",
+      "viewBox": [
+        13.0,
+        2.0,
+        122.0,
+        135.0
+      ],
+      "anchor": [
+        54.0,
+        48.0
+      ],
+      "targetWidth": 79.91
+    }
+  },
+  {
+    "id": "sombra-mane-front-left",
+    "label": "黑晶王暗影前鬃",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "sombra-mane-front-left.svg",
+    "viewBox": [
+      -41.0,
+      -65.0,
+      37.0,
+      35.0
+    ],
+    "anchor": [
+      -21.76,
+      -49.6
+    ],
+    "targetWidth": 76.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 9。AFRO 层中形状 2，保留前鬃曲线。"
+    },
+    "baseOffsets": {
+      "stallion": [
+        1.0,
+        -2.0,
+        1.12
+      ],
+      "draft": [
+        1.0,
+        -1.5,
+        1.14
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#050505"
+      ],
+      "secondary": [
+        "#404040"
+      ]
+    },
+    "baseTypes": [
+      "stallion",
+      "draft"
+    ],
+    "variant3q": {
+      "file": "sombra-mane-front-3q.svg",
+      "viewBox": [
+        -180.0,
+        -180.0,
+        130.0,
+        92.0
+      ],
+      "nativeSpace": false,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#050505"
+        ],
+        "secondary": [
+          "#404040"
+        ]
+      },
+      "anchor": [
+        -120.0,
+        -152.0
+      ],
+      "targetWidth": 81.25,
+      "baseOffsets": {
+        "stallion": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "draft": [
+          -2.0,
+          2.0,
+          1.04
+        ]
+      }
+    }
+  },
+  {
+    "id": "sombra-mane-back-left",
+    "label": "黑晶王暗影后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "sombra-mane-back-left.svg",
+    "viewBox": [
+      -22.0,
+      -58.0,
+      31.0,
+      42.0
+    ],
+    "anchor": [
+      -12.08,
+      -47.08
+    ],
+    "targetWidth": 64.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 9。AFRO 层中形状 0、1，保留后鬃和中段填充。与前鬃使用同一缩放和平移。"
+    },
+    "baseOffsets": {
+      "stallion": [
+        -1.0,
+        1.0,
+        1.2
+      ],
+      "draft": [
+        -1.0,
+        2.0,
+        1.22
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#050505"
+      ],
+      "secondary": [
+        "#404040"
+      ]
+    },
+    "baseTypes": [
+      "stallion",
+      "draft"
+    ],
+    "variant3q": {
+      "file": "sombra-mane-back-3q.svg",
+      "viewBox": [
+        -88.0,
+        -160.0,
+        112.0,
+        164.0
+      ],
+      "nativeSpace": false,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#050505"
+        ],
+        "secondary": [
+          "#404040"
+        ]
+      },
+      "anchor": [
+        -70.0,
+        -124.0
+      ],
+      "targetWidth": 70.0,
+      "baseOffsets": {
+        "stallion": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "draft": [
+          1.0,
+          2.0,
+          1.04
+        ]
+      }
+    }
+  },
+  {
+    "id": "sombra-tail-left",
+    "label": "黑晶王暗影尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "sombra-tail-left.svg",
+    "viewBox": [
+      16.0,
+      -15.0,
+      33.0,
+      38.0
+    ],
+    "anchor": [
+      16.66,
+      -2.08
+    ],
+    "targetWidth": 74.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 16。tail 层，按尾根对齐锚点。"
+    },
+    "baseOffsets": {
+      "stallion": [
+        -36.0,
+        2.0,
+        1.08
+      ],
+      "draft": [
+        -26.0,
+        6.0,
+        1.12
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#404040"
+      ],
+      "primaryOutline": [
+        "#050505"
+      ]
+    },
+    "baseTypes": [
+      "stallion",
+      "draft"
+    ]
+  },
+  {
+    "id": "rarity-seamstress-glasses",
+    "label": "复古琥珀眼镜",
+    "category": "accessory",
+    "slot": "glasses",
+    "file": "rarity-seamstress-glasses.svg",
+    "viewBox": [
+      -7.0,
+      -3.0,
+      36.0,
+      32.0
+    ],
+    "anchor": [
+      9.9,
+      13.8
+    ],
+    "targetWidth": 37.0,
+    "source": {
+      "path": "g4-assets-raw/archives/selected/014_C08_Rarity_seamstress.fla",
+      "url": "https://archive.org/download/MLP-FLA-Collection/FiM%20-%20S01E14%20%28Suited%20For%20Success%29.7z",
+      "detail": "RY_Glasses 第 3 帧，已对照 ~RY_Head 第 204 帧的左侧面。镜片上部对眼位。"
+    },
+    "baseOffsets": {
+      "mare": [
+        1,
+        1,
+        1.1,
+        0
+      ],
+      "stallion": [
+        0,
+        8,
+        1.14,
+        0
+      ],
+      "draft": [
+        -1,
+        15,
+        1.14,
+        0
+      ],
+      "filly": [
+        2,
+        1.5,
+        0.94,
+        0
+      ],
+      "teen-mare": [
+        1,
+        2,
+        1.02,
+        0
+      ],
+      "teen-stallion": [
+        -1,
+        10,
+        1.04,
+        0
+      ],
+      "child-colt": [
+        2.0,
+        2.0,
+        0.94,
+        0
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#ff572d"
+      ],
+      "primaryOutline": [
+        "#9f2000",
+        "#e24a38"
+      ],
+      "secondary": [
+        "#625aad",
+        "#deddec"
+      ]
+    },
+    "variant3q": {
+      "file": "rarity-seamstress-glasses-3q.svg",
+      "viewBox": [
+        -81.0,
+        -8.0,
+        96.0,
+        33.0
+      ],
+      "anchor": [
+        -33.0,
+        8.5
+      ],
+      "targetWidth": 58.0,
+      "baseOffsets": {
+        "mare": [
+          -7.0,
+          4.5,
+          1.08
+        ],
+        "stallion": [
+          -5.0,
+          10.0,
+          1.12
+        ],
+        "draft": [
+          -4.0,
+          14.0,
+          1.12
+        ],
+        "filly": [
+          -5.0,
+          4.0,
+          0.96
+        ],
+        "child-colt": [
+          -5.0,
+          4.5,
+          0.96
+        ],
+        "teen-mare": [
+          -6.0,
+          5.0,
+          1.02
+        ],
+        "teen-stallion": [
+          -3.0,
+          10.0,
+          1.0
+        ]
+      },
+      "colorMap": {
+        "primary": [
+          "#ff572d"
+        ],
+        "primaryOutline": [
+          "#9f2000",
+          "#e24a38"
+        ],
+        "secondary": [
+          "#625aad",
+          "#deddec"
+        ]
+      }
+    }
+  },
+  {
+    "id": "neon-lights-sunglasses",
+    "label": "炫酷圆框墨镜",
+    "category": "accessory",
+    "slot": "glasses",
+    "file": "neon-lights-sunglasses.svg",
+    "viewBox": [
+      -106.0,
+      -98.0,
+      73.0,
+      57.0
+    ],
+    "anchor": [
+      -69.5,
+      -69.5
+    ],
+    "targetWidth": 30.0,
+    "source": {
+      "path": "g4-assets-raw/creator/svg/neon-lights-sunglasses-left.svg",
+      "url": "https://www.deviantart.com/ponies-in-reverse/art/Neon-Lights-Flash-Puppet-Rig-FV-487402192",
+      "detail": "Neon Lights 侧面原始注册坐标，和素体同一时间轴，眼部等比注册。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -2,
+        -2,
+        1.16,
+        0
+      ],
+      "stallion": [
+        -3,
+        5,
+        1.24,
+        0
+      ],
+      "draft": [
+        -2,
+        11,
+        1.2,
+        0
+      ],
+      "filly": [
+        1,
+        1,
+        0.98,
+        0
+      ],
+      "teen-mare": [
+        -1,
+        0,
+        1.08,
+        0
+      ],
+      "teen-stallion": [
+        -2,
+        7,
+        1.1,
+        0
+      ],
+      "child-colt": [
+        1.0,
+        1.5,
+        0.98,
+        0
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#29312f"
+      ],
+      "secondary": [
+        "#4b4e6c",
+        "#767ea2",
+        "#62678f",
+        "#809fd6"
+      ],
+      "accent": [
+        "#add6dc"
+      ]
+    },
+    "variant3q": {
+      "file": "neon-lights-sunglasses-3q.svg",
+      "viewBox": [
+        -142.0,
+        -87.0,
+        91.0,
+        65.0
+      ],
+      "anchor": [
+        -90.99,
+        -47.52
+      ],
+      "targetWidth": 60.97,
+      "colorMap": {
+        "primary": [
+          "#29312f"
+        ],
+        "secondary": [
+          "#4b4e6c",
+          "#767ea2",
+          "#62678f",
+          "#809fd6"
+        ],
+        "accent": [
+          "#add6dc"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          3.5,
+          4.5,
+          1.05
+        ],
+        "filly": [
+          0.5,
+          0.0,
+          0.9
+        ],
+        "draft": [
+          3.0,
+          4.0,
+          1.06
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.95
+        ],
+        "teen-stallion": [
+          2.5,
+          3.0,
+          0.94
+        ],
+        "child-colt": [
+          0.5,
+          -1.0,
+          0.9
+        ]
+      }
+    }
+  },
+  {
+    "id": "regal-crown",
+    "label": "金色宝石皇冠",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "regal-crown.svg",
+    "viewBox": [
+      -29.0,
+      -69.0,
+      122.0,
+      94.0
+    ],
+    "anchor": [
+      32.0,
+      25.0
+    ],
+    "targetWidth": 38.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Props/props_wearable items/RoyalCrown.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "左高右低侧视造型，沿冠座接触顶发。 来自 drud14 的 v2.4 动画素材包。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -3,
+        2,
+        1.56,
+        -7
+      ],
+      "stallion": [
+        5,
+        5,
+        1.66,
+        2
+      ],
+      "draft": [
+        0,
+        4,
+        1.76,
+        -5
+      ],
+      "filly": [
+        -2,
+        6,
+        1.3,
+        -7
+      ],
+      "teen-mare": [
+        0,
+        4,
+        1.48,
+        -7
+      ],
+      "teen-stallion": [
+        0,
+        6,
+        1.44,
+        -4
+      ],
+      "child-colt": [
+        -1.5,
+        7.0,
+        1.3,
+        -7
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#ffe59d"
+      ],
+      "primaryOutline": [
+        "#e8c072"
+      ],
+      "secondary": [
+        "#fbd384"
+      ],
+      "accent": [
+        "#9e5db5",
+        "#693c7a",
+        "#bd62c9",
+        "#c872d2",
+        "#844998",
+        "#e0a0e3"
+      ]
+    },
+    "layerOverride": "above-ear",
+    "variant3q": {
+      "file": "regal-crown-3q.svg",
+      "viewBox": [
+        -116.0,
+        -155.0,
+        86.0,
+        85.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 57.62,
+      "colorMap": {
+        "primary": [
+          "#ffe59d"
+        ],
+        "primaryOutline": [
+          "#e8c072"
+        ],
+        "secondary": [
+          "#fbd384"
+        ],
+        "accent": [
+          "#9e5db5",
+          "#693c7a",
+          "#bd62c9",
+          "#c872d2",
+          "#844998",
+          "#e0a0e3"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          1.0,
+          0.5,
+          1.05
+        ],
+        "filly": [
+          -1.0,
+          1.0,
+          0.86
+        ],
+        "draft": [
+          1.0,
+          1.5,
+          1.07
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.95
+        ],
+        "teen-stallion": [
+          0.0,
+          1.0,
+          0.91
+        ],
+        "child-colt": [
+          -0.5,
+          2.0,
+          0.86
+        ]
+      },
+      "layerOverride": "above-ear"
+    }
+  },
+  {
+    "id": "flower-ribbon",
+    "label": "紫色花结发饰",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "flower-ribbon.svg",
+    "viewBox": [
+      -24.0,
+      -31.0,
+      48.0,
+      62.0
+    ],
+    "anchor": [
+      0.0,
+      9.3
+    ],
+    "targetWidth": 28.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Props/props_wearable items/bow.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "花结中央扣位作为头饰系点。 来自 drud14 的 v2.4 动画素材包。"
+    },
+    "colorMap": {
+      "primary": [
+        "#9d6cce",
+        "#c7ace3"
+      ],
+      "secondary": [
+        "#d0d0f2"
+      ],
+      "accent": [
+        "#fef189",
+        "#f1be74"
+      ]
+    },
+    "layerOverride": "above-ear",
+    "baseOffsets": {
+      "mare": [
+        1,
+        2,
+        1.0,
+        0
+      ],
+      "stallion": [
+        -4,
+        6,
+        1.04,
+        0
+      ],
+      "draft": [
+        -4,
+        6,
+        1.08,
+        0
+      ],
+      "filly": [
+        -5,
+        7,
+        0.86,
+        0
+      ],
+      "teen-mare": [
+        -1,
+        3,
+        0.95,
+        0
+      ],
+      "teen-stallion": [
+        -5,
+        6,
+        0.88,
+        0
+      ],
+      "child-colt": [
+        -4.5,
+        8.0,
+        0.86,
+        0
+      ]
+    },
+    "variant3q": {
+      "file": "flower-ribbon-3q.svg",
+      "viewBox": [
+        -73.0,
+        -106.0,
+        56.0,
+        58.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 37.52,
+      "colorMap": {
+        "primary": [
+          "#9d6cce",
+          "#c7ace3"
+        ],
+        "primaryOutline": [
+          "#8455b6"
+        ],
+        "secondary": [
+          "#d0d0f2"
+        ],
+        "accent": [
+          "#fef189",
+          "#f1be74"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          2.0,
+          1.5,
+          1.02
+        ],
+        "filly": [
+          2.0,
+          1.5,
+          0.88
+        ],
+        "draft": [
+          2.0,
+          2.0,
+          1.04
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.95
+        ],
+        "teen-stallion": [
+          1.0,
+          1.0,
+          0.92
+        ],
+        "child-colt": [
+          2.5,
+          2.5,
+          0.88
+        ]
+      },
+      "layerOverride": "above-ear"
+    }
+  },
+  {
+    "id": "pale-rose-clip",
+    "label": "白玫瑰发夹",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "pale-rose-clip.svg",
+    "viewBox": [
+      -22.0,
+      -24.0,
+      44.0,
+      48.0
+    ],
+    "anchor": [
+      0.0,
+      4.8
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Props/props_wearable items/hairFlowers.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "以花心和叶子交界处定位，适配左侧视头饰。 来自 drud14 的 v2.4 动画素材包。"
+    },
+    "colorMap": {
+      "primary": [
+        "#d0d0f2"
+      ],
+      "secondary": [
+        "#6cc64d"
+      ]
+    },
+    "layerOverride": "above-ear",
+    "baseOffsets": {
+      "mare": [
+        0,
+        1,
+        1.0,
+        0
+      ],
+      "stallion": [
+        -5,
+        5,
+        1.04,
+        0
+      ],
+      "draft": [
+        -5,
+        6,
+        1.08,
+        0
+      ],
+      "filly": [
+        -5,
+        6,
+        0.86,
+        0
+      ],
+      "teen-mare": [
+        -1,
+        3,
+        0.95,
+        0
+      ],
+      "teen-stallion": [
+        -5,
+        6,
+        0.88,
+        0
+      ],
+      "child-colt": [
+        -4.5,
+        7.0,
+        0.86,
+        0
+      ]
+    },
+    "variant3q": {
+      "file": "pale-rose-clip-3q.svg",
+      "viewBox": [
+        -70.0,
+        -104.0,
+        48.0,
+        48.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 32.16,
+      "colorMap": {
+        "primary": [
+          "#d0d0f2",
+          "#c3c3ea"
+        ],
+        "secondary": [
+          "#6cc64d",
+          "#53a838"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          2.0,
+          1.5,
+          1.02
+        ],
+        "filly": [
+          2.0,
+          1.5,
+          0.88
+        ],
+        "draft": [
+          2.0,
+          2.0,
+          1.04
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.95
+        ],
+        "teen-stallion": [
+          1.0,
+          1.0,
+          0.92
+        ],
+        "child-colt": [
+          2.5,
+          2.5,
+          0.88
+        ]
+      },
+      "layerOverride": "above-ear"
+    }
+  },
+  {
+    "id": "holiday-santa-cap",
+    "label": "暖冬圣诞帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "holiday-santa-cap.svg",
+    "viewBox": [
+      13656.51,
+      1129.37,
+      697.04,
+      703.45
+    ],
+    "anchor": [
+      13977.15,
+      1706.2
+    ],
+    "targetWidth": 52.0,
+    "source": {
+      "path": "g4-assets-raw/vectors/derpibooru/holiday-character-props.svg",
+      "detail": "C_2018_MLP_Holiday_CharacterProps 1.svg / holiday-santa-cap",
+      "url": "https://derpibooru.org/images/3699025"
+    },
+    "baseOffsets": {
+      "mare": [
+        -4,
+        14,
+        1.4,
+        2
+      ],
+      "stallion": [
+        -4,
+        17,
+        1.5,
+        2
+      ],
+      "draft": [
+        -4,
+        18,
+        1.58,
+        2
+      ],
+      "filly": [
+        -4,
+        13,
+        1.18,
+        2
+      ],
+      "teen-mare": [
+        -4,
+        15,
+        1.32,
+        2
+      ],
+      "teen-stallion": [
+        -4,
+        17,
+        1.28,
+        2
+      ],
+      "child-colt": [
+        -3.5,
+        14.0,
+        1.18,
+        2
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#ef3955"
+      ],
+      "primaryOutline": [
+        "#c92440"
+      ],
+      "secondary": [
+        "#a6dbe1"
+      ]
+    },
+    "layerOverride": "above-ear",
+    "variant3q": {
+      "file": "holiday-santa-cap-3q.svg",
+      "viewBox": [
+        -128.0,
+        -163.0,
+        136.0,
+        92.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 91.12,
+      "colorMap": {
+        "primary": [
+          "#ef3955"
+        ],
+        "primaryOutline": [
+          "#c92440",
+          "#b0293f"
+        ],
+        "secondary": [
+          "#a6dbe1",
+          "#c3e4e8"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          -8.0,
+          5.5,
+          1.1
+        ],
+        "stallion": [
+          -7.0,
+          6.5,
+          1.15
+        ],
+        "filly": [
+          -8.0,
+          5.5,
+          0.96
+        ],
+        "draft": [
+          -6.0,
+          7.5,
+          1.18
+        ],
+        "teen-mare": [
+          -8.0,
+          5.5,
+          1.05
+        ],
+        "teen-stallion": [
+          -6.0,
+          7.0,
+          1.02
+        ],
+        "child-colt": [
+          -7.0,
+          6.5,
+          0.96
+        ]
+      },
+      "layerOverride": "above-ear"
+    }
+  },
+  {
+    "id": "sombra-helmet-left",
+    "label": "黑晶王银冠头盔",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "sombra-helmet-left.svg",
+    "viewBox": [
+      -40.0,
+      -58.0,
+      31.0,
+      26.0
+    ],
+    "anchor": [
+      -26.36,
+      -37.72
+    ],
+    "targetWidth": 63.55,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 2。facePlate 层，仅使用可穿戴头盔符号，额冠底部为安装点。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -2.0,
+        9.0,
+        0.96,
+        0
+      ],
+      "stallion": [
+        0.0,
+        11.0,
+        1.06,
+        0
+      ],
+      "draft": [
+        0.0,
+        11.0,
+        1.1,
+        0
+      ],
+      "filly": [
+        -1.0,
+        9.0,
+        0.84,
+        0
+      ],
+      "teen-mare": [
+        -2.0,
+        10.0,
+        0.92,
+        0
+      ],
+      "teen-stallion": [
+        0.0,
+        11.0,
+        0.92,
+        0
+      ],
+      "child-colt": [
+        -0.5,
+        10.0,
+        0.84,
+        0
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#848484"
+      ],
+      "primaryOutline": [
+        "#404040",
+        "#5e5e5e",
+        "#626262",
+        "#515151",
+        "#050505"
+      ],
+      "secondary": [
+        "#c4c4c4",
+        "#d0d0d0",
+        "#b7b7b7",
+        "#a6a6a6"
+      ],
+      "accent": [
+        "#a51d0e",
+        "#e32e11"
+      ]
+    },
+    "layerOverride": "above-ear-under-horn",
+    "variant3q": {
+      "file": "sombra-helmet-3q.svg",
+      "viewBox": [
+        -136.0,
+        -155.0,
+        118.0,
+        90.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 79.06,
+      "colorMap": {
+        "primary": [
+          "#848484"
+        ],
+        "primaryOutline": [
+          "#222222",
+          "#1e1e1e",
+          "#404040",
+          "#5e5e5e",
+          "#515151"
+        ],
+        "secondary": [
+          "#c4c4c4",
+          "#d0d0d0",
+          "#b7b7b7",
+          "#a6a6a6",
+          "#a51d0e",
+          "#e32e11",
+          "#ff745c"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          1.0,
+          0.0,
+          1.06
+        ],
+        "filly": [
+          -1.0,
+          0.0,
+          0.85
+        ],
+        "draft": [
+          1.0,
+          1.0,
+          1.08
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.95
+        ],
+        "teen-stallion": [
+          0.0,
+          0.5,
+          0.92
+        ],
+        "child-colt": [
+          -0.5,
+          1.0,
+          0.85
+        ]
+      },
+      "layerOverride": "above-ear-under-horn"
+    }
+  },
+  {
+    "id": "young-luna-collar",
+    "label": "新月星辉领甲",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "young-luna-collar.svg",
+    "viewBox": [
+      -85.0,
+      -24.0,
+      70.0,
+      69.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 46.9,
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/young_luna.fla",
+      "url": "https://archive.org/download/MLP-FLA-Collection/Update%2022.10.2024/%21Misc.%20FLA%20Files%21%20-UDP1.7z",
+      "detail": "PL Collar 第 5 帧，在左侧面主符号第 108 帧经负横轴变换挂到颈部。用领口开口定位。"
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -2.5,
+        3.0,
+        1.16
+      ],
+      "filly": [
+        1.0,
+        0.0,
+        0.78
+      ],
+      "draft": [
+        -2.0,
+        2.5,
+        1.18
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.93
+      ],
+      "teen-stallion": [
+        -1.5,
+        1.5,
+        1.0
+      ],
+      "child-colt": [
+        -1.0,
+        -1.0,
+        0.78
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#4f2e8d"
+      ],
+      "primaryOutline": [
+        "#140a44"
+      ],
+      "accent": [
+        "#ffffff"
+      ]
+    },
+    "variant3q": {
+      "file": "young-luna-collar-3q.svg",
+      "viewBox": [
+        -86.0,
+        -22.0,
+        73.0,
+        69.0
+      ],
+      "anchor": [
+        -47.97,
+        -2.51
+      ],
+      "targetWidth": 48.91,
+      "colorMap": {
+        "primary": [
+          "#4f2e8d"
+        ],
+        "primaryOutline": [
+          "#140a44"
+        ],
+        "accent": [
+          "#ffffff"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          -2.5,
+          3.0,
+          1.16
+        ],
+        "filly": [
+          1.0,
+          0.0,
+          0.78
+        ],
+        "draft": [
+          -2.0,
+          2.5,
+          1.18
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.93
+        ],
+        "teen-stallion": [
+          -1.5,
+          1.5,
+          1.0
+        ],
+        "child-colt": [
+          -1.0,
+          -1.0,
+          0.78
+        ]
+      }
+    }
+  },
+  {
+    "id": "celestia-sun-collar",
+    "label": "太阳金饰领甲",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "celestia-sun-collar.svg",
+    "viewBox": [
+      -85.0,
+      -28.0,
+      70.0,
+      80.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 46.9,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "detail": "mlp-fim-flash-resource-v2.4-cs5 / COMPONENTS_ALL/CELESTIA/Celestia_Collar01_Side, frame 0"
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -2.5,
+        3.0,
+        1.16
+      ],
+      "filly": [
+        1.0,
+        0.0,
+        0.78
+      ],
+      "draft": [
+        -2.0,
+        2.5,
+        1.18
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.93
+      ],
+      "teen-stallion": [
+        -1.5,
+        1.5,
+        1.0
+      ],
+      "child-colt": [
+        -1.0,
+        -1.0,
+        0.78
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#ffe59d"
+      ],
+      "primaryOutline": [
+        "#e8c072"
+      ],
+      "secondary": [
+        "#fbd384"
+      ],
+      "accent": [
+        "#9e5db5",
+        "#693c7a",
+        "#bd62c9",
+        "#e0a0e3",
+        "#844998",
+        "#c872d2"
+      ]
+    },
+    "variant3q": {
+      "file": "celestia-sun-collar-3q.svg",
+      "viewBox": [
+        -86.0,
+        -25.0,
+        74.0,
+        79.0
+      ],
+      "anchor": [
+        -47.97,
+        -2.51
+      ],
+      "targetWidth": 49.58,
+      "colorMap": {
+        "primary": [
+          "#ffe59d"
+        ],
+        "primaryOutline": [
+          "#e8c072",
+          "#d4a550"
+        ],
+        "secondary": [
+          "#fbd384"
+        ],
+        "accent": [
+          "#9e5db5",
+          "#693c7a",
+          "#bd62c9",
+          "#e0a0e3",
+          "#844998",
+          "#c872d2"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          -2.5,
+          3.0,
+          1.16
+        ],
+        "filly": [
+          1.0,
+          0.0,
+          0.78
+        ],
+        "draft": [
+          -2.0,
+          2.5,
+          1.18
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.93
+        ],
+        "teen-stallion": [
+          -1.5,
+          1.5,
+          1.0
+        ],
+        "child-colt": [
+          -1.0,
+          -1.0,
+          0.78
+        ]
+      }
+    }
+  },
+  {
+    "id": "nightmare-moon-crescent-collar",
+    "label": "梦魇弯月颈甲",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "nightmare-moon-crescent-collar.svg",
+    "viewBox": [
+      -85.0,
+      -28.0,
+      76.0,
+      78.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 50.92,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/selected/s09e24-the-ending-of-the-end-assets-update--924_C10_Nightmare_Moo-_07262018_16_47_22390.fla",
+      "url": "https://archive.org/download/MLP-FLA-Collection/Update%2022.10.2024/FiM%20-%20S09E24%20%28The%20Ending%20of%20the%20End%20-%20Part%201%29%20-UDP1.7z",
+      "detail": "~NM_Character 第 107 帧（索引 106）COLLAR 层，NM_Collar 第 5 帧。保留弯月纹样和原侧面形状。"
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -2.5,
+        3.0,
+        1.16
+      ],
+      "filly": [
+        1.0,
+        0.0,
+        0.78
+      ],
+      "draft": [
+        -2.0,
+        2.5,
+        1.18
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.93
+      ],
+      "teen-stallion": [
+        -1.5,
+        1.5,
+        1.0
+      ],
+      "child-colt": [
+        -1.0,
+        -1.0,
+        0.78
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#6288ff"
+      ],
+      "primaryOutline": [
+        "#3a42ac"
+      ],
+      "secondary": [
+        "#97e3ff"
+      ]
+    },
+    "variant3q": {
+      "file": "nightmare-moon-crescent-collar-3q.svg",
+      "viewBox": [
+        -88.0,
+        -26.0,
+        81.0,
+        78.0
+      ],
+      "anchor": [
+        -47.97,
+        -2.51
+      ],
+      "targetWidth": 54.27,
+      "colorMap": {
+        "primary": [
+          "#6288ff",
+          "#4e70e6"
+        ],
+        "primaryOutline": [
+          "#3a42ac"
+        ],
+        "secondary": [
+          "#97e3ff"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          -2.5,
+          3.0,
+          1.16
+        ],
+        "filly": [
+          1.0,
+          0.0,
+          0.78
+        ],
+        "draft": [
+          -2.0,
+          2.5,
+          1.18
+        ],
+        "teen-mare": [
+          0.0,
+          0.0,
+          0.93
+        ],
+        "teen-stallion": [
+          -1.5,
+          1.5,
+          1.0
+        ],
+        "child-colt": [
+          -1.0,
+          -1.0,
+          0.78
+        ]
+      }
+    }
+  },
+  {
+    "id": "sombra-neck-armor-left",
+    "label": "黑晶王银鳞护颈",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "sombra-neck-armor-left.svg",
+    "viewBox": [
+      -36.0,
+      -34.0,
+      35.0,
+      51.0
+    ],
+    "anchor": [
+      -20.6,
+      -19.72
+    ],
+    "targetWidth": 46.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 8。neck 层中形状 3，仅保留银色护颈，去除底层脖颈轮廓。"
+    },
+    "baseOffsets": {
+      "mare": [
+        0,
+        5,
+        0.76,
+        -8
+      ],
+      "stallion": [
+        -3,
+        0,
+        1.12,
+        -2
+      ],
+      "draft": [
+        -4,
+        2,
+        1.24,
+        -2
+      ],
+      "filly": [
+        0,
+        5,
+        0.54,
+        -8
+      ],
+      "teen-mare": [
+        0,
+        5,
+        0.69,
+        -8
+      ],
+      "teen-stallion": [
+        -3,
+        3,
+        0.96,
+        -4
+      ],
+      "child-colt": [
+        -2.0,
+        4.0,
+        0.54,
+        -8
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#1e1e1e"
+      ],
+      "primaryOutline": [
+        "#050505"
+      ],
+      "secondary": [
+        "#848484",
+        "#5e5e5e",
+        "#626262",
+        "#b7b7b7",
+        "#515151",
+        "#909090",
+        "#404040",
+        "#d0d0d0",
+        "#a6a6a6"
+      ],
+      "accent": [
+        "#993366"
+      ]
+    }
+  },
+  {
+    "id": "sombra-royal-cape-left",
+    "label": "黑晶王绯红披风",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "sombra-royal-cape-left.svg",
+    "viewBox": [
+      -22.0,
+      -17.0,
+      50.0,
+      39.0
+    ],
+    "anchor": [
+      -16.0,
+      -11.54
+    ],
+    "targetWidth": 96.0,
+    "source": {
+      "path": "MLP FIM flash_resource(v2.4)CS5.fla / LIBRARY/Basic Puppets/BasicPuppet_Sombra.xml",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "drud14 v2.4 社区木偶。原生左侧面，帧索引 0，图层索引 10。robe 层。披风的前襟用作颈饰锚点，和护颈是同槽的备选。"
+    },
+    "baseOffsets": {
+      "mare": [
+        -12,
+        2,
+        0.9,
+        -4
+      ],
+      "stallion": [
+        -10,
+        3,
+        1.06,
+        -2
+      ],
+      "draft": [
+        -11,
+        3,
+        1.12,
+        -2
+      ],
+      "filly": [
+        -9,
+        1,
+        0.64,
+        -4
+      ],
+      "teen-mare": [
+        -10,
+        1,
+        0.8,
+        -4
+      ],
+      "teen-stallion": [
+        -10,
+        3,
+        0.9,
+        -2
+      ],
+      "child-colt": [
+        -11.0,
+        0.0,
+        0.64,
+        -4
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#c4c4c4",
+        "#e73a1a",
+        "#cf1904"
+      ],
+      "primaryOutline": [
+        "#848484",
+        "#5c110a",
+        "#595959",
+        "#3c3c3c",
+        "#711004",
+        "#555555",
+        "#2b2b2b",
+        "#6a6a6a"
+      ],
+      "secondary": [
+        "#eb9358"
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "lightningbolt-striped-scarf",
+    "label": "红白条纹围巾",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "lightningbolt-striped-scarf.svg",
+    "viewBox": [
+      -275.304,
+      155.492,
+      108.021,
+      122.744
+    ],
+    "anchor": [
+      -227.77,
+      184.95
+    ],
+    "targetWidth": 44.0,
+    "source": {
+      "path": "PeteScarfFly.svg #g107141",
+      "url": "https://derpibooru.org/images/3134489",
+      "detail": "LightningBolt 的社区独立绘图。从原始矢量分离并镜像到左向，保留轮廓。",
+      "downloadUrl": "https://derpicdn.net/img/view/2023/5/30/3134489.svg",
+      "sha256": "cf2c05a391d59edd802ce90635e31d39e580e217e4bc9448b54393b29b3aec8b"
+    },
+    "baseOffsets": {
+      "mare": [
+        0,
+        4,
+        0.94,
+        0
+      ],
+      "stallion": [
+        -2,
+        5,
+        1.12,
+        0
+      ],
+      "draft": [
+        -3,
+        5,
+        1.16,
+        0
+      ],
+      "filly": [
+        -1,
+        2,
+        0.58,
+        0
+      ],
+      "teen-mare": [
+        -1,
+        4,
+        0.8,
+        0
+      ],
+      "teen-stallion": [
+        -2,
+        5,
+        0.94,
+        0
+      ],
+      "child-colt": [
+        -3.0,
+        1.0,
+        0.58,
+        0
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#d3d3d3"
+      ],
+      "primaryOutline": [
+        "#ab261d",
+        "#5b0c07"
+      ]
+    },
+    "layerOverride": "above-mane"
+  },
+  {
+    "id": "sombra-curved-horn",
+    "label": "黑晶王弯角",
+    "category": "horn",
+    "slot": "horn",
+    "file": "sombra-curved-horn.svg",
+    "viewBox": [
+      -49.0,
+      -62.0,
+      17.0,
+      26.0
+    ],
+    "anchor": [
+      -36.76,
+      -38.6
+    ],
+    "targetWidth": 28.0,
+    "inheritCoat": false,
+    "baseOffsets": {
+      "mare": [
+        4,
+        2,
+        0.92
+      ],
+      "stallion": [
+        7,
+        6,
+        1.173
+      ],
+      "draft": [
+        6,
+        2,
+        1.04
+      ],
+      "filly": [
+        4,
+        4,
+        0.82
+      ],
+      "teen-mare": [
+        6,
+        6,
+        0.955
+      ],
+      "teen-stallion": [
+        6,
+        8,
+        1.012
+      ],
+      "child-colt": [
+        1.0,
+        -7.0,
+        0.8
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/mlp-fim-flash-resourcev-2.4-flash-8",
+      "detail": "Basic Puppets/BasicPuppet_Sombra iconic curved crimson horn."
+    },
+    "colorMap": {
+      "primary": [
+        "#515151"
+      ],
+      "primaryOutline": [
+        "#1e1e1e"
+      ]
+    }
+  }
+]

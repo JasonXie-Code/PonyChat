@@ -1,0 +1,5978 @@
+{
+  "version": 2,
+  "facing": "left",
+  "viewBox": [
+    0,
+    0,
+    320,
+    320
+  ],
+  "defaultBase": "mare",
+  "defaultPreset": "pear-butter",
+  "bases": {
+    "mare": {
+      "label": "成年 · 母马",
+      "file": "base/s7-mare-base-left.svg",
+      "earFile": "base/s7-mare-ear-left.svg",
+      "earPivot": [
+        -39.72,
+        -65.52
+      ],
+      "blinkFile": "base/s7-mare-blink-left.svg",
+      "origin": [
+        166.0,
+        154.0
+      ],
+      "scale": 0.67,
+      "partScale": 1.0,
+      "avatarViewBox": [
+        56,
+        62,
+        126,
+        126
+      ],
+      "colorMap": {
+        "coat": [
+          "#ffe7c1"
+        ],
+        "coatOutline": [
+          "#edb67e"
+        ],
+        "coatFar": [
+          "#fad8ad"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7-eye-pear-butter",
+        "mouth": "s7-mouth-smile",
+        "mane-front": "s7-pb-mane-front",
+        "mane-back": "s7-pb-mane-back",
+        "tail": "s7-pb-tail"
+      },
+      "anchors": {
+        "eye": [
+          108.04,
+          120.16
+        ],
+        "mouth": [
+          96.32,
+          138.93
+        ],
+        "face-mark": [
+          123.12,
+          133.9
+        ],
+        "mane-front": [
+          108.38,
+          84.32
+        ],
+        "mane-back": [
+          140.54,
+          99.06
+        ],
+        "mane-far": [
+          140.54,
+          99.06
+        ],
+        "horn": [
+          94.98,
+          88.34
+        ],
+        "hat": [
+          120.44,
+          81.64
+        ],
+        "glasses": [
+          105.04,
+          122.16
+        ],
+        "neck": [
+          133.86,
+          152.32
+        ],
+        "wing": [
+          163.32,
+          163.38
+        ],
+        "wing-back": [
+          163.32,
+          163.38
+        ],
+        "cutie-mark": [
+          176.72,
+          170.41
+        ],
+        "tail": [
+          214.24,
+          160.7
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C29_bp_Pear_Butter_Young_Adult_Full_Turn ~YAP_Character f=110."
+      },
+      "stage": "adult",
+      "gender": "female",
+      "head3q": {
+        "body90File": "bases-3q/mare/body-90.svg",
+        "head90File": "bases-3q/mare/head-90.svg",
+        "head3qFile": "bases-3q/mare/head-3q.svg",
+        "earNear3qFile": "bases-3q/mare/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/mare/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -38.16,
+            -62.68
+          ],
+          "far": [
+            -98.52,
+            -75.04
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/mare/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/mare/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/mare/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/mare/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/mare/mouth-3q.svg",
+          "open": "bases-3q/mare/mouth-3q-open.svg",
+          "happy": "bases-3q/mare/mouth-3q-happy.svg",
+          "pout": "bases-3q/mare/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            2.0,
+            -1.0,
+            1.0
+          ],
+          "horn": [
+            -3.0,
+            -1.0,
+            0.96
+          ],
+          "face-mark": [
+            -4.0,
+            -1.0,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/mare/freckles-3q.svg"
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/mare/shadow.svg",
+          "torso": "rigs/mare/torso.svg",
+          "neck": "rigs/mare/neck.svg",
+          "hindleg-far-upper": "rigs/mare/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/mare/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/mare/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/mare/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/mare/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/mare/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/mare/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/mare/frontleg-near-lower.svg"
+        },
+        "groundY": 154.46,
+        "stageGroundY": 257.49,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -9.71,
+              154.46
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -18.3,
+              27.5
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -49.5,
+              22.0
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -67.5,
+              -56.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              33.5,
+              8.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              -4.0,
+              14.0
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              -4.0,
+              14.0
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -41.0,
+              52.5
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -38.74,
+              102.05
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -48.5,
+              42.5
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -45.83,
+              90.16
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              15.5,
+              19.0
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              33.73,
+              77.35
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              2.0,
+              17.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              18.37,
+              71.4
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              16.0,
+              24.49
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -111.76,
+            133.46,
+            92.35,
+            158.81
+          ],
+          "torso": [
+            -74.66,
+            -9.0,
+            38.0,
+            64.03
+          ],
+          "neck": [
+            -100.78,
+            -99.63,
+            -29.1,
+            61.05
+          ],
+          "hindleg-far-upper": [
+            -23.27,
+            -6.01,
+            31.97,
+            85.0
+          ],
+          "hindleg-far-lower": [
+            1.78,
+            60.78,
+            45.95,
+            145.29
+          ],
+          "frontleg-far-upper": [
+            -63.32,
+            28.9,
+            -28.17,
+            107.36
+          ],
+          "frontleg-far-lower": [
+            -78.31,
+            76.06,
+            -27.31,
+            142.5
+          ],
+          "hindleg-near-upper": [
+            -10.1,
+            -3.81,
+            47.78,
+            91.4
+          ],
+          "hindleg-near-lower": [
+            16.27,
+            66.4,
+            62.76,
+            155.45
+          ],
+          "frontleg-near-upper": [
+            -56.14,
+            38.9,
+            -21.06,
+            119.1
+          ],
+          "frontleg-near-lower": [
+            -71.74,
+            88.1,
+            -20.43,
+            154.44
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/mare/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/mare/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/mare/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/mare/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/mare/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/mare/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 4.0,
+              "ty": 57.86,
+              "rot": 58.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 4.0,
+              "ty": -2.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 10.0,
+              "ty": -4.41,
+              "sy": 0.78
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": -5.84,
+              "ty": 5.02,
+              "sy": 0.76
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -5.43,
+                154.46
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -15.85,
+                154.46
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                10.07,
+                101.82
+              ],
+              "rot": 10.0,
+              "sx": 0.88,
+              "sy": 0.9
+            },
+            "tail": {
+              "worldRot": -42.0,
+              "sx": 0.78,
+              "sy": 0.72,
+              "tx": 2.0,
+              "ty": -17.0
+            },
+            "wing": {
+              "localRot": -34.0
+            },
+            "shadow": {
+              "tx": 2.0,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 80.71,
+              "rot": 10.0
+            },
+            "neck": {
+              "worldRot": 6.0,
+              "tx": 4.0,
+              "ty": 6.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -48.57,
+                154.46
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -69.23,
+                154.46
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -2.64,
+                154.46
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -14.83,
+                154.46
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                8.96,
+                109.85
+              ],
+              "rot": 6.0,
+              "sx": 0.88,
+              "sy": 0.9
+            },
+            "tail": {
+              "worldRot": -36.0,
+              "sx": 0.78,
+              "sy": 0.7,
+              "tx": 4.0,
+              "ty": -16.0
+            },
+            "wing": {
+              "localRot": -6.0
+            },
+            "shadow": {
+              "tx": -2.0,
+              "sx": 1.14
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/mare/ear-90-perked.svg",
+          "relaxed": "rigs/mare/ear-90-relaxed.svg",
+          "droop": "rigs/mare/ear-90-droop.svg",
+          "pinned": "rigs/mare/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/mare/ear-near-3q-perked.svg",
+          "relaxed": "rigs/mare/ear-near-3q-relaxed.svg",
+          "droop": "rigs/mare/ear-near-3q-droop.svg",
+          "pinned": "rigs/mare/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/mare/ear-far-3q-perked.svg",
+          "relaxed": "rigs/mare/ear-far-3q-relaxed.svg",
+          "droop": "rigs/mare/ear-far-3q-droop.svg",
+          "pinned": "rigs/mare/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "stallion": {
+      "label": "成年 · 公马",
+      "file": "base/s7-stallion-base-left.svg",
+      "earFile": "base/s7-stallion-ear-left.svg",
+      "earPivot": [
+        -73.16,
+        -115.12
+      ],
+      "blinkFile": "base/s7-stallion-blink-left.svg",
+      "origin": [
+        174.0,
+        162.0
+      ],
+      "scale": 0.625,
+      "partScale": 1.04,
+      "avatarViewBox": [
+        44,
+        40,
+        134,
+        134
+      ],
+      "colorMap": {
+        "coat": [
+          "#f7d673"
+        ],
+        "coatOutline": [
+          "#ba8f36"
+        ],
+        "coatFar": [
+          "#e5c161"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7-eye-stallion",
+        "mouth": "s7-mouth-stallion",
+        "mane-front": "s7-ygp-mane-front",
+        "mane-back": "s7-ygp-mane-back",
+        "tail": "s7-ygp-tail"
+      },
+      "anchors": {
+        "eye": [
+          99.0,
+          93.56
+        ],
+        "mouth": [
+          89.62,
+          105.12
+        ],
+        "face-mark": [
+          114.62,
+          108.25
+        ],
+        "mane-front": [
+          99.0,
+          67.0
+        ],
+        "mane-back": [
+          130.25,
+          84.5
+        ],
+        "mane-far": [
+          130.25,
+          84.5
+        ],
+        "horn": [
+          86.5,
+          69.5
+        ],
+        "hat": [
+          110.25,
+          63.25
+        ],
+        "glasses": [
+          98.0,
+          97.56
+        ],
+        "neck": [
+          122.75,
+          135.75
+        ],
+        "wing": [
+          162.25,
+          151.25
+        ],
+        "wing-back": [
+          162.25,
+          151.25
+        ],
+        "cutie-mark": [
+          176.81,
+          154.19
+        ],
+        "tail": [
+          219.0,
+          153.25
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C04_Younger_Grand_Pear ~YGP_Character f=110."
+      },
+      "stage": "adult",
+      "gender": "male",
+      "head3q": {
+        "body90File": "bases-3q/stallion/body-90.svg",
+        "head90File": "bases-3q/stallion/head-90.svg",
+        "head3qFile": "bases-3q/stallion/head-3q.svg",
+        "earNear3qFile": "bases-3q/stallion/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/stallion/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -64.96,
+            -103.76
+          ],
+          "far": [
+            -116.96,
+            -110.6
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/stallion/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/stallion/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/stallion/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/stallion/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/stallion/mouth-3q.svg",
+          "open": "bases-3q/stallion/mouth-3q-open.svg",
+          "happy": "bases-3q/stallion/mouth-3q-happy.svg",
+          "pout": "bases-3q/stallion/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "horn": [
+            -6.0,
+            -1.0,
+            0.96
+          ],
+          "face-mark": [
+            -4.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/stallion/shadow.svg",
+          "torso": "rigs/stallion/torso.svg",
+          "neck": "rigs/stallion/neck.svg",
+          "hindleg-far-upper": "rigs/stallion/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/stallion/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/stallion/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/stallion/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/stallion/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/stallion/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/stallion/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/stallion/frontleg-near-lower.svg"
+        },
+        "groundY": 156.93,
+        "stageGroundY": 260.08,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -26.69,
+              156.93
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -38.2,
+              5.5
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -83.0,
+              -2.5
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -100.5,
+              -96.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              33.5,
+              -22.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              -18.8,
+              -17.2
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              -18.8,
+              -17.2
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -71.5,
+              32.5
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -69.05,
+              87.95
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -84.0,
+              23.0
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -82.29,
+              78.25
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              10.0,
+              2.5
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              24.2,
+              70.4
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -3.5,
+              9.0
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              9.67,
+              75.67
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              4.5,
+              -12.5
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -154.84,
+            133.46,
+            101.47,
+            158.81
+          ],
+          "torso": [
+            -114.91,
+            -46.75,
+            38.46,
+            57.69
+          ],
+          "neck": [
+            -135.4,
+            -135.4,
+            -62.23,
+            36.95
+          ],
+          "hindleg-far-upper": [
+            -39.83,
+            -6.5,
+            30.64,
+            95.87
+          ],
+          "hindleg-far-lower": [
+            -9.75,
+            58.57,
+            44.82,
+            147.15
+          ],
+          "frontleg-far-upper": [
+            -102.35,
+            7.7,
+            -61.85,
+            98.0
+          ],
+          "frontleg-far-lower": [
+            -122.04,
+            61.6,
+            -60.7,
+            147.21
+          ],
+          "hindleg-near-upper": [
+            -27.14,
+            -13.5,
+            45.02,
+            90.6
+          ],
+          "hindleg-near-lower": [
+            5.07,
+            53.42,
+            64.16,
+            153.75
+          ],
+          "frontleg-near-upper": [
+            -89.13,
+            17.2,
+            -48.6,
+            107.7
+          ],
+          "frontleg-near-lower": [
+            -108.55,
+            71.42,
+            -47.36,
+            156.92
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/stallion/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/stallion/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/stallion/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/stallion/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/stallion/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/stallion/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 6.0,
+              "ty": 56.73,
+              "rot": 54.0
+            },
+            "neck": {
+              "worldRot": 3.0,
+              "tx": 4.0,
+              "ty": -2.0
+            },
+            "head": {
+              "worldRot": 0.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 10.0,
+              "ty": 6.23,
+              "sy": 0.8
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": -2.37,
+              "ty": 18.12,
+              "sy": 0.78
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                11.35,
+                156.93
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -12.24,
+                156.93
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                30.17,
+                90.0
+              ],
+              "rot": 6.0,
+              "sx": 0.92,
+              "sy": 0.92
+            },
+            "tail": {
+              "worldRot": -18.0,
+              "sx": 0.92,
+              "sy": 0.88,
+              "tx": 4.0,
+              "ty": -2.0
+            },
+            "wing": {
+              "localRot": -32.0
+            },
+            "shadow": {
+              "tx": 2.0,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 84.57,
+              "rot": 11.0
+            },
+            "neck": {
+              "worldRot": 5.0,
+              "tx": 4.0,
+              "ty": 6.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -84.06,
+                156.93
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -104.0,
+                156.93
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                5.8,
+                156.93
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -15.89,
+                156.93
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                24.54,
+                95.91
+              ],
+              "rot": 4.0,
+              "sx": 0.92,
+              "sy": 0.92
+            },
+            "tail": {
+              "worldRot": -22.0,
+              "sx": 0.92,
+              "sy": 0.86,
+              "tx": 6.0,
+              "ty": -5.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -2.0,
+              "sx": 1.14
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/stallion/ear-90-perked.svg",
+          "relaxed": "rigs/stallion/ear-90-relaxed.svg",
+          "droop": "rigs/stallion/ear-90-droop.svg",
+          "pinned": "rigs/stallion/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/stallion/ear-near-3q-perked.svg",
+          "relaxed": "rigs/stallion/ear-near-3q-relaxed.svg",
+          "droop": "rigs/stallion/ear-near-3q-droop.svg",
+          "pinned": "rigs/stallion/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/stallion/ear-far-3q-perked.svg",
+          "relaxed": "rigs/stallion/ear-far-3q-relaxed.svg",
+          "droop": "rigs/stallion/ear-far-3q-droop.svg",
+          "pinned": "rigs/stallion/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "draft": {
+      "label": "成年 · 绒蹄壮马",
+      "file": "base/s7-draft-base-left.svg",
+      "earFile": "base/s7-draft-ear-left.svg",
+      "earPivot": [
+        -22.48,
+        -112.32
+      ],
+      "blinkFile": "base/s7-draft-blink-left.svg",
+      "origin": [
+        150.0,
+        148.0
+      ],
+      "scale": 0.565,
+      "partScale": 1.06,
+      "avatarViewBox": [
+        56,
+        32,
+        134,
+        134
+      ],
+      "colorMap": {
+        "coat": [
+          "#f4f49b"
+        ],
+        "coatOutline": [
+          "#dbc779"
+        ],
+        "coatFar": [
+          "#ece691"
+        ],
+        "fetlock": [
+          "#d5bf97"
+        ],
+        "fetlockOutline": [
+          "#ba935f"
+        ],
+        "fetlockFar": [
+          "#d7c18e"
+        ],
+        "fetlockFarOutline": [
+          "#c4a367"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7-eye-bright-mac",
+        "mouth": "s7-mouth-draft",
+        "mane-front": "s7-brm-mane-front",
+        "mane-back": "s7-brm-mane-back",
+        "tail": "s7-brm-tail"
+      },
+      "anchors": {
+        "eye": [
+          112.15,
+          83.59
+        ],
+        "mouth": [
+          103.11,
+          92.91
+        ],
+        "face-mark": [
+          125.14,
+          97.15
+        ],
+        "mane-front": [
+          111.58,
+          58.73
+        ],
+        "mane-back": [
+          138.7,
+          75.68
+        ],
+        "mane-far": [
+          138.7,
+          75.68
+        ],
+        "horn": [
+          104.28,
+          65.12
+        ],
+        "hat": [
+          121.75,
+          55.34
+        ],
+        "glasses": [
+          111.15,
+          85.59
+        ],
+        "neck": [
+          132.09,
+          129.01
+        ],
+        "wing": [
+          169.21,
+          143.48
+        ],
+        "wing-back": [
+          169.21,
+          143.48
+        ],
+        "cutie-mark": [
+          184.18,
+          154.5
+        ],
+        "tail": [
+          209.89,
+          142.35
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C16_Young_Adult_Bright_Mac BRM_Character f=110."
+      },
+      "stage": "adult",
+      "gender": "male",
+      "head3q": {
+        "body90File": "bases-3q/draft/body-90.svg",
+        "head90File": "bases-3q/draft/head-90.svg",
+        "head3qFile": "bases-3q/draft/head-3q.svg",
+        "earNear3qFile": "bases-3q/draft/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/draft/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -4.04,
+            -116.48
+          ],
+          "far": [
+            -65.4,
+            -125.56
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/draft/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/draft/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/draft/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/draft/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/draft/mouth-3q.svg",
+          "open": "bases-3q/draft/mouth-3q-open.svg",
+          "happy": "bases-3q/draft/mouth-3q-happy.svg",
+          "pout": "bases-3q/draft/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            2.0,
+            0.0,
+            1.0
+          ],
+          "horn": [
+            -5.0,
+            0.0,
+            0.96
+          ],
+          "face-mark": [
+            -3.0,
+            0.0,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/draft/freckles-3q.svg"
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/draft/shadow.svg",
+          "torso": "rigs/draft/torso.svg",
+          "neck": "rigs/draft/neck.svg",
+          "hindleg-far-upper": "rigs/draft/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/draft/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/draft/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/draft/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/draft/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/draft/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/draft/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/draft/frontleg-near-lower.svg"
+        },
+        "groundY": 189.12,
+        "stageGroundY": 254.85,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              6.68,
+              189.12
+            ]
+          },
+          "torso": {
+            "pivot": [
+              10.8,
+              16.4
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -45.5,
+              6.0
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -52.0,
+              -108.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              103.5,
+              -4.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              34.0,
+              -8.0
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              34.0,
+              -8.0
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -28.0,
+              56.0
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -22.05,
+              107.87
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -36.0,
+              48.0
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -30.15,
+              99.97
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              64.0,
+              13.5
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              77.93,
+              91.1
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              44.0,
+              9.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              57.68,
+              85.0
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              60.5,
+              11.5
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -109.52,
+            158.67,
+            122.87,
+            199.56
+          ],
+          "torso": [
+            -91.07,
+            -41.73,
+            112.63,
+            74.61
+          ],
+          "neck": [
+            -93.25,
+            -153.9,
+            -3.05,
+            50.68
+          ],
+          "hindleg-far-upper": [
+            -2.41,
+            -10.15,
+            88.01,
+            106.55
+          ],
+          "hindleg-far-lower": [
+            9.19,
+            66.67,
+            85.93,
+            180.95
+          ],
+          "frontleg-far-upper": [
+            -55.43,
+            30.0,
+            -4.53,
+            124.67
+          ],
+          "frontleg-far-lower": [
+            -84.22,
+            78.61,
+            -1.03,
+            180.6
+          ],
+          "hindleg-near-upper": [
+            17.84,
+            -6.0,
+            108.26,
+            112.65
+          ],
+          "hindleg-near-lower": [
+            29.44,
+            72.77,
+            106.18,
+            187.05
+          ],
+          "frontleg-near-upper": [
+            -47.33,
+            38.0,
+            3.57,
+            132.57
+          ],
+          "frontleg-near-lower": [
+            -76.12,
+            86.51,
+            7.07,
+            188.5
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/draft/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/draft/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/draft/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/draft/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/draft/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/draft/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 4.0,
+              "ty": 55.68,
+              "rot": 49.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 4.0,
+              "ty": -4.0
+            },
+            "head": {
+              "worldRot": 0.0
+            },
+            "frontLegNear": {
+              "worldRot": 2.0,
+              "tx": 10.0,
+              "ty": 8.9,
+              "sy": 0.84
+            },
+            "frontLegFar": {
+              "worldRot": 0.0,
+              "tx": -6.0,
+              "ty": 19.55,
+              "sy": 0.8
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                47.57,
+                189.12
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                38.27,
+                189.12
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                51.0,
+                115.51
+              ],
+              "rot": -2.0,
+              "sx": 0.94,
+              "sy": 0.94
+            },
+            "tail": {
+              "worldRot": -28.0,
+              "sx": 0.92,
+              "sy": 0.86,
+              "tx": 6.0,
+              "ty": -8.0
+            },
+            "wing": {
+              "localRot": -28.0
+            },
+            "shadow": {
+              "tx": 2.0,
+              "sx": 1.04
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 92.1,
+              "rot": 13.0
+            },
+            "neck": {
+              "worldRot": 5.0,
+              "tx": 6.0,
+              "ty": 8.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -57.02,
+                189.12
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -84.01,
+                189.12
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                49.08,
+                189.12
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                40.54,
+                189.12
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                54.22,
+                118.51
+              ],
+              "rot": 0.0,
+              "sx": 0.94,
+              "sy": 0.94
+            },
+            "tail": {
+              "worldRot": -32.0,
+              "sx": 0.92,
+              "sy": 0.82,
+              "tx": 8.0,
+              "ty": -12.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -4.0,
+              "sx": 1.16
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/draft/ear-90-perked.svg",
+          "relaxed": "rigs/draft/ear-90-relaxed.svg",
+          "droop": "rigs/draft/ear-90-droop.svg",
+          "pinned": "rigs/draft/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/draft/ear-near-3q-perked.svg",
+          "relaxed": "rigs/draft/ear-near-3q-relaxed.svg",
+          "droop": "rigs/draft/ear-near-3q-droop.svg",
+          "pinned": "rigs/draft/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/draft/ear-far-3q-perked.svg",
+          "relaxed": "rigs/draft/ear-far-3q-relaxed.svg",
+          "droop": "rigs/draft/ear-far-3q-droop.svg",
+          "pinned": "rigs/draft/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "filly": {
+      "label": "幼儿 · 小母马",
+      "file": "base/s7-filly-base-left.svg",
+      "earFile": "base/s7-filly-ear-left.svg",
+      "earPivot": [
+        -10.4,
+        -24.56
+      ],
+      "blinkFile": "base/s7-filly-blink-left.svg",
+      "origin": [
+        164.0,
+        163.0
+      ],
+      "scale": 0.655,
+      "partScale": 0.86,
+      "avatarViewBox": [
+        74,
+        108,
+        114,
+        114
+      ],
+      "colorMap": {
+        "coat": [
+          "#f4f49b"
+        ],
+        "coatOutline": [
+          "#dbc779",
+          "#dac572"
+        ],
+        "coatFar": [
+          "#ece28d"
+        ],
+        "coatFarOutline": [
+          "#d3b56b"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7-eye-filly",
+        "mouth": "s7-mouth-filly",
+        "mane-front": "s7-ab-mane-front",
+        "mane-back": "s7-ab-mane-back",
+        "tail": "s7-ab-tail"
+      },
+      "anchors": {
+        "eye": [
+          124.37,
+          161.36
+        ],
+        "mouth": [
+          116.84,
+          175.77
+        ],
+        "face-mark": [
+          139.11,
+          172.17
+        ],
+        "mane-front": [
+          124.7,
+          118.46
+        ],
+        "mane-back": [
+          152.21,
+          132.87
+        ],
+        "mane-far": [
+          152.21,
+          132.87
+        ],
+        "horn": [
+          112.91,
+          122.39
+        ],
+        "hat": [
+          135.18,
+          119.84
+        ],
+        "glasses": [
+          122.37,
+          163.36
+        ],
+        "neck": [
+          148.52,
+          187.13
+        ],
+        "wing": [
+          169.17,
+          196.99
+        ],
+        "wing-back": [
+          169.17,
+          196.99
+        ],
+        "cutie-mark": [
+          176.77,
+          201.97
+        ],
+        "tail": [
+          199.37,
+          194.44
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C01_Apple_Bloom_with_Saddle_Bags ~AB_Character f=204."
+      },
+      "stage": "child",
+      "gender": "female",
+      "cutieScale": 0.84,
+      "head3q": {
+        "body90File": "bases-3q/filly/body-90.svg",
+        "head90File": "bases-3q/filly/head-90.svg",
+        "head3qFile": "bases-3q/filly/head-3q.svg",
+        "earNear3qFile": "bases-3q/filly/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/filly/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -1.52,
+            -24.88
+          ],
+          "far": [
+            -82.6,
+            -44.8
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/filly/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/filly/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/filly/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/filly/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/filly/mouth-3q.svg",
+          "open": "bases-3q/filly/mouth-3q-open.svg",
+          "happy": "bases-3q/filly/mouth-3q-happy.svg",
+          "pout": "bases-3q/filly/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            1.0,
+            -0.5,
+            1.0
+          ],
+          "horn": [
+            -4.5,
+            -1.0,
+            0.96
+          ],
+          "face-mark": [
+            -3.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/filly/shadow.svg",
+          "torso": "rigs/filly/torso.svg",
+          "neck": "rigs/filly/neck.svg",
+          "hindleg-far-upper": "rigs/filly/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/filly/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/filly/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/filly/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/filly/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/filly/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/filly/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/filly/frontleg-near-lower.svg"
+        },
+        "groundY": 147.82,
+        "stageGroundY": 259.82,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -7.76,
+              147.82
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -6.4,
+              61.8
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -27.5,
+              58.5
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -38.0,
+              -4.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              33.5,
+              43.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              7.9,
+              51.9
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              7.9,
+              51.9
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -24.0,
+              75.0
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -25.23,
+              105.68
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -32.5,
+              72.5
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -33.69,
+              102.84
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              21.5,
+              50.5
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              27.11,
+              100.29
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              8.5,
+              55.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              14.91,
+              103.27
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              19.5,
+              59.5
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -89.41,
+            127.97,
+            73.89,
+            148.25
+          ],
+          "torso": [
+            -48.79,
+            31.35,
+            36.03,
+            92.21
+          ],
+          "neck": [
+            -65.78,
+            -41.1,
+            -2.8,
+            89.76
+          ],
+          "hindleg-far-upper": [
+            -11.84,
+            45.5,
+            28.27,
+            116.27
+          ],
+          "hindleg-far-lower": [
+            -3.19,
+            93.25,
+            32.11,
+            141.4
+          ],
+          "frontleg-far-upper": [
+            -46.58,
+            62.5,
+            -20.44,
+            115.39
+          ],
+          "frontleg-far-lower": [
+            -60.17,
+            93.63,
+            -20.19,
+            140.16
+          ],
+          "hindleg-near-upper": [
+            2.61,
+            40.0,
+            42.32,
+            113.14
+          ],
+          "hindleg-near-lower": [
+            8.86,
+            90.54,
+            44.27,
+            147.36
+          ],
+          "frontleg-near-upper": [
+            -38.04,
+            65.0,
+            -11.96,
+            118.23
+          ],
+          "frontleg-near-lower": [
+            -52.05,
+            96.35,
+            -11.89,
+            144.94
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/filly/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/filly/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/filly/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/filly/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/filly/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/filly/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 2.0,
+              "ty": 32.47,
+              "rot": 50.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 2.0,
+              "ty": -2.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 6.0,
+              "ty": 1.2,
+              "sy": 0.82
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": 1.09,
+              "ty": 7.84,
+              "sy": 0.8
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                21.18,
+                147.82
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                13.25,
+                147.82
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                26.03,
+                105.45
+              ],
+              "rot": 6.0,
+              "sx": 0.86,
+              "sy": 0.86
+            },
+            "tail": {
+              "worldRot": -24.0,
+              "sx": 0.86,
+              "sy": 0.8,
+              "tx": 4.0,
+              "ty": -8.0
+            },
+            "wing": {
+              "localRot": -28.0
+            },
+            "shadow": {
+              "tx": 1.0,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 48.85,
+              "rot": 9.0
+            },
+            "neck": {
+              "worldRot": 5.0,
+              "tx": 3.0,
+              "ty": 4.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -33.84,
+                147.82
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -47.55,
+                147.82
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                15.56,
+                147.82
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                2.42,
+                147.82
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                20.56,
+                110.5
+              ],
+              "rot": 4.0,
+              "sx": 0.86,
+              "sy": 0.86
+            },
+            "tail": {
+              "worldRot": -28.0,
+              "sx": 0.86,
+              "sy": 0.76,
+              "tx": 5.0,
+              "ty": -10.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -2.0,
+              "sx": 1.14
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/filly/ear-90-perked.svg",
+          "relaxed": "rigs/filly/ear-90-relaxed.svg",
+          "droop": "rigs/filly/ear-90-droop.svg",
+          "pinned": "rigs/filly/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/filly/ear-near-3q-perked.svg",
+          "relaxed": "rigs/filly/ear-near-3q-relaxed.svg",
+          "droop": "rigs/filly/ear-near-3q-droop.svg",
+          "pinned": "rigs/filly/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/filly/ear-far-3q-perked.svg",
+          "relaxed": "rigs/filly/ear-far-3q-relaxed.svg",
+          "droop": "rigs/filly/ear-far-3q-droop.svg",
+          "pinned": "rigs/filly/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "child-colt": {
+      "label": "幼儿 · 小公马",
+      "stage": "child",
+      "gender": "male",
+      "file": "s07e10-colt/s7-child-colt-base-left.svg",
+      "earFile": "s07e10-colt/s7-child-colt-ear-left.svg",
+      "earPivot": [
+        -17.16,
+        -26.56
+      ],
+      "blinkFile": "s07e10-colt/s7-child-colt-blink-left.svg",
+      "origin": [
+        165.0,
+        158.26
+      ],
+      "scale": 0.673,
+      "partScale": 0.86,
+      "cutieScale": 0.9,
+      "avatarViewBox": [
+        73.6,
+        103.9,
+        114,
+        114
+      ],
+      "colorMap": {
+        "coat": [
+          "#a5ebd5"
+        ],
+        "coatOutline": [
+          "#64c8aa"
+        ],
+        "coatFar": [
+          "#92e0c8"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7-eye-child-colt",
+        "mouth": "s7-mouth-colt-smile",
+        "mane-front": "s7-colt-mane-front",
+        "mane-back": "s7-colt-mane-back",
+        "tail": "s7-colt-tail"
+      },
+      "anchors": {
+        "eye": [
+          121.59,
+          153.89
+        ],
+        "mouth": [
+          118.9,
+          170.04
+        ],
+        "face-mark": [
+          140.1,
+          167.01
+        ],
+        "mane-front": [
+          120.91,
+          117.88
+        ],
+        "mane-back": [
+          149.7,
+          129.99
+        ],
+        "mane-far": [
+          149.7,
+          129.99
+        ],
+        "horn": [
+          107.96,
+          133.57
+        ],
+        "hat": [
+          133.42,
+          113.84
+        ],
+        "glasses": [
+          120.25,
+          155.23
+        ],
+        "neck": [
+          152.28,
+          188.54
+        ],
+        "wing": [
+          166.88,
+          195.27
+        ],
+        "wing-back": [
+          166.88,
+          195.27
+        ],
+        "cutie-mark": [
+          182.74,
+          204.02
+        ],
+        "tail": [
+          184.52,
+          175.76
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+        "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (90 deg left side profile, horn excluded)."
+      },
+      "head3q": {
+        "body90File": "bases-3q/child-colt/body-90.svg",
+        "head90File": "bases-3q/child-colt/head-90.svg",
+        "head3qFile": "bases-3q/child-colt/head-3q.svg",
+        "earNear3qFile": "bases-3q/child-colt/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/child-colt/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -5.16,
+            -13.52
+          ],
+          "far": [
+            -87.08,
+            -27.8
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/child-colt/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/child-colt/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/child-colt/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/child-colt/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/child-colt/mouth-3q.svg",
+          "open": "bases-3q/child-colt/mouth-3q-open.svg",
+          "happy": "bases-3q/child-colt/mouth-3q-happy.svg",
+          "pout": "bases-3q/child-colt/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            0.0,
+            1.0,
+            1.0
+          ],
+          "horn": [
+            -4.5,
+            0.0,
+            0.96
+          ],
+          "face-mark": [
+            -3.0,
+            0.5,
+            1.0
+          ]
+        }
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/child-colt/shadow.svg",
+          "torso": "rigs/child-colt/torso.svg",
+          "neck": "rigs/child-colt/neck.svg",
+          "hindleg-far-upper": "rigs/child-colt/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/child-colt/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/child-colt/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/child-colt/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/child-colt/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/child-colt/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/child-colt/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/child-colt/frontleg-near-lower.svg"
+        },
+        "groundY": 148.07,
+        "stageGroundY": 257.91,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -6.84,
+              148.07
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -4.9,
+              60.3
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -27.0,
+              56.5
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -32.5,
+              -4.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              37.0,
+              42.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              2.8,
+              55.0
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              2.8,
+              55.0
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -23.5,
+              74.5
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -24.97,
+              106.6
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -34.0,
+              71.0
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -35.48,
+              102.15
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              23.5,
+              50.0
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              28.86,
+              100.54
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              11.5,
+              54.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              16.95,
+              103.32
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              26.36,
+              67.99
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -84.02,
+            125.91,
+            70.35,
+            151.25
+          ],
+          "torso": [
+            -50.11,
+            31.79,
+            40.31,
+            88.7
+          ],
+          "neck": [
+            -57.98,
+            -38.11,
+            -3.4,
+            87.03
+          ],
+          "hindleg-far-upper": [
+            -8.71,
+            44.5,
+            31.21,
+            116.47
+          ],
+          "hindleg-far-lower": [
+            -2.19,
+            93.39,
+            33.19,
+            141.45
+          ],
+          "frontleg-far-upper": [
+            -48.38,
+            60.05,
+            -22.34,
+            114.85
+          ],
+          "frontleg-far-lower": [
+            -62.05,
+            92.79,
+            -22.2,
+            140.01
+          ],
+          "hindleg-near-upper": [
+            4.36,
+            39.5,
+            44.3,
+            113.39
+          ],
+          "hindleg-near-lower": [
+            10.61,
+            90.79,
+            46.02,
+            147.61
+          ],
+          "frontleg-near-upper": [
+            -37.77,
+            63.55,
+            -11.71,
+            119.15
+          ],
+          "frontleg-near-lower": [
+            -51.87,
+            97.27,
+            -11.79,
+            146.44
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/child-colt/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/child-colt/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/child-colt/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/child-colt/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/child-colt/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/child-colt/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 2.0,
+              "ty": 33.38,
+              "rot": 50.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 2.0,
+              "ty": -2.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 6.0,
+              "ty": 3.4,
+              "sy": 0.78
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": 1.66,
+              "ty": 12.64,
+              "sy": 0.76
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                22.98,
+                148.07
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                15.05,
+                148.07
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                27.83,
+                105.7
+              ],
+              "rot": 6.0,
+              "sx": 0.86,
+              "sy": 0.86
+            },
+            "tail": {
+              "worldRot": 22.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 2.0,
+              "ty": -2.0
+            },
+            "wing": {
+              "localRot": -28.0
+            },
+            "shadow": {
+              "tx": 1.0,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 52.15,
+              "rot": 9.0
+            },
+            "neck": {
+              "worldRot": 5.0,
+              "tx": 3.0,
+              "ty": 4.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -33.7,
+                148.07
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -47.5,
+                148.07
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                19.5,
+                148.07
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                6.36,
+                148.07
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                24.5,
+                110.75
+              ],
+              "rot": 4.0,
+              "sx": 0.86,
+              "sy": 0.86
+            },
+            "tail": {
+              "worldRot": 14.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 2.0,
+              "ty": -2.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -2.0,
+              "sx": 1.14
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/child-colt/ear-90-perked.svg",
+          "relaxed": "rigs/child-colt/ear-90-relaxed.svg",
+          "droop": "rigs/child-colt/ear-90-droop.svg",
+          "pinned": "rigs/child-colt/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/child-colt/ear-near-3q-perked.svg",
+          "relaxed": "rigs/child-colt/ear-near-3q-relaxed.svg",
+          "droop": "rigs/child-colt/ear-near-3q-droop.svg",
+          "pinned": "rigs/child-colt/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/child-colt/ear-far-3q-perked.svg",
+          "relaxed": "rigs/child-colt/ear-far-3q-relaxed.svg",
+          "droop": "rigs/child-colt/ear-far-3q-droop.svg",
+          "pinned": "rigs/child-colt/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "teen-mare": {
+      "label": "青少年 · 少女",
+      "stage": "teen",
+      "gender": "female",
+      "file": "base/s7-teen-mare-base-left.svg",
+      "earFile": "base/s7-teen-mare-ear-left.svg",
+      "earPivot": [
+        -1.36,
+        -52.84
+      ],
+      "blinkFile": "base/s7-teen-mare-blink-left.svg",
+      "origin": [
+        148.4,
+        157.68
+      ],
+      "scale": 0.64,
+      "partScale": 0.955,
+      "avatarViewBox": [
+        58.0,
+        79.0,
+        118,
+        118
+      ],
+      "colorMap": {
+        "coat": [
+          "#ffe7c1"
+        ],
+        "coatOutline": [
+          "#edb67e"
+        ],
+        "coatFar": [
+          "#fad8ad"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7t-eye-pbt",
+        "mouth": "s7t-mouth-pbt-0",
+        "mane-front": "s7t-pbt-mane-front",
+        "mane-back": "s7t-pbt-mane-back",
+        "tail": "s7t-pbt-tail"
+      },
+      "anchors": {
+        "eye": [
+          110.0,
+          134.96
+        ],
+        "mouth": [
+          98.8,
+          152.88
+        ],
+        "face-mark": [
+          124.4,
+          148.08
+        ],
+        "mane-front": [
+          110.32,
+          100.72
+        ],
+        "mane-back": [
+          141.04,
+          114.8
+        ],
+        "mane-far": [
+          141.04,
+          114.8
+        ],
+        "horn": [
+          97.52,
+          104.56
+        ],
+        "hat": [
+          121.84,
+          98.16
+        ],
+        "glasses": [
+          107.1,
+          136.86
+        ],
+        "neck": [
+          133.4,
+          159.22
+        ],
+        "wing": [
+          152.52,
+          166.84
+        ],
+        "wing-back": [
+          152.52,
+          166.84
+        ],
+        "cutie-mark": [
+          171.44,
+          174.64
+        ],
+        "tail": [
+          190.0,
+          152.56
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C11 Pear Butter Teenager ~PBT_Character f=110."
+      },
+      "head3q": {
+        "body90File": "bases-3q/teen-mare/body-90.svg",
+        "head90File": "bases-3q/teen-mare/head-90.svg",
+        "head3qFile": "bases-3q/teen-mare/head-3q.svg",
+        "earNear3qFile": "bases-3q/teen-mare/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/teen-mare/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -0.16,
+            -49.0
+          ],
+          "far": [
+            -84.88,
+            -61.08
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/teen-mare/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/teen-mare/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/teen-mare/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/teen-mare/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/teen-mare/mouth-3q.svg",
+          "open": "bases-3q/teen-mare/mouth-3q-open.svg",
+          "happy": "bases-3q/teen-mare/mouth-3q-happy.svg",
+          "pout": "bases-3q/teen-mare/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            0.0,
+            -1.0,
+            1.0
+          ],
+          "horn": [
+            -5.0,
+            -1.0,
+            0.96
+          ],
+          "face-mark": [
+            -3.0,
+            -0.5,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/teen-mare/freckles-3q.svg"
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/teen-mare/shadow.svg",
+          "torso": "rigs/teen-mare/torso.svg",
+          "neck": "rigs/teen-mare/neck.svg",
+          "hindleg-far-upper": "rigs/teen-mare/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/teen-mare/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/teen-mare/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/teen-mare/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/teen-mare/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/teen-mare/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/teen-mare/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/teen-mare/frontleg-near-lower.svg"
+        },
+        "groundY": 161.1,
+        "stageGroundY": 260.78,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              11.17,
+              161.1
+            ]
+          },
+          "torso": {
+            "pivot": [
+              8.2,
+              32.0
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -18.5,
+              26.0
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -37.5,
+              -46.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              54.0,
+              10.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              6.4,
+              14.3
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              6.4,
+              14.3
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -11.5,
+              52.0
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -7.05,
+              94.88
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -18.5,
+              43.5
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -15.44,
+              84.98
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              34.5,
+              28.0
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              42.88,
+              71.69
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              22.0,
+              27.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              31.09,
+              69.83
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              36.0,
+              26.5
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -76.45,
+            134.71,
+            98.8,
+            160.06
+          ],
+          "torso": [
+            -41.85,
+            -1.24,
+            58.24,
+            65.3
+          ],
+          "neck": [
+            -79.6,
+            -92.96,
+            9.17,
+            48.18
+          ],
+          "hindleg-far-upper": [
+            0.03,
+            16.5,
+            42.26,
+            80.58
+          ],
+          "hindleg-far-lower": [
+            21.12,
+            61.82,
+            53.08,
+            151.45
+          ],
+          "frontleg-far-upper": [
+            -28.06,
+            29.9,
+            -3.8,
+            96.18
+          ],
+          "frontleg-far-lower": [
+            -38.02,
+            76.4,
+            -3.36,
+            150.73
+          ],
+          "hindleg-near-upper": [
+            12.43,
+            16.5,
+            53.98,
+            82.14
+          ],
+          "hindleg-near-lower": [
+            33.26,
+            63.86,
+            66.32,
+            159.45
+          ],
+          "frontleg-near-upper": [
+            -21.55,
+            38.4,
+            4.52,
+            106.08
+          ],
+          "frontleg-near-lower": [
+            -26.55,
+            86.3,
+            6.12,
+            160.94
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/teen-mare/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/teen-mare/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/teen-mare/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/teen-mare/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/teen-mare/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/teen-mare/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 4.0,
+              "ty": 67.02,
+              "rot": 58.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 3.0,
+              "ty": -2.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 10.0,
+              "ty": -10.25,
+              "sy": 0.72
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": 1.8,
+              "ty": -3.55,
+              "sy": 0.72
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                18.25,
+                161.1
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                9.82,
+                161.1
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                31.65,
+                120.29
+              ],
+              "rot": 10.0,
+              "sx": 0.86,
+              "sy": 0.88
+            },
+            "tail": {
+              "worldRot": -32.0,
+              "sx": 0.82,
+              "sy": 0.78,
+              "tx": 2.0,
+              "ty": -12.0
+            },
+            "wing": {
+              "localRot": -32.0
+            },
+            "shadow": {
+              "tx": 2.0,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 87.12,
+              "rot": 10.0
+            },
+            "neck": {
+              "worldRot": 6.0,
+              "tx": 4.0,
+              "ty": 6.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -20.29,
+                161.1
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -38.86,
+                161.1
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                17.2,
+                161.1
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                7.0,
+                161.1
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                27.75,
+                127.11
+              ],
+              "rot": 6.0,
+              "sx": 0.86,
+              "sy": 0.88
+            },
+            "tail": {
+              "worldRot": -34.0,
+              "sx": 0.82,
+              "sy": 0.74,
+              "tx": 4.0,
+              "ty": -14.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -2.0,
+              "sx": 1.14
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/teen-mare/ear-90-perked.svg",
+          "relaxed": "rigs/teen-mare/ear-90-relaxed.svg",
+          "droop": "rigs/teen-mare/ear-90-droop.svg",
+          "pinned": "rigs/teen-mare/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/teen-mare/ear-near-3q-perked.svg",
+          "relaxed": "rigs/teen-mare/ear-near-3q-relaxed.svg",
+          "droop": "rigs/teen-mare/ear-near-3q-droop.svg",
+          "pinned": "rigs/teen-mare/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/teen-mare/ear-far-3q-perked.svg",
+          "relaxed": "rigs/teen-mare/ear-far-3q-relaxed.svg",
+          "droop": "rigs/teen-mare/ear-far-3q-droop.svg",
+          "pinned": "rigs/teen-mare/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "teen-stallion": {
+      "label": "青少年 · 少年",
+      "stage": "teen",
+      "gender": "male",
+      "file": "base/s7-teen-stallion-base-left.svg",
+      "earFile": "base/s7-teen-stallion-ear-left.svg",
+      "earPivot": [
+        -48.72,
+        -95.32
+      ],
+      "blinkFile": "base/s7-teen-stallion-blink-left.svg",
+      "origin": [
+        157.0,
+        158.05
+      ],
+      "scale": 0.55,
+      "partScale": 0.88,
+      "avatarViewBox": [
+        48.0,
+        51.2,
+        126,
+        126
+      ],
+      "colorMap": {
+        "coat": [
+          "#f4f49b"
+        ],
+        "coatOutline": [
+          "#dbc779"
+        ],
+        "coatFar": [
+          "#ece691"
+        ],
+        "fetlock": [
+          "#d5bf97"
+        ],
+        "fetlockOutline": [
+          "#ba935f"
+        ],
+        "fetlockFar": [
+          "#d7c18e"
+        ],
+        "fetlockFarOutline": [
+          "#c4a367"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7t-eye-bmt",
+        "mouth": "s7t-mouth-bmt-0",
+        "mane-front": "s7t-bmt-mane-front",
+        "mane-back": "s7t-bmt-mane-back",
+        "tail": "s7t-bmt-tail"
+      },
+      "anchors": {
+        "eye": [
+          102.0,
+          107.18
+        ],
+        "mouth": [
+          93.75,
+          117.35
+        ],
+        "face-mark": [
+          115.75,
+          120.1
+        ],
+        "mane-front": [
+          102.0,
+          83.8
+        ],
+        "mane-back": [
+          129.5,
+          99.2
+        ],
+        "mane-far": [
+          129.5,
+          99.2
+        ],
+        "horn": [
+          91.0,
+          86.0
+        ],
+        "hat": [
+          111.9,
+          80.5
+        ],
+        "glasses": [
+          101.1,
+          110.88
+        ],
+        "neck": [
+          125.52,
+          146.5
+        ],
+        "wing": [
+          153.52,
+          160.9
+        ],
+        "wing-back": [
+          153.52,
+          160.9
+        ],
+        "cutie-mark": [
+          175.7,
+          166.85
+        ],
+        "tail": [
+          192.2,
+          155.3
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 713_C09 Bright Mac Teenager bmt_Character f=110."
+      },
+      "head3q": {
+        "body90File": "bases-3q/teen-stallion/body-90.svg",
+        "head90File": "bases-3q/teen-stallion/head-90.svg",
+        "head3qFile": "bases-3q/teen-stallion/head-3q.svg",
+        "earNear3qFile": "bases-3q/teen-stallion/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/teen-stallion/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            -41.6,
+            -89.64
+          ],
+          "far": [
+            -104.4,
+            -100.4
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/teen-stallion/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/teen-stallion/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/teen-stallion/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/teen-stallion/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/teen-stallion/mouth-3q.svg",
+          "open": "bases-3q/teen-stallion/mouth-3q-open.svg",
+          "happy": "bases-3q/teen-stallion/mouth-3q-happy.svg",
+          "pout": "bases-3q/teen-stallion/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            4.5,
+            4.0,
+            1.0
+          ],
+          "horn": [
+            -1.0,
+            3.0,
+            0.96
+          ],
+          "face-mark": [
+            2.0,
+            3.5,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/teen-stallion/freckles-3q.svg"
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/teen-stallion/shadow.svg",
+          "torso": "rigs/teen-stallion/torso.svg",
+          "neck": "rigs/teen-stallion/neck.svg",
+          "hindleg-far-upper": "rigs/teen-stallion/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/teen-stallion/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/teen-stallion/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/teen-stallion/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/teen-stallion/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/teen-stallion/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/teen-stallion/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/teen-stallion/frontleg-near-lower.svg"
+        },
+        "groundY": 177.92,
+        "stageGroundY": 255.91,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -6.82,
+              177.92
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -12.5,
+              27.4
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -64.0,
+              20.0
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -67.0,
+              -80.0
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              69.0,
+              2.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              -6.3,
+              5.2
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              -6.3,
+              5.2
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -51.5,
+              51.0
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -46.35,
+              100.72
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -57.0,
+              45.0
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -52.0,
+              95.12
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              38.0,
+              17.5
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              50.03,
+              89.2
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              25.0,
+              14.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              36.68,
+              82.3
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              34.0,
+              16.0
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -113.37,
+            160.71,
+            99.73,
+            186.06
+          ],
+          "torso": [
+            -100.91,
+            -27.0,
+            75.9,
+            81.88
+          ],
+          "neck": [
+            -108.9,
+            -118.42,
+            -30.68,
+            68.34
+          ],
+          "hindleg-far-upper": [
+            -15.15,
+            -4.17,
+            64.09,
+            101.75
+          ],
+          "hindleg-far-lower": [
+            -7.31,
+            65.83,
+            62.83,
+            169.21
+          ],
+          "frontleg-far-upper": [
+            -71.88,
+            29.5,
+            -31.67,
+            114.57
+          ],
+          "frontleg-far-lower": [
+            -95.66,
+            78.29,
+            -28.84,
+            172.37
+          ],
+          "hindleg-near-upper": [
+            -2.81,
+            0.5,
+            78.01,
+            108.95
+          ],
+          "hindleg-near-lower": [
+            5.19,
+            72.43,
+            76.72,
+            178.04
+          ],
+          "frontleg-near-upper": [
+            -66.23,
+            35.5,
+            -26.02,
+            120.17
+          ],
+          "frontleg-near-lower": [
+            -90.01,
+            83.89,
+            -23.19,
+            177.97
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/teen-stallion/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/teen-stallion/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/teen-stallion/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/teen-stallion/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/teen-stallion/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/teen-stallion/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 4.0,
+              "ty": 44.98,
+              "rot": 54.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 4.0,
+              "ty": -4.0
+            },
+            "head": {
+              "worldRot": 0.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 10.0,
+              "ty": 6.41,
+              "sy": 0.92
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": -4.35,
+              "ty": 10.09,
+              "sy": 0.9
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                36.86,
+                177.92
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                25.22,
+                177.92
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                46.83,
+                105.66
+              ],
+              "rot": -4.0,
+              "sx": 0.9,
+              "sy": 0.92
+            },
+            "tail": {
+              "worldRot": -26.0,
+              "sx": 0.92,
+              "sy": 0.86,
+              "tx": 6.0,
+              "ty": -8.0
+            },
+            "wing": {
+              "localRot": -30.0
+            },
+            "shadow": {
+              "tx": 2.0,
+              "sx": 1.0
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 77.85,
+              "rot": 12.0
+            },
+            "neck": {
+              "worldRot": 5.0,
+              "tx": 6.0,
+              "ty": 6.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -68.06,
+                177.92
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -90.09,
+                177.92
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                38.7,
+                177.92
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                24.05,
+                177.92
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                49.7,
+                109.41
+              ],
+              "rot": -2.0,
+              "sx": 0.9,
+              "sy": 0.92
+            },
+            "tail": {
+              "worldRot": -30.0,
+              "sx": 0.92,
+              "sy": 0.82,
+              "tx": 6.0,
+              "ty": -10.0
+            },
+            "wing": {
+              "localRot": -5.0
+            },
+            "shadow": {
+              "tx": -4.0,
+              "sx": 1.15
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/teen-stallion/ear-90-perked.svg",
+          "relaxed": "rigs/teen-stallion/ear-90-relaxed.svg",
+          "droop": "rigs/teen-stallion/ear-90-droop.svg",
+          "pinned": "rigs/teen-stallion/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/teen-stallion/ear-near-3q-perked.svg",
+          "relaxed": "rigs/teen-stallion/ear-near-3q-relaxed.svg",
+          "droop": "rigs/teen-stallion/ear-near-3q-droop.svg",
+          "pinned": "rigs/teen-stallion/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/teen-stallion/ear-far-3q-perked.svg",
+          "relaxed": "rigs/teen-stallion/ear-far-3q-relaxed.svg",
+          "droop": "rigs/teen-stallion/ear-far-3q-droop.svg",
+          "pinned": "rigs/teen-stallion/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "baby-pear": {
+      "label": "婴儿 · 梨果幼驹",
+      "stage": "baby",
+      "gender": "female",
+      "file": "base/s7-baby-pear-base-left.svg",
+      "earFile": "base/s7-baby-pear-ear-left.svg",
+      "earPivot": [
+        -8.64,
+        -55.16
+      ],
+      "blinkFile": "base/s7-baby-pear-blink-left.svg",
+      "origin": [
+        165.25,
+        209.1
+      ],
+      "scale": 1.15,
+      "partScale": 0.65,
+      "avatarViewBox": [
+        58.0,
+        119.4,
+        108,
+        108
+      ],
+      "disabledSlots": [
+        "horn",
+        "wing",
+        "wing-back",
+        "glasses",
+        "neck",
+        "hat",
+        "cutie-mark"
+      ],
+      "speciesLock": "earth",
+      "colorMap": {
+        "coat": [
+          "#ffe7c1"
+        ],
+        "coatOutline": [
+          "#edb67e",
+          "#eab879"
+        ],
+        "coatFar": [
+          "#f9e1b2"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7b-eye-pear",
+        "mouth": "s7b-mouth-pear-0",
+        "mane-front": "s7b-pear-mane-front",
+        "mane-back": "s7b-pear-mane-back",
+        "tail": "s7b-pear-tail"
+      },
+      "anchors": {
+        "eye": [
+          106.03,
+          173.45
+        ],
+        "mouth": [
+          103.72,
+          191.85
+        ],
+        "face-mark": [
+          119.83,
+          189.55
+        ],
+        "mane-front": [
+          110.62,
+          132.05
+        ],
+        "mane-back": [
+          142.82,
+          145.85
+        ],
+        "mane-far": [
+          142.82,
+          145.85
+        ],
+        "horn": [
+          92.23,
+          132.05
+        ],
+        "hat": [
+          115.22,
+          122.85
+        ],
+        "glasses": [
+          106.03,
+          173.45
+        ],
+        "tail": [
+          191.7,
+          197.6
+        ],
+        "neck": [
+          133.62,
+          217.15
+        ],
+        "wing": [
+          158.93,
+          217.15
+        ],
+        "wing-back": [
+          158.93,
+          217.15
+        ],
+        "cutie-mark": [
+          184.22,
+          233.25
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 foal rig PBBF_Character f=116 left side profile."
+      },
+      "head3q": {
+        "body90File": "bases-3q/baby-pear/body-90.svg",
+        "head90File": "bases-3q/baby-pear/head-90.svg",
+        "head3qFile": "bases-3q/baby-pear/head-3q.svg",
+        "earNear3qFile": "bases-3q/baby-pear/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/baby-pear/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            10.68,
+            -52.84
+          ],
+          "far": [
+            -59.6,
+            -45.92
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/baby-pear/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/baby-pear/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/baby-pear/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/baby-pear/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/baby-pear/mouth-3q.svg",
+          "open": "bases-3q/baby-pear/mouth-3q-open.svg",
+          "happy": "bases-3q/baby-pear/mouth-3q-happy.svg",
+          "pout": "bases-3q/baby-pear/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            10.0,
+            3.0,
+            1.0
+          ],
+          "face-mark": [
+            8.0,
+            3.0,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/baby-pear/freckles-3q.svg",
+        "mouthColorMap": {
+          "coat": [
+            "#ffe7c1"
+          ],
+          "coatOutline": [
+            "#edb67e",
+            "#eab879",
+            "#dbc779"
+          ]
+        }
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/baby-pear/shadow.svg",
+          "torso": "rigs/baby-pear/torso.svg",
+          "neck": "rigs/baby-pear/neck.svg",
+          "hindleg-far-upper": "rigs/baby-pear/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/baby-pear/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/baby-pear/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/baby-pear/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/baby-pear/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/baby-pear/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/baby-pear/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/baby-pear/frontleg-near-lower.svg"
+        },
+        "groundY": 44.59,
+        "stageGroundY": 260.38,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              0.8,
+              44.59
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -3.8,
+              0.4
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -16.0,
+              -0.5
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -22.0,
+              -25.5
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              21.5,
+              -9.0
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              -5.5,
+              7.0
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              -5.5,
+              7.0
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -11.5,
+              11.2
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -10.86,
+              25.58
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -16.2,
+              8.2
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -15.1,
+              21.98
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              12.0,
+              -1.5
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              20.79,
+              19.8
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              7.0,
+              -4.5
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              14.54,
+              16.15
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              16.5,
+              21.0
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -44.07,
+            32.12,
+            45.68,
+            45.11
+          ],
+          "torso": [
+            -32.58,
+            -21.08,
+            24.95,
+            21.78
+          ],
+          "neck": [
+            -40.01,
+            -42.97,
+            4.45,
+            20.75
+          ],
+          "hindleg-far-upper": [
+            -9.54,
+            -15.24,
+            26.59,
+            27.65
+          ],
+          "hindleg-far-lower": [
+            3.29,
+            6.79,
+            30.58,
+            38.66
+          ],
+          "frontleg-far-upper": [
+            -26.45,
+            1.22,
+            -3.6,
+            32.73
+          ],
+          "frontleg-far-lower": [
+            -30.19,
+            13.25,
+            -2.68,
+            41.14
+          ],
+          "hindleg-near-upper": [
+            -3.29,
+            -11.59,
+            32.84,
+            31.3
+          ],
+          "hindleg-near-lower": [
+            9.54,
+            10.44,
+            36.83,
+            42.31
+          ],
+          "frontleg-near-upper": [
+            -22.18,
+            4.12,
+            0.68,
+            36.48
+          ],
+          "frontleg-near-lower": [
+            -26.51,
+            16.82,
+            1.05,
+            44.53
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/baby-pear/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/baby-pear/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/baby-pear/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/baby-pear/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/baby-pear/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/baby-pear/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 1.5,
+              "ty": 8.34,
+              "rot": 44.0
+            },
+            "neck": {
+              "worldRot": 3.0,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 3.0,
+              "ty": 2.1,
+              "sy": 0.94
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": -2.36,
+              "ty": 6.0,
+              "sy": 0.92
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                19.7,
+                44.59
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                13.41,
+                44.59
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                19.07,
+                24.08
+              ],
+              "rot": 6.0,
+              "sx": 0.85,
+              "sy": 0.85
+            },
+            "tail": {
+              "worldRot": 20.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "wing": {
+              "localRot": -24.0
+            },
+            "shadow": {
+              "tx": 0.5,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 18.82,
+              "rot": 8.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 1.5,
+              "ty": 2.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -19.75,
+                44.59
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -27.83,
+                44.59
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                17.24,
+                44.59
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                10.46,
+                44.59
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                16.51,
+                26.1
+              ],
+              "rot": 6.0,
+              "sx": 0.85,
+              "sy": 0.85
+            },
+            "tail": {
+              "worldRot": 16.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "wing": {
+              "localRot": -4.0
+            },
+            "shadow": {
+              "tx": -1.0,
+              "sx": 1.12
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/baby-pear/ear-90-perked.svg",
+          "relaxed": "rigs/baby-pear/ear-90-relaxed.svg",
+          "droop": "rigs/baby-pear/ear-90-droop.svg",
+          "pinned": "rigs/baby-pear/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/baby-pear/ear-near-3q-perked.svg",
+          "relaxed": "rigs/baby-pear/ear-near-3q-relaxed.svg",
+          "droop": "rigs/baby-pear/ear-near-3q-droop.svg",
+          "pinned": "rigs/baby-pear/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/baby-pear/ear-far-3q-perked.svg",
+          "relaxed": "rigs/baby-pear/ear-far-3q-relaxed.svg",
+          "droop": "rigs/baby-pear/ear-far-3q-droop.svg",
+          "pinned": "rigs/baby-pear/ear-far-3q-pinned.svg"
+        }
+      }
+    },
+    "baby-mac": {
+      "label": "婴儿 · 麦穗幼驹",
+      "stage": "baby",
+      "gender": "male",
+      "file": "base/s7-baby-mac-base-left.svg",
+      "earFile": "base/s7-baby-mac-ear-left.svg",
+      "earPivot": [
+        -6.64,
+        -54.48
+      ],
+      "blinkFile": "base/s7-baby-mac-blink-left.svg",
+      "origin": [
+        165.25,
+        209.1
+      ],
+      "scale": 1.15,
+      "partScale": 0.65,
+      "avatarViewBox": [
+        58.0,
+        119.4,
+        108,
+        108
+      ],
+      "disabledSlots": [
+        "horn",
+        "wing",
+        "wing-back",
+        "glasses",
+        "neck",
+        "hat",
+        "cutie-mark"
+      ],
+      "speciesLock": "earth",
+      "colorMap": {
+        "coat": [
+          "#f4f49b"
+        ],
+        "coatOutline": [
+          "#dbc779"
+        ],
+        "coatFar": [
+          "#e7dd8a"
+        ]
+      },
+      "defaultParts": {
+        "eye": "s7b-eye-mac",
+        "mouth": "s7b-mouth-pear-0",
+        "mane-front": "s7b-mac-mane-front",
+        "mane-back": "s7b-mac-mane-back",
+        "tail": "s7b-mac-tail"
+      },
+      "anchors": {
+        "eye": [
+          106.03,
+          173.45
+        ],
+        "mouth": [
+          103.72,
+          191.85
+        ],
+        "face-mark": [
+          119.83,
+          189.55
+        ],
+        "mane-front": [
+          110.62,
+          132.05
+        ],
+        "mane-back": [
+          142.82,
+          145.85
+        ],
+        "mane-far": [
+          142.82,
+          145.85
+        ],
+        "horn": [
+          92.23,
+          132.05
+        ],
+        "hat": [
+          115.22,
+          122.85
+        ],
+        "glasses": [
+          106.03,
+          173.45
+        ],
+        "tail": [
+          191.7,
+          197.6
+        ],
+        "neck": [
+          133.62,
+          217.15
+        ],
+        "wing": [
+          158.93,
+          217.15
+        ],
+        "wing-back": [
+          158.93,
+          217.15
+        ],
+        "cutie-mark": [
+          184.22,
+          233.25
+        ]
+      },
+      "source": {
+        "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+        "detail": "S07E13 foal rig BMBF_Character f=116 left side profile."
+      },
+      "head3q": {
+        "body90File": "bases-3q/baby-mac/body-90.svg",
+        "head90File": "bases-3q/baby-mac/head-90.svg",
+        "head3qFile": "bases-3q/baby-mac/head-3q.svg",
+        "earNear3qFile": "bases-3q/baby-mac/ear-near-3q.svg",
+        "earFar3qFile": "bases-3q/baby-mac/ear-far-3q.svg",
+        "earPivots3q": {
+          "near": [
+            5.68,
+            -55.84
+          ],
+          "far": [
+            -64.24,
+            -48.92
+          ]
+        },
+        "eyeNear3qFile": "bases-3q/baby-mac/eye-near-3q.svg",
+        "eyeFar3qFile": "bases-3q/baby-mac/eye-far-3q.svg",
+        "blinkNear3qFile": "bases-3q/baby-mac/blink-near-3q.svg",
+        "blinkFar3qFile": "bases-3q/baby-mac/blink-far-3q.svg",
+        "mouths3q": {
+          "default": "bases-3q/baby-mac/mouth-3q.svg",
+          "open": "bases-3q/baby-mac/mouth-3q-open.svg",
+          "happy": "bases-3q/baby-mac/mouth-3q-happy.svg",
+          "pout": "bases-3q/baby-mac/mouth-3q-pout.svg"
+        },
+        "sideFallbackNudge": {
+          "mane": [
+            6.0,
+            1.0,
+            1.0
+          ],
+          "face-mark": [
+            4.0,
+            1.0,
+            1.0
+          ]
+        },
+        "freckles3qFile": "bases-3q/baby-mac/freckles-3q.svg"
+      },
+      "rig": {
+        "version": 2,
+        "boneCount": 16,
+        "files": {
+          "shadow": "rigs/baby-mac/shadow.svg",
+          "torso": "rigs/baby-mac/torso.svg",
+          "neck": "rigs/baby-mac/neck.svg",
+          "hindleg-far-upper": "rigs/baby-mac/hindleg-far-upper.svg",
+          "hindleg-far-lower": "rigs/baby-mac/hindleg-far-lower.svg",
+          "frontleg-far-upper": "rigs/baby-mac/frontleg-far-upper.svg",
+          "frontleg-far-lower": "rigs/baby-mac/frontleg-far-lower.svg",
+          "hindleg-near-upper": "rigs/baby-mac/hindleg-near-upper.svg",
+          "hindleg-near-lower": "rigs/baby-mac/hindleg-near-lower.svg",
+          "frontleg-near-upper": "rigs/baby-mac/frontleg-near-upper.svg",
+          "frontleg-near-lower": "rigs/baby-mac/frontleg-near-lower.svg"
+        },
+        "groundY": 43.89,
+        "stageGroundY": 259.57,
+        "bones": {
+          "shadow": {
+            "pivot": [
+              -6.45,
+              43.89
+            ]
+          },
+          "torso": {
+            "pivot": [
+              -3.4,
+              -0.4
+            ]
+          },
+          "neck": {
+            "parent": "torso",
+            "pivot": [
+              -15.6,
+              -1.2
+            ]
+          },
+          "head": {
+            "parent": "neck",
+            "pivot": [
+              -21.6,
+              -26.2
+            ]
+          },
+          "tail": {
+            "parent": "torso",
+            "pivot": [
+              21.8,
+              -9.5
+            ]
+          },
+          "wing": {
+            "parent": "torso",
+            "pivot": [
+              -5.5,
+              7.0
+            ]
+          },
+          "wingBack": {
+            "parent": "torso",
+            "pivot": [
+              -5.5,
+              7.0
+            ]
+          },
+          "frontLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              -11.1,
+              10.5
+            ]
+          },
+          "frontLegNearLower": {
+            "parent": "frontLegNearUpper",
+            "pivot": [
+              -10.51,
+              24.88
+            ]
+          },
+          "frontLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              -15.8,
+              7.5
+            ]
+          },
+          "frontLegFarLower": {
+            "parent": "frontLegFarUpper",
+            "pivot": [
+              -14.75,
+              21.28
+            ]
+          },
+          "hindLegNearUpper": {
+            "parent": "torso",
+            "pivot": [
+              12.4,
+              -2.2
+            ]
+          },
+          "hindLegNearLower": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              21.14,
+              19.1
+            ]
+          },
+          "hindLegFarUpper": {
+            "parent": "torso",
+            "pivot": [
+              7.4,
+              -5.2
+            ]
+          },
+          "hindLegFarLower": {
+            "parent": "hindLegFarUpper",
+            "pivot": [
+              14.89,
+              15.45
+            ]
+          },
+          "cutieMark": {
+            "parent": "hindLegNearUpper",
+            "pivot": [
+              16.5,
+              21.0
+            ]
+          }
+        },
+        "bboxes": {
+          "shadow": [
+            -51.32,
+            31.42,
+            38.43,
+            44.41
+          ],
+          "torso": [
+            -32.23,
+            -21.78,
+            25.3,
+            21.08
+          ],
+          "neck": [
+            -39.66,
+            -43.67,
+            4.8,
+            20.05
+          ],
+          "hindleg-far-upper": [
+            -9.19,
+            -15.94,
+            26.94,
+            26.95
+          ],
+          "hindleg-far-lower": [
+            3.64,
+            6.09,
+            30.93,
+            37.96
+          ],
+          "frontleg-far-upper": [
+            -26.1,
+            0.52,
+            -3.25,
+            32.03
+          ],
+          "frontleg-far-lower": [
+            -29.84,
+            12.55,
+            -2.33,
+            40.44
+          ],
+          "hindleg-near-upper": [
+            -2.94,
+            -12.29,
+            33.19,
+            30.6
+          ],
+          "hindleg-near-lower": [
+            9.89,
+            9.74,
+            37.18,
+            41.61
+          ],
+          "frontleg-near-upper": [
+            -21.83,
+            3.42,
+            1.03,
+            35.78
+          ],
+          "frontleg-near-lower": [
+            -26.16,
+            16.12,
+            1.4,
+            43.83
+          ]
+        },
+        "cutieParent": "hindLegNearUpper",
+        "renderOrder": [
+          "shadow",
+          "hindleg-far-upper",
+          "hindleg-far-lower",
+          "frontleg-far-upper",
+          "frontleg-far-lower",
+          "torso",
+          "neck",
+          "hindleg-near-upper",
+          "hindleg-near-lower",
+          "frontleg-near-upper",
+          "frontleg-near-lower"
+        ],
+        "poseFiles": {
+          "hindleg-near-sit": "rigs/baby-mac/hindleg-near-sit.svg",
+          "hindleg-far-sit": "rigs/baby-mac/hindleg-far-sit.svg",
+          "frontleg-near-lie": "rigs/baby-mac/frontleg-near-lie.svg",
+          "frontleg-far-lie": "rigs/baby-mac/frontleg-far-lie.svg",
+          "hindleg-near-lie": "rigs/baby-mac/hindleg-near-lie.svg",
+          "hindleg-far-lie": "rigs/baby-mac/hindleg-far-lie.svg"
+        },
+        "poseCalibration": {
+          "sit": {
+            "torso": {
+              "tx": 1.5,
+              "ty": 8.4,
+              "rot": 44.0
+            },
+            "neck": {
+              "worldRot": 3.0,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "head": {
+              "worldRot": 1.0
+            },
+            "frontLegNear": {
+              "worldRot": 0.0,
+              "tx": 3.0,
+              "ty": 2.07,
+              "sy": 0.94
+            },
+            "frontLegFar": {
+              "worldRot": -1.5,
+              "tx": -2.36,
+              "ty": 5.96,
+              "sy": 0.92
+            },
+            "hindLegNearSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                20.0,
+                43.89
+              ]
+            },
+            "hindLegFarSit": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                13.71,
+                43.89
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                19.37,
+                23.38
+              ],
+              "rot": 6.0,
+              "sx": 0.85,
+              "sy": 0.85
+            },
+            "tail": {
+              "worldRot": 20.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "wing": {
+              "localRot": -24.0
+            },
+            "shadow": {
+              "tx": 0.5,
+              "sx": 0.96
+            }
+          },
+          "lie": {
+            "torso": {
+              "tx": 0.0,
+              "ty": 18.82,
+              "rot": 8.0
+            },
+            "neck": {
+              "worldRot": 4.0,
+              "tx": 1.5,
+              "ty": 2.0
+            },
+            "head": {
+              "worldRot": 2.0
+            },
+            "frontLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -19.41,
+                43.89
+              ]
+            },
+            "frontLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                -27.49,
+                43.89
+              ]
+            },
+            "hindLegNearLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                17.58,
+                43.89
+              ]
+            },
+            "hindLegFarLie": {
+              "mode": "ground-anchored-native",
+              "pivot": [
+                10.8,
+                43.89
+              ]
+            },
+            "cutieMark": {
+              "pos": [
+                16.84,
+                25.4
+              ],
+              "rot": 6.0,
+              "sx": 0.85,
+              "sy": 0.85
+            },
+            "tail": {
+              "worldRot": 16.0,
+              "sx": 0.96,
+              "sy": 0.94,
+              "tx": 1.0,
+              "ty": -1.0
+            },
+            "wing": {
+              "localRot": -4.0
+            },
+            "shadow": {
+              "tx": -1.0,
+              "sx": 1.12
+            }
+          }
+        }
+      },
+      "earStates": {
+        "side": {
+          "perked": "rigs/baby-mac/ear-90-perked.svg",
+          "relaxed": "rigs/baby-mac/ear-90-relaxed.svg",
+          "droop": "rigs/baby-mac/ear-90-droop.svg",
+          "pinned": "rigs/baby-mac/ear-90-pinned.svg"
+        },
+        "near3q": {
+          "perked": "rigs/baby-mac/ear-near-3q-perked.svg",
+          "relaxed": "rigs/baby-mac/ear-near-3q-relaxed.svg",
+          "droop": "rigs/baby-mac/ear-near-3q-droop.svg",
+          "pinned": "rigs/baby-mac/ear-near-3q-pinned.svg"
+        },
+        "far3q": {
+          "perked": "rigs/baby-mac/ear-far-3q-perked.svg",
+          "relaxed": "rigs/baby-mac/ear-far-3q-relaxed.svg",
+          "droop": "rigs/baby-mac/ear-far-3q-droop.svg",
+          "pinned": "rigs/baby-mac/ear-far-3q-pinned.svg"
+        }
+      }
+    }
+  },
+  "slots": {
+    "tail": {
+      "label": "尾巴",
+      "category": "tail",
+      "recolorGroup": "tail"
+    },
+    "mane-far": {
+      "label": "远侧发",
+      "category": "mane",
+      "recolorGroup": "mane",
+      "optional": true
+    },
+    "wing-back": {
+      "label": "远翼",
+      "category": "wing",
+      "recolorGroup": "wing",
+      "linkedTo": "wing"
+    },
+    "mane-back": {
+      "label": "后鬃",
+      "category": "mane",
+      "recolorGroup": "mane"
+    },
+    "cutie-mark": {
+      "label": "可爱标志",
+      "category": "cutie-mark",
+      "recolorGroup": "mark"
+    },
+    "wing": {
+      "label": "翅膀",
+      "category": "wing",
+      "recolorGroup": "wing"
+    },
+    "eye": {
+      "label": "眼型",
+      "category": "face",
+      "recolorGroup": "eye"
+    },
+    "mouth": {
+      "label": "表情／嘴型",
+      "category": "face",
+      "recolorGroup": "coat"
+    },
+    "face-mark": {
+      "label": "面部特征",
+      "category": "face",
+      "recolorGroup": "accent"
+    },
+    "mane-front": {
+      "label": "前鬃／刘海",
+      "category": "mane",
+      "recolorGroup": "mane"
+    },
+    "horn": {
+      "label": "独角兽角",
+      "category": "horn",
+      "recolorGroup": "coat"
+    },
+    "glasses": {
+      "label": "眼镜",
+      "category": "accessory",
+      "recolorGroup": "accessory"
+    },
+    "neck": {
+      "label": "颈饰",
+      "category": "accessory",
+      "recolorGroup": "accessory"
+    },
+    "hat": {
+      "label": "帽饰",
+      "category": "accessory",
+      "recolorGroup": "accessory"
+    }
+  },
+  "speciesDefaults": {
+    "earth": {},
+    "unicorn": {
+      "horn": "unicorn-horn-standard"
+    },
+    "pegasus": {
+      "wing": "pegasus-wing-dynamic-top"
+    },
+    "alicorn": {
+      "horn": "alicorn-horn-royal",
+      "wing": "pegasus-wing-soft-top"
+    }
+  },
+  "layers": [
+    "mane-far",
+    "wing-back",
+    "tail",
+    "mane-back",
+    "base",
+    "face-mark",
+    "cutie-mark",
+    "wing",
+    "eye",
+    "mouth",
+    "mane-front",
+    "neck",
+    "horn",
+    "glasses",
+    "hat",
+    "base-ear"
+  ],
+  "changelingEars": {
+    "side": {
+      "file": "base/changeling-ear-side.svg",
+      "anchor": [
+        -58.0,
+        -102.0
+      ],
+      "offsetFromPivot": [
+        2.0,
+        -16.0
+      ],
+      "refEarHeight": 70.0,
+      "colorMap": {
+        "coat": [
+          "#b1dce6"
+        ],
+        "coatOutline": [
+          "#4ea19e"
+        ]
+      }
+    },
+    "3q": {
+      "file": "base/changeling-ear-3q.svg",
+      "anchor": [
+        -32.0,
+        -108.0
+      ],
+      "offsetFromPivot": [
+        2.0,
+        -14.0
+      ],
+      "refEarHeight": 73.0,
+      "colorMap": {
+        "coat": [
+          "#b1dce6"
+        ],
+        "coatOutline": [
+          "#4ea19e"
+        ]
+      }
+    }
+  },
+  "wingFlap": {
+    "cycleOrder": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "cycleDurationSec": 0.36,
+    "frames": [
+      {
+        "id": "f0",
+        "phase": "PeakUp",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f0.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 50.71,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f0.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 47.83,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f1",
+        "phase": "UpBack",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f1.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 61.8,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f1.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 58.26,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f2",
+        "phase": "MidSpread",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f2.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 77.08,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f2.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 72.61,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f3",
+        "phase": "SmearDown",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f3.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 67.52,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f3.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 63.62,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f4",
+        "phase": "LowExt",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f4.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 45.26,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f4.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 42.71,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f5",
+        "phase": "Scoop",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f5.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 35.09,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f5.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 33.14,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f6",
+        "phase": "TuckUp",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f6.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 39.48,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f6.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 37.27,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      },
+      {
+        "id": "f7",
+        "phase": "SnapUp",
+        "near": {
+          "file": "base/wing-flap/wing-flap-f7.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 49.13,
+          "inheritCoat": true,
+          "colorMap": {
+            "primary": [
+              "#9edbf8"
+            ],
+            "primaryOutline": [
+              "#6dabdd"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        },
+        "back": {
+          "file": "base/wing-flap/wing-flap-back-f7.svg",
+          "anchor": [
+            -4.0,
+            14.0
+          ],
+          "targetWidth": 46.34,
+          "inheritCoat": true,
+          "colorMap": {
+            "coatFar": [
+              "#88c6eb"
+            ],
+            "coatFarOutline": [
+              "#6dabdc"
+            ]
+          },
+          "baseOffsets": {
+            "mare": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "stallion": [
+              1.0,
+              2.0,
+              1.04
+            ],
+            "draft": [
+              0.0,
+              0.0,
+              1.06
+            ],
+            "filly": [
+              1.0,
+              2.0,
+              0.8
+            ],
+            "teen-mare": [
+              0.0,
+              0.5,
+              0.95
+            ],
+            "teen-stallion": [
+              0.5,
+              1.5,
+              0.91
+            ],
+            "child-colt": [
+              2.0,
+              3.0,
+              0.8
+            ],
+            "baby-pear": [
+              2.0,
+              -12.0,
+              0.68
+            ],
+            "baby-mac": [
+              2.0,
+              -12.0,
+              0.68
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

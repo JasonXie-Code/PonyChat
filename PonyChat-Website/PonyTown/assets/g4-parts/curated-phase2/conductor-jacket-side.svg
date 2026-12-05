@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136.0 -61.0 141.0 96.0"><g>
+<!-- Tailored navy conductor jacket hugging stallion chest, back, belly & front leg arch -->
+<path d="M-71.5 -48.5 Q-68.5 -30.0 -58.0 -26.5 Q-30.0 -33.5 -4.0 -26.0 Q3.5 -4.0 -1.5 22.5 Q-34.0 34.5 -74.5 29.0 Q-79.5 14.0 -91.5 13.5 Q-102.5 13.5 -106.5 29.5 Q-121.0 29.0 -128.5 16.5 Q-133.0 -2.0 -126.5 -34.0 Q-102.0 -38.5 -71.5 -48.5 Z" fill="#405073" stroke="#2b354d" stroke-width="2.8" stroke-linejoin="round"/>
+<!-- Tailored front chest lapel & buttoned placket edge -->
+<path d="M-124.5 -31.5 Q-116.0 -17.0 -113.5 -3.0 Q-114.0 13.5 -115.5 28.0" fill="none" stroke="#2b354d" stroke-width="2.2" stroke-linecap="round"/>
+<!-- Subtle shoulder tailoring dart -->
+<path d="M-84.5 -35.5 Q-82.5 -14.0 -88.5 4.0" fill="none" stroke="#2b354d" stroke-width="1.8" stroke-linecap="round"/>
+<!-- Side jacket pocket flap (exact match to conductor-jacket-3q.svg) -->
+<path d="M-67.0 0.5 Q-52.0 -1.5 -37.5 1.0 L-39.0 7.5 Q-52.5 5.5 -65.5 7.5 Z" fill="#405073" stroke="#2b354d" stroke-width="2.1" stroke-linejoin="round"/>
+<!-- Two gleaming gold conductor uniform buttons along front chest -->
+<g transform="translate(-122.0,-3.5)">
+  <ellipse cx="0" cy="0" rx="4.7" ry="5.1" fill="#f0e486" stroke="#dac061" stroke-width="1.7"/>
+  <path d="M-3.0 -1.4 Q-1.2 -3.8 2.0 -3.0 Q1.3 -0.5 -1.8 0.3 Z" fill="#f4eca4"/>
+</g>
+<g transform="translate(-121.5,11.5)">
+  <ellipse cx="0" cy="0" rx="4.7" ry="5.1" fill="#f0e486" stroke="#dac061" stroke-width="1.7"/>
+  <path d="M-3.0 -1.4 Q-1.2 -3.8 2.0 -3.0 Q1.3 -0.5 -1.8 0.3 Z" fill="#f4eca4"/>
+</g>
+<!-- Integrated crisp crimson necktie & white shirt collar at neckline -->
+<path d="M-125.0 -29.0 Q-131.0 -14.5 -131.0 0.0 L-125.5 8.5 L-119.0 -0.5 Q-118.0 -14.0 -117.5 -27.5 Z" fill="#be1f1f" stroke="#841515" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M-128.5 -38.0 Q-122.0 -40.5 -115.0 -35.5 Q-114.5 -27.0 -119.5 -23.5 Q-125.5 -23.0 -129.0 -28.0 Z" fill="#be1f1f" stroke="#841515" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M-71.5 -57.0 Q-91.5 -51.5 -123.5 -38.5 L-127.0 -32.0 Q-121.5 -22.0 -111.5 -14.5 Q-104.0 -23.0 -100.5 -30.5 Q-86.0 -33.5 -69.5 -43.5 Q-68.5 -51.0 -71.5 -57.0 Z" fill="#ffffff" stroke="#b1bacd" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M-71.5 -50.0 Q-93.0 -43.5 -118.0 -32.0" fill="none" stroke="#b1bacd" stroke-width="1.7" stroke-linecap="round"/>
+</g></svg>

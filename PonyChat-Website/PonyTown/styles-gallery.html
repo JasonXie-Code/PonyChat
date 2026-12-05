@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>碧琪 & 紫悦 · 四款像素小马风格甄选</title>
+  <link rel="stylesheet" href="css/gallery.css">
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="top-header">
+      <div class="title-block">
+        <h1>✨ 碧琪 &amp; 紫悦 · 像素小马风格甄选（含 1:1 Pony Town 原版复刻）</h1>
+        <p>顶部新增严格 1:1 复刻 Pony Town 官方样式的 3/4 双眼版本，下方保留 4 款不同原创像素画风，支持同屏对比与雪地实时试走</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="nav-link-btn" href="ponyville-map.html">🗺️ S1–S3 完整小马谷</a>
+        <a class="nav-link-btn" href="pony-creator.html">🎨 角色捏脸工坊</a>
+        <a class="nav-link-btn" href="certified-characters.html">🌟 27 位认证角色</a>
+        <a class="nav-link-btn" href="ponytown-replica.html">🎯 1:1 PonyTown 复刻页</a>
+        <a class="nav-link-btn" href="index.html">❄️ 冬日广场</a>
+      </div>
+    </header>
+
+    <!-- Global Comparison Controls -->
+    <section class="control-bar" aria-label="风格对比控制栏">
+      <div class="ctrl-group">
+        <span class="ctrl-label">动作预览</span>
+        <button class="seg-btn pose-btn active" data-pose="idle">待机呼吸</button>
+        <button class="seg-btn pose-btn" data-pose="trot">开心小跑</button>
+        <button class="seg-btn pose-btn" data-pose="sit">乖巧坐下</button>
+        <button class="seg-btn pose-btn" data-pose="happy">开心贴贴</button>
+        <button class="seg-btn pose-btn" data-pose="blink">眨眼</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">检视比例</span>
+        <button class="seg-btn scale-btn active" data-scale="match">同高对比</button>
+        <button class="seg-btn scale-btn" data-scale="pixel4x">同像素倍</button>
+        <button class="seg-btn scale-btn" data-scale="macro">微距放大</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">外观</span>
+        <button id="btn-toggle-alicorn" class="seg-btn active">🪽 紫悦：天角兽</button>
+        <button id="btn-toggle-scarf" class="seg-btn">🧣 冬日围巾</button>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">背景</span>
+        <button class="seg-btn bg-btn active" data-bg="snow">❄️ 冬日雪景</button>
+        <button class="seg-btn bg-btn" data-bg="dusk">🌇 暖冬暮灯</button>
+        <button class="seg-btn bg-btn" data-bg="grid">⬜ 像素检视底</button>
+      </div>
+    </section>
+
+    <!-- 2x2 Four Styles Showcase -->
+    <section id="styles-grid" class="styles-grid" aria-label="四款像素风格对比卡片"></section>
+
+    <!-- Interactive Mini Snow Playground for the Selected Favorite Style -->
+    <section id="sandbox-section" class="sandbox-section">
+      <div class="sandbox-header">
+        <div class="sandbox-title">
+          <h3>🎮 心仪风格实时试走沙盒</h3>
+          <span id="sandbox-style-pill" class="active-style-pill">风格 PT · 1:1 复刻 Pony Town 官方原版风</span>
+        </div>
+        <div class="sandbox-tools">
+          <button id="btn-sb-swap" class="seg-btn active">🔁 切换领队（当前：紫悦）</button>
+          <button id="btn-sb-sit" class="seg-btn">🪑 坐下 (C)</button>
+          <button id="btn-sb-hop" class="seg-btn">✨ 跳跃 (Space)</button>
+          <button id="btn-sb-boop" class="seg-btn">🐽 贴贴 (B)</button>
+        </div>
+      </div>
+      <div class="sandbox-stage-wrap">
+        <canvas id="sandbox-canvas" width="1140" height="270"></canvas>
+        <div class="sandbox-hint">使用 WASD / 方向键 或直接点击雪地移动，另一只小马会自动跟在你身后散步！按 B 可以互相贴贴～</div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/palette.js"></script>
+  <script src="js/pony-sprites.js"></script>
+  <script src="js/ponytown-exact.js"></script>
+  <script src="js/world-sprites.js"></script>
+  <script src="js/four-styles.js"></script>
+  <script src="js/gallery-app.js"></script>
+</body>
+</html>

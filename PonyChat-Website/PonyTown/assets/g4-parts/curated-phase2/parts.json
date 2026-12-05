@@ -1,0 +1,2887 @@
+[
+  {
+    "id": "wb-goggles-down",
+    "label": "闪电飞马护目镜(佩戴)",
+    "category": "accessory",
+    "slot": "glasses",
+    "file": "wb-goggles-down-side.svg",
+    "viewBox": [
+      -135.0,
+      -86.0,
+      105.0,
+      70.0
+    ],
+    "anchor": [
+      -90.99,
+      -47.52
+    ],
+    "targetWidth": 70.35,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "~RDWB_Character f=110 — Worn Wonderbolt goggles over eyes with strap, native 90° side profile."
+    },
+    "colorMap": {
+      "primary": [
+        "#3cd1f7",
+        "#0ab3dc",
+        "#75dff9",
+        "#d7f5fd"
+      ],
+      "primaryOutline": [
+        "#333333"
+      ],
+      "accent": [
+        "#ffff99"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        2.0,
+        4.0,
+        1.04
+      ],
+      "draft": [
+        2.0,
+        8.0,
+        1.05
+      ],
+      "filly": [
+        2.0,
+        1.0,
+        0.86
+      ],
+      "child-colt": [
+        2.0,
+        1.5,
+        0.86
+      ],
+      "teen-mare": [
+        0.0,
+        0.5,
+        0.95
+      ],
+      "teen-stallion": [
+        2.0,
+        5.0,
+        0.93
+      ]
+    },
+    "variant3q": {
+      "file": "wb-goggles-down-3q.svg",
+      "viewBox": [
+        -133.0,
+        -92.0,
+        108.0,
+        75.0
+      ],
+      "anchor": [
+        -90.99,
+        -47.52
+      ],
+      "targetWidth": 72.36,
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          2.0,
+          4.0,
+          1.04
+        ],
+        "draft": [
+          2.0,
+          8.0,
+          1.05
+        ],
+        "filly": [
+          2.0,
+          1.0,
+          0.86
+        ],
+        "child-colt": [
+          2.0,
+          1.5,
+          0.86
+        ],
+        "teen-mare": [
+          0.0,
+          0.5,
+          0.95
+        ],
+        "teen-stallion": [
+          3.0,
+          6.0,
+          0.93
+        ]
+      }
+    }
+  },
+  {
+    "id": "wb-goggles-up",
+    "label": "闪电飞马护目镜(额头)",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "wb-goggles-up-side.svg",
+    "viewBox": [
+      -142.0,
+      -123.0,
+      116.0,
+      87.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 77.72,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "~RDWB_Character f=210 — Pushed-up forehead Wonderbolt goggles recovered from hidden layers L03/07/43/49 in ~RDWB_Head@210."
+    },
+    "layerOverride": "above-ear",
+    "colorMap": {
+      "primary": [
+        "#3cd1f7",
+        "#75dff9",
+        "#d7f5fd"
+      ],
+      "primaryOutline": [
+        "#333333",
+        "#4d4d4d"
+      ],
+      "accent": [
+        "#ffff99"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        1.0,
+        1.0,
+        1.05
+      ],
+      "draft": [
+        1.5,
+        2.0,
+        1.07
+      ],
+      "filly": [
+        -1.0,
+        1.0,
+        0.86
+      ],
+      "child-colt": [
+        -0.5,
+        2.0,
+        0.86
+      ],
+      "teen-mare": [
+        0.0,
+        0.5,
+        0.95
+      ],
+      "teen-stallion": [
+        1.0,
+        1.5,
+        0.92
+      ]
+    },
+    "variant3q": {
+      "file": "wb-goggles-up-3q.svg",
+      "viewBox": [
+        -136.0,
+        -113.0,
+        104.0,
+        73.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 69.68,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          1.0,
+          1.0,
+          1.05
+        ],
+        "draft": [
+          1.5,
+          2.0,
+          1.07
+        ],
+        "filly": [
+          -1.0,
+          1.0,
+          0.86
+        ],
+        "child-colt": [
+          -0.5,
+          2.0,
+          0.86
+        ],
+        "teen-mare": [
+          0.0,
+          0.5,
+          0.95
+        ],
+        "teen-stallion": [
+          3.0,
+          4.0,
+          0.92
+        ]
+      }
+    }
+  },
+  {
+    "id": "wb-bomber-jacket",
+    "label": "闪电飞马飞行夹克",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "wb-bomber-jacket-side.svg",
+    "viewBox": [
+      -78.0,
+      -31.0,
+      82.0,
+      176.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 54.94,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/624_C14_Rainbow_Dash_in_Bomber_Jacket.fla",
+      "detail": "~RD_Character_jacket f=110 — Worn Wonderbolt olive bomber jacket (fur collar, sleeves, fringe hem, crash patch, name tag, wing hole), coat stripped cleanly."
+    },
+    "colorMap": {
+      "primary": [
+        "#537277",
+        "#7aadaf"
+      ],
+      "primaryOutline": [
+        "#33474a",
+        "#42585e"
+      ],
+      "secondary": [
+        "#abae84",
+        "#c0ca9f",
+        "#727556"
+      ],
+      "accent": [
+        "#fde279",
+        "#ffe96b"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -1.0,
+        2.0,
+        1.12
+      ],
+      "draft": [
+        -2.0,
+        2.0,
+        1.16
+      ],
+      "filly": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "child-colt": [
+        -2.0,
+        -1.0,
+        0.78
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.92
+      ],
+      "teen-stallion": [
+        -1.0,
+        1.0,
+        0.98
+      ]
+    },
+    "rigBone": "torso",
+    "rigParts": [
+      {
+        "key": "wb-bomber-sleeve-far-upper",
+        "file": "garments/wb-bomber-sleeve-far-upper.svg",
+        "bone": "frontLegFarUpper",
+        "plane": 36.6,
+        "viewBox": [
+          -67.92,
+          26.32,
+          44.12,
+          85.29
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 29.56
+      },
+      {
+        "key": "wb-bomber-sleeve-far-lower",
+        "file": "garments/wb-bomber-sleeve-far-lower.svg",
+        "bone": "frontLegFarLower",
+        "plane": 37.6,
+        "viewBox": [
+          -76.16,
+          71.33,
+          52.45,
+          62.22
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 35.14
+      },
+      {
+        "key": "wb-bomber-vest",
+        "file": "garments/wb-bomber-vest.svg",
+        "bone": "torso",
+        "plane": 45.2,
+        "viewBox": [
+          -76.29,
+          -10.66,
+          81.18,
+          80.39
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 54.39
+      },
+      {
+        "key": "wb-bomber-collar",
+        "file": "garments/wb-bomber-collar.svg",
+        "bone": "neck",
+        "plane": 45.5,
+        "viewBox": [
+          -77.95,
+          -31.15,
+          68.09,
+          78.84
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 45.62
+      },
+      {
+        "key": "wb-bomber-sleeve-near-upper",
+        "file": "garments/wb-bomber-sleeve-near-upper.svg",
+        "bone": "frontLegNearUpper",
+        "plane": 46.6,
+        "viewBox": [
+          -60.64,
+          36.5,
+          44.33,
+          87.0
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 29.7
+      },
+      {
+        "key": "wb-bomber-sleeve-near-lower",
+        "file": "garments/wb-bomber-sleeve-near-lower.svg",
+        "bone": "frontLegNearLower",
+        "plane": 47.6,
+        "viewBox": [
+          -68.63,
+          83.22,
+          52.35,
+          61.03
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 35.07
+      }
+    ],
+    "rigPartsBases": [
+      "mare"
+    ]
+  },
+  {
+    "id": "wb-uniform-torso",
+    "label": "闪电飞马制服上衣",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "wb-uniform-torso-side.svg",
+    "viewBox": [
+      -81.0,
+      -30.0,
+      121.0,
+      96.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 81.07,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "~RDWB_Character f=110 — Wonderbolt flight-suit torso + neck + wing hole overlay aligned 1:1 to mare body; skull jawline & crown cleanly masked."
+    },
+    "colorMap": {
+      "primary": [
+        "#2581bd"
+      ],
+      "primaryOutline": [
+        "#385495"
+      ],
+      "secondary": [
+        "#ffff99"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -1.0,
+        2.0,
+        1.12
+      ],
+      "draft": [
+        -2.0,
+        2.0,
+        1.16
+      ],
+      "filly": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "child-colt": [
+        -2.0,
+        -1.0,
+        0.78
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.92
+      ],
+      "teen-stallion": [
+        -1.0,
+        1.0,
+        0.98
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "wb-uniform-full",
+    "label": "闪电飞马连体飞行服",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "wb-uniform-full-side.svg",
+    "viewBox": [
+      -81.0,
+      -30.0,
+      146.0,
+      188.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 97.82,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "~RDWB_Character f=110 — Complete Wonderbolt full-body uniform bodysuit (torso, neck, 4 legs w/ lightning cuffs, flank bolt) 1:1 aligned to mare base; jawline cleanly masked."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#2581bd",
+        "#1f6ea1"
+      ],
+      "primaryOutline": [
+        "#385495",
+        "#30477f"
+      ],
+      "secondary": [
+        "#ffff99",
+        "#d9d982"
+      ],
+      "accent": [
+        "#5d91bc",
+        "#86bad3"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "rigBone": "torso",
+    "rigParts": [
+      {
+        "key": "wb-suit-hindleg-far-upper",
+        "file": "garments/wb-suit-hindleg-far-upper.svg",
+        "bone": "hindLegFarUpper",
+        "plane": 34.5,
+        "viewBox": [
+          -27.0,
+          1.0,
+          58.69,
+          80.95
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 39.32
+      },
+      {
+        "key": "wb-suit-hindleg-far-lower",
+        "file": "garments/wb-suit-hindleg-far-lower.svg",
+        "bone": "hindLegFarLower",
+        "plane": 35.5,
+        "viewBox": [
+          0.54,
+          62.43,
+          49.37,
+          84.01
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 33.08
+      },
+      {
+        "key": "wb-suit-frontleg-far-upper",
+        "file": "garments/wb-suit-frontleg-far-upper.svg",
+        "bone": "frontLegFarUpper",
+        "plane": 36.5,
+        "viewBox": [
+          -65.05,
+          25.5,
+          38.71,
+          83.56
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 25.94
+      },
+      {
+        "key": "wb-suit-frontleg-far-lower",
+        "file": "garments/wb-suit-frontleg-far-lower.svg",
+        "bone": "frontLegFarLower",
+        "plane": 37.5,
+        "viewBox": [
+          -81.61,
+          74.48,
+          56.0,
+          70.48
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 37.52
+      },
+      {
+        "key": "wb-suit-torso",
+        "file": "garments/wb-suit-torso.svg",
+        "bone": "torso",
+        "plane": 40.5,
+        "viewBox": [
+          -76.66,
+          -11.0,
+          116.66,
+          77.03
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 78.16
+      },
+      {
+        "key": "wb-suit-neck",
+        "file": "garments/wb-suit-neck.svg",
+        "bone": "neck",
+        "plane": 42.5,
+        "viewBox": [
+          -83.72,
+          -32.5,
+          56.63,
+          94.23
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 37.94
+      },
+      {
+        "key": "wb-suit-hindleg-near-upper",
+        "file": "garments/wb-suit-hindleg-near-upper.svg",
+        "bone": "hindLegNearUpper",
+        "plane": 43.5,
+        "viewBox": [
+          -12.1,
+          -5.81,
+          61.88,
+          99.21
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 41.46
+      },
+      {
+        "key": "wb-suit-hindleg-near-lower",
+        "file": "garments/wb-suit-hindleg-near-lower.svg",
+        "bone": "hindLegNearLower",
+        "plane": 44.5,
+        "viewBox": [
+          15.44,
+          64.4,
+          49.37,
+          93.06
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 33.08
+      },
+      {
+        "key": "wb-suit-frontleg-near-upper",
+        "file": "garments/wb-suit-frontleg-near-upper.svg",
+        "bone": "frontLegNearUpper",
+        "plane": 46.5,
+        "viewBox": [
+          -57.84,
+          35.5,
+          38.68,
+          85.3
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 25.92
+      },
+      {
+        "key": "wb-suit-frontleg-near-lower",
+        "file": "garments/wb-suit-frontleg-near-lower.svg",
+        "bone": "frontLegNearLower",
+        "plane": 47.5,
+        "viewBox": [
+          -75.01,
+          86.64,
+          56.33,
+          70.15
+        ],
+        "anchor": [
+          -47.97,
+          -2.51
+        ],
+        "targetWidth": 37.74
+      }
+    ],
+    "rigPartsBases": [
+      "mare"
+    ]
+  },
+  {
+    "id": "wb-cm-bolt",
+    "label": "闪电飞马制服闪电标",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "wb-cm-bolt-side.svg",
+    "viewBox": [
+      -11.0,
+      -21.0,
+      20.0,
+      40.0
+    ],
+    "anchor": [
+      -1.0,
+      -1.0
+    ],
+    "targetWidth": 14.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "RDWB_Cutie_Mark f=1 — Wonderbolt uniform flank lightning bolt emblem (side)."
+    },
+    "colorMap": {
+      "primary": [
+        "#ffff99"
+      ]
+    }
+  },
+  {
+    "id": "wb-crash-patch",
+    "label": "云宝坠机徽章补丁",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "wb-crash-patch.svg",
+    "viewBox": [
+      -13.0,
+      -14.0,
+      26.0,
+      28.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/624_C14_Rainbow_Dash_in_Bomber_Jacket.fla",
+      "detail": "PR_CrashPatch_bp_006 f=0 — Bonus PR_CrashPatch_bp_006 emblem from Top Bolt bomber jacket."
+    }
+  },
+  {
+    "id": "scootaloo-helmet",
+    "label": "醒目露露滑板头盔",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "scootaloo-helmet-side.svg",
+    "viewBox": [
+      -130.0,
+      -121.0,
+      160.0,
+      153.0
+    ],
+    "anchor": [
+      -44.0,
+      -65.89
+    ],
+    "targetWidth": 104.8,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "~SL_Character f=169 — Official S07 Scootaloo scooter helmet with sculpted transparent ear cutout (Flash mask clipped!) + chin strap. Aligned so filly ear sits dead-center in cutout with layerOverride=\"above-ear\"."
+    },
+    "layerOverride": "above-ear",
+    "colorMap": {
+      "primary": [
+        "#7e39c6",
+        "#5c2b91"
+      ],
+      "primaryOutline": [
+        "#441f69"
+      ],
+      "secondary": [
+        "#a5ebeb"
+      ],
+      "accent": [
+        "#333333",
+        "#1a1a1a"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        2.0,
+        1.0
+      ],
+      "child-colt": [
+        1.0,
+        3.0,
+        1.0
+      ],
+      "mare": [
+        2.0,
+        3.0,
+        1.12
+      ],
+      "stallion": [
+        5.0,
+        4.0,
+        1.18
+      ],
+      "draft": [
+        5.0,
+        5.0,
+        1.22
+      ],
+      "teen-mare": [
+        2.0,
+        3.0,
+        1.06
+      ],
+      "teen-stallion": [
+        4.0,
+        4.0,
+        1.04
+      ]
+    },
+    "variant3q": {
+      "file": "scootaloo-helmet-3q.svg",
+      "viewBox": [
+        -120.0,
+        -121.0,
+        162.0,
+        159.0
+      ],
+      "anchor": [
+        -44.0,
+        -65.89
+      ],
+      "targetWidth": 106.11,
+      "layerOverride": "default",
+      "baseOffsets": {
+        "filly": [
+          -5.5,
+          -2.0,
+          1.0
+        ],
+        "child-colt": [
+          -4.5,
+          -1.0,
+          1.0
+        ],
+        "mare": [
+          -3.0,
+          0.0,
+          1.12
+        ],
+        "stallion": [
+          -1.0,
+          1.0,
+          1.18
+        ],
+        "draft": [
+          0.0,
+          2.0,
+          1.22
+        ],
+        "teen-mare": [
+          -3.0,
+          0.0,
+          1.06
+        ],
+        "teen-stallion": [
+          2.0,
+          4.0,
+          1.04
+        ]
+      }
+    }
+  },
+  {
+    "id": "scootaloo-saddlebag",
+    "label": "醒目露露滑板鞍袋",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "scootaloo-saddlebag-side.svg",
+    "viewBox": [
+      -11.0,
+      22.0,
+      61.0,
+      77.0
+    ],
+    "anchor": [
+      -23.63,
+      36.84
+    ],
+    "targetWidth": 39.95,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/707_C23_bp_Scootaloo_helmet_saddlebag.fla",
+      "detail": "~SL_Character f=124 — Official S07 Scootaloo teal saddlebag + back strap (SL_Saddlebag@8 + @10) aligned snugly to filly torso."
+    },
+    "colorMap": {
+      "primary": [
+        "#82bde3",
+        "#a5ebeb"
+      ],
+      "primaryOutline": [
+        "#4a5fac",
+        "#249f9f"
+      ],
+      "accent": [
+        "#e7cb5c"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        0.0,
+        -5.0,
+        1.0
+      ],
+      "child-colt": [
+        -2.0,
+        -5.0,
+        1.0
+      ],
+      "mare": [
+        14.0,
+        -3.0,
+        1.16
+      ],
+      "stallion": [
+        22.0,
+        1.0,
+        1.24
+      ],
+      "draft": [
+        24.0,
+        2.0,
+        1.3
+      ],
+      "teen-mare": [
+        12.0,
+        -3.0,
+        1.08
+      ],
+      "teen-stallion": [
+        18.0,
+        0.0,
+        1.12
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "sweetie-belle-saddlebag",
+    "label": "甜心宝贝青柠鞍袋",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "sweetie-belle-saddlebag.svg",
+    "viewBox": [
+      -33.0,
+      -44.0,
+      66.0,
+      88.0
+    ],
+    "anchor": [
+      0.0,
+      -32.0
+    ],
+    "targetWidth": 40.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/223_P08_Sweetiebelle_Saddlebag.fla",
+      "detail": "-PR-SweetieBelle_Saddlebag_008 f=0 — Standalone Sweetie Belle white/lime saddlebag with green top strap (-PR-SweetieBelle_Saddlebag_008@0, 3/4 view). Aligned to filly flank."
+    },
+    "colorMap": {
+      "primary": [
+        "#b9e17b"
+      ],
+      "primaryOutline": [
+        "#62bc4d"
+      ],
+      "accent": [
+        "#e5eb57"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        25.0,
+        -3.0,
+        1.0
+      ],
+      "child-colt": [
+        22.0,
+        -3.0,
+        1.0
+      ],
+      "mare": [
+        35.0,
+        -2.0,
+        1.16
+      ],
+      "stallion": [
+        43.0,
+        1.0,
+        1.21
+      ],
+      "draft": [
+        45.0,
+        2.0,
+        1.26
+      ],
+      "teen-mare": [
+        32.0,
+        -2.0,
+        1.08
+      ],
+      "teen-stallion": [
+        38.0,
+        1.0,
+        1.1
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "trixie-wizard-hat",
+    "label": "特丽克西星光巫师帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "trixie-wizard-hat-side.svg",
+    "viewBox": [
+      -194.0,
+      -201.0,
+      239.0,
+      151.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 160.13,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "~TX_Character f=154 — Official Trixie starry wizard hat (TX_Hat@2, 90° side). Nested Flash masks flattened to W3C <clipPath>."
+    },
+    "layerOverride": "above-ear",
+    "colorMap": {
+      "primary": [
+        "#9c82db"
+      ],
+      "primaryOutline": [
+        "#7c5acf"
+      ],
+      "secondary": [
+        "#b8e0fa",
+        "#d8eefc",
+        "#82def4"
+      ],
+      "accent": [
+        "#ffff99",
+        "#fefdbc"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        2.0,
+        1.0,
+        1.05
+      ],
+      "draft": [
+        2.0,
+        2.0,
+        1.08
+      ],
+      "filly": [
+        -1.0,
+        1.5,
+        0.86
+      ],
+      "child-colt": [
+        0.0,
+        2.5,
+        0.86
+      ],
+      "teen-mare": [
+        0.0,
+        0.5,
+        0.95
+      ],
+      "teen-stallion": [
+        1.0,
+        2.0,
+        0.92
+      ]
+    },
+    "variant3q": {
+      "file": "trixie-wizard-hat-3q.svg",
+      "viewBox": [
+        -181.0,
+        -201.0,
+        208.0,
+        156.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 139.36,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          2.0,
+          1.0,
+          1.05
+        ],
+        "draft": [
+          2.0,
+          2.0,
+          1.08
+        ],
+        "filly": [
+          -1.0,
+          1.5,
+          0.86
+        ],
+        "child-colt": [
+          0.0,
+          2.5,
+          0.86
+        ],
+        "teen-mare": [
+          0.0,
+          0.5,
+          0.95
+        ],
+        "teen-stallion": [
+          3.0,
+          5.0,
+          0.92
+        ]
+      }
+    }
+  },
+  {
+    "id": "trixie-starry-cape-full",
+    "label": "特丽克西星空魔术披风",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "trixie-starry-cape-full-side.svg",
+    "viewBox": [
+      -10.0,
+      -86.0,
+      301.0,
+      223.0
+    ],
+    "anchor": [
+      10.0,
+      -8.0
+    ],
+    "targetWidth": 136.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "TX_CapeFront+TX_Collar2+TX_CapeJewel f=2 — Complete assembled Trixie starry cape + upturned magician collar + turquoise jewel clasp (side), W3C <clipPath> masked."
+    },
+    "colorMap": {
+      "primary": [
+        "#9c82db"
+      ],
+      "primaryOutline": [
+        "#7c5acf"
+      ],
+      "secondary": [
+        "#3abede",
+        "#32a2bc",
+        "#28859b",
+        "#82def4"
+      ],
+      "accent": [
+        "#ffff99",
+        "#fefdbc"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        -2.0,
+        7.0,
+        1.0
+      ],
+      "stallion": [
+        -2.0,
+        9.0,
+        1.12
+      ],
+      "draft": [
+        -3.0,
+        10.0,
+        1.18
+      ],
+      "filly": [
+        -1.0,
+        5.0,
+        0.78
+      ],
+      "child-colt": [
+        -3.0,
+        4.0,
+        0.78
+      ],
+      "teen-mare": [
+        -2.0,
+        6.0,
+        0.92
+      ],
+      "teen-stallion": [
+        -2.0,
+        8.0,
+        0.98
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "trixie-journey-gear",
+    "label": "特丽克西旅行行囊",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "trixie-journey-gear-side.svg",
+    "viewBox": [
+      -71.0,
+      -58.0,
+      129.0,
+      151.0
+    ],
+    "anchor": [
+      -47.97,
+      -2.51
+    ],
+    "targetWidth": 86.43,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "~TX_Character f=154 — Trixie travel/journey gear: rolled bedroll, teal+navy saddlebags, stirrup, gold chest collar strap (90° side)."
+    },
+    "colorMap": {
+      "primary": [
+        "#9c82db",
+        "#4d489f",
+        "#45418d"
+      ],
+      "primaryOutline": [
+        "#7c5acf",
+        "#312e65"
+      ],
+      "secondary": [
+        "#49c5d1",
+        "#58d8de",
+        "#2fa3bb"
+      ],
+      "accent": [
+        "#edbb47",
+        "#f3d183"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "stallion": [
+        -1.0,
+        3.0,
+        1.12
+      ],
+      "draft": [
+        -2.0,
+        3.0,
+        1.16
+      ],
+      "filly": [
+        0.0,
+        0.0,
+        0.78
+      ],
+      "child-colt": [
+        -2.0,
+        -1.0,
+        0.78
+      ],
+      "teen-mare": [
+        0.0,
+        0.0,
+        0.92
+      ],
+      "teen-stallion": [
+        -1.0,
+        2.0,
+        0.98
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "trixie-mane-front",
+    "label": "特丽克西银蓝前鬃",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "trixie-mane-front-side.svg",
+    "viewBox": [
+      -179.0,
+      -137.0,
+      128.0,
+      133.0
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 85.76,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "~TX_Character f=110 — Complete Trixie front hair (L37 TX_HairBit1@2 + L38 TX_Hair_03@2 combined, skull forehead subtracted via W3C <mask> to match L34 SKULL > L37/38 official layering)."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#b8e0fa"
+      ],
+      "primaryOutline": [
+        "#92cef5"
+      ],
+      "secondary": [
+        "#d8eefc"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "trixie-mane-front-3q.svg",
+      "viewBox": [
+        -160.0,
+        -141.0,
+        127.0,
+        130.0
+      ],
+      "anchor": [
+        -86.0,
+        -104.0
+      ],
+      "targetWidth": 85.09,
+      "colorMap": {
+        "primary": [
+          "#b8e0fa"
+        ],
+        "primaryOutline": [
+          "#92cef5"
+        ],
+        "secondary": [
+          "#d8eefc"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "layerOverride": "between-body-head"
+    },
+    "layerOverride": "between-body-head"
+  },
+  {
+    "id": "trixie-mane-back",
+    "label": "特丽克西飘逸后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "trixie-mane-back-side.svg",
+    "viewBox": [
+      -61.0,
+      -95.0,
+      56.0,
+      135.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 37.52,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "~TX_Character f=110 — Trixie sweeping back mane (TX_Mane@2) draping over neck, below ear (layerOverride=\"above-face\")."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#b8e0fa"
+      ],
+      "primaryOutline": [
+        "#92cef5"
+      ],
+      "secondary": [
+        "#d8eefc"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "trixie-mane-back-3q.svg",
+      "viewBox": [
+        -52.0,
+        -84.0,
+        42.0,
+        125.0
+      ],
+      "anchor": [
+        -38.0,
+        -82.0
+      ],
+      "targetWidth": 28.14,
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "layerOverride": "under-ear"
+    },
+    "layerOverride": "under-ear"
+  },
+  {
+    "id": "trixie-tail",
+    "label": "特丽克西银蓝长尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "trixie-tail-side.svg",
+    "viewBox": [
+      23.0,
+      -40.0,
+      143.0,
+      180.0
+    ],
+    "anchor": [
+      72.0,
+      10.0
+    ],
+    "targetWidth": 95.81,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "~TX_Character f=110 — Trixie sweeping pale-blue tail (TX_Tail@7, side)."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#b8e0fa"
+      ],
+      "primaryOutline": [
+        "#92cef5"
+      ],
+      "secondary": [
+        "#d8eefc"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "trixie-tail-3q.svg",
+      "viewBox": [
+        13.0,
+        -47.0,
+        148.0,
+        183.0
+      ],
+      "anchor": [
+        72.0,
+        10.0
+      ],
+      "targetWidth": 99.16,
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "trixie-cm-wand",
+    "label": "特丽克西魔杖弯月标",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "trixie-cm-wand-side.svg",
+    "viewBox": [
+      -23.0,
+      -28.0,
+      46.0,
+      51.0
+    ],
+    "anchor": [
+      0.0,
+      -2.5
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/625_C05_Trixie_in_Journey_Gear.fla",
+      "detail": "TX_CutieMark f=0 — Official Trixie magic wand + crescent moon cutie mark (TX_CutieMark@0, side)."
+    },
+    "colorMap": {
+      "primary": [
+        "#82def4",
+        "#b8e0fa"
+      ],
+      "primaryOutline": [
+        "#70a3d3"
+      ],
+      "secondary": [
+        "#b0cde8"
+      ]
+    },
+    "variant3q": {
+      "file": "trixie-cm-wand-3q.svg",
+      "viewBox": [
+        -25.0,
+        -24.0,
+        52.0,
+        53.0
+      ],
+      "anchor": [
+        1.0,
+        2.5
+      ],
+      "targetWidth": 26.0
+    }
+  },
+  {
+    "id": "starlight-cm-equal",
+    "label": "等号印记",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "starlight-cm-equal-side.svg",
+    "viewBox": [
+      -26.0,
+      -11.0,
+      41.0,
+      18.0
+    ],
+    "anchor": [
+      -5.5,
+      -2.0
+    ],
+    "targetWidth": 24.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/606_C03_Starlight_New.fla",
+      "detail": "--Design--/Starlight Markless_d/STL_CutieMark_ml_d f=1 — Bonus Our Town Equal-Sign (=) cutie mark (STL_CutieMark_ml_d@1, crisp horizontal side view)."
+    },
+    "colorMap": {
+      "primary": [
+        "#585858"
+      ]
+    },
+    "variant3q": {
+      "file": "starlight-cm-equal-3q.svg",
+      "viewBox": [
+        0.0,
+        -16.0,
+        31.0,
+        19.0
+      ],
+      "anchor": [
+        15.5,
+        -6.5
+      ],
+      "targetWidth": 22.0
+    }
+  },
+  {
+    "id": "conductor-cap",
+    "label": "列车长制服帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "conductor-cap-side.svg",
+    "viewBox": [
+      -192.0,
+      -208.0,
+      133.0,
+      100.0
+    ],
+    "anchor": [
+      -102.0,
+      -158.0
+    ],
+    "targetWidth": 83.12,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/targeted-assets-2026-12-05/808_C10_bp_Conductor_Pony_turnaround.fla",
+      "detail": "CP1_Cap f=0 — Native flatter side-profile conductor peaked cap with red band, gold button & glossy visor."
+    },
+    "layerOverride": "above-ear",
+    "colorMap": {
+      "primary": [
+        "#405073"
+      ],
+      "primaryOutline": [
+        "#2b354d"
+      ],
+      "secondary": [
+        "#be1f1f",
+        "#841515"
+      ],
+      "accent": [
+        "#f0e486",
+        "#f4eca4",
+        "#dac061"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mare": [
+        0.0,
+        1.0,
+        0.94
+      ],
+      "filly": [
+        0.0,
+        2.0,
+        0.82
+      ],
+      "draft": [
+        1.0,
+        2.0,
+        1.02
+      ],
+      "teen-mare": [
+        0.0,
+        1.0,
+        0.9
+      ],
+      "teen-stallion": [
+        0.0,
+        1.0,
+        0.9
+      ],
+      "child-colt": [
+        0.5,
+        3.0,
+        0.82
+      ]
+    },
+    "variant3q": {
+      "file": "conductor-cap-3q.svg",
+      "viewBox": [
+        -161.0,
+        -199.0,
+        133.0,
+        92.0
+      ],
+      "anchor": [
+        -82.0,
+        -158.0
+      ],
+      "targetWidth": 83.12,
+      "layerOverride": "above-ear",
+      "colorMap": {
+        "primary": [
+          "#405073"
+        ],
+        "primaryOutline": [
+          "#2b354d"
+        ],
+        "secondary": [
+          "#be1f1f",
+          "#841515"
+        ],
+        "accent": [
+          "#f0e486",
+          "#f4eca4",
+          "#dac061"
+        ]
+      },
+      "baseOffsets": {
+        "stallion": [
+          4.0,
+          2.0,
+          1.0
+        ],
+        "mare": [
+          2.0,
+          2.0,
+          0.94
+        ],
+        "draft": [
+          4.0,
+          3.0,
+          1.04
+        ],
+        "filly": [
+          1.0,
+          3.0,
+          0.82
+        ],
+        "child-colt": [
+          2.0,
+          4.0,
+          0.82
+        ],
+        "teen-mare": [
+          2.0,
+          2.0,
+          0.9
+        ],
+        "teen-stallion": [
+          6.0,
+          6.0,
+          0.9
+        ]
+      }
+    }
+  },
+  {
+    "id": "conductor-glasses",
+    "label": "列车长圆框眼镜",
+    "category": "accessory",
+    "slot": "glasses",
+    "file": "conductor-glasses-side.svg",
+    "viewBox": [
+      -155.0,
+      -126.0,
+      83.0,
+      47.0
+    ],
+    "anchor": [
+      -121.6,
+      -103.1
+    ],
+    "targetWidth": 51.88,
+    "source": {
+      "path": "phase2_targeted/svgs/conductor-glasses-3q.svg",
+      "detail": "Authored 90° side-profile round teal-rimmed spectacle with translucent tinted lens, diagonal shine, nose bridge hook & ear temple arm."
+    },
+    "colorMap": {
+      "primary": [
+        "#428193",
+        "#497881"
+      ],
+      "secondary": [
+        "#66bbba",
+        "#9bd2d1"
+      ],
+      "accent": [
+        "#333333"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mare": [
+        2.0,
+        1.0,
+        0.96
+      ],
+      "filly": [
+        2.0,
+        1.0,
+        0.84
+      ],
+      "draft": [
+        0.0,
+        1.0,
+        1.02
+      ],
+      "teen-mare": [
+        1.0,
+        1.0,
+        0.92
+      ],
+      "teen-stallion": [
+        0.0,
+        1.0,
+        0.9
+      ],
+      "child-colt": [
+        2.0,
+        1.5,
+        0.84
+      ]
+    },
+    "variant3q": {
+      "file": "conductor-glasses-3q.svg",
+      "viewBox": [
+        -179.0,
+        -127.0,
+        61.0,
+        43.0
+      ],
+      "anchor": [
+        -101.6,
+        -103.1
+      ],
+      "targetWidth": 38.12,
+      "colorMap": {
+        "primary": [
+          "#428193",
+          "#497881"
+        ],
+        "secondary": [
+          "#66bbba",
+          "#9bd2d1"
+        ],
+        "accent": [
+          "#333333"
+        ]
+      },
+      "baseOffsets": {
+        "stallion": [
+          4.0,
+          2.5,
+          1.0
+        ],
+        "mare": [
+          4.0,
+          -2.0,
+          0.96
+        ],
+        "draft": [
+          6.0,
+          5.0,
+          1.02
+        ],
+        "filly": [
+          3.0,
+          -1.0,
+          0.84
+        ],
+        "child-colt": [
+          3.0,
+          -0.5,
+          0.84
+        ],
+        "teen-mare": [
+          4.0,
+          -1.0,
+          0.92
+        ],
+        "teen-stallion": [
+          7.0,
+          5.0,
+          0.92
+        ]
+      }
+    }
+  },
+  {
+    "id": "conductor-mustache",
+    "label": "列车长八字胡",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "conductor-mustache-side.svg",
+    "viewBox": [
+      -193.0,
+      -93.0,
+      66.0,
+      31.0
+    ],
+    "anchor": [
+      -95.01,
+      -86.0
+    ],
+    "targetWidth": 41.25,
+    "source": {
+      "path": "phase2_targeted/svgs/conductor-mustache-3q.svg",
+      "detail": "Authored 90° side-profile dark handlebar mustache hugging cleanly under stallion muzzle with curled cheek tip."
+    },
+    "colorMap": {
+      "primary": [
+        "#333333"
+      ],
+      "primaryOutline": [
+        "#151515"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mare": [
+        12.0,
+        1.0,
+        0.82
+      ],
+      "filly": [
+        10.0,
+        2.0,
+        0.72
+      ],
+      "draft": [
+        -2.0,
+        2.0,
+        1.02
+      ],
+      "teen-mare": [
+        10.0,
+        1.0,
+        0.8
+      ],
+      "teen-stallion": [
+        2.0,
+        1.0,
+        0.9
+      ],
+      "child-colt": [
+        10.0,
+        2.0,
+        0.72
+      ]
+    },
+    "variant3q": {
+      "file": "conductor-mustache-3q.svg",
+      "viewBox": [
+        -166.0,
+        -85.0,
+        69.0,
+        45.0
+      ],
+      "anchor": [
+        -75.01,
+        -86.0
+      ],
+      "targetWidth": 43.12,
+      "colorMap": {
+        "primary": [
+          "#333333"
+        ],
+        "primaryOutline": [
+          "#151515"
+        ]
+      },
+      "baseOffsets": {
+        "stallion": [
+          3.0,
+          5.5,
+          1.0
+        ],
+        "mare": [
+          12.0,
+          5.0,
+          0.82
+        ],
+        "draft": [
+          0.0,
+          8.0,
+          1.02
+        ],
+        "filly": [
+          10.0,
+          5.0,
+          0.72
+        ],
+        "child-colt": [
+          10.0,
+          5.5,
+          0.72
+        ],
+        "teen-mare": [
+          11.0,
+          5.0,
+          0.8
+        ],
+        "teen-stallion": [
+          7.0,
+          7.0,
+          0.9
+        ]
+      }
+    }
+  },
+  {
+    "id": "conductor-tie-collar",
+    "label": "列车长白领红领带",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "conductor-tie-collar-side.svg",
+    "viewBox": [
+      -136.0,
+      -61.0,
+      70.0,
+      89.0
+    ],
+    "anchor": [
+      -82.0,
+      -42.0
+    ],
+    "targetWidth": 43.75,
+    "source": {
+      "path": "phase2_targeted/svgs/conductor-tie-collar-3q.svg",
+      "detail": "Authored 90° side-profile crisp white shirt collar & knotted crimson necktie hugging stallion neck and chest."
+    },
+    "colorMap": {
+      "primary": [
+        "#ffffff"
+      ],
+      "primaryOutline": [
+        "#b1bacd"
+      ],
+      "secondary": [
+        "#be1f1f",
+        "#841515"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mare": [
+        -4.0,
+        -1.0,
+        0.92
+      ],
+      "filly": [
+        -4.0,
+        0.0,
+        0.78
+      ],
+      "draft": [
+        0.0,
+        1.0,
+        1.02
+      ],
+      "teen-mare": [
+        -4.0,
+        0.0,
+        0.88
+      ],
+      "teen-stallion": [
+        0.0,
+        0.0,
+        0.9
+      ],
+      "child-colt": [
+        -6.0,
+        -1.0,
+        0.78
+      ]
+    },
+    "variant3q": {
+      "file": "conductor-tie-collar-3q.svg",
+      "viewBox": [
+        -121.0,
+        -55.0,
+        78.0,
+        76.0
+      ],
+      "anchor": [
+        -62.0,
+        -42.0
+      ],
+      "targetWidth": 48.75,
+      "colorMap": {
+        "primary": [
+          "#ffffff"
+        ],
+        "primaryOutline": [
+          "#b1bacd"
+        ],
+        "secondary": [
+          "#be1f1f",
+          "#841515"
+        ]
+      },
+      "baseOffsets": {
+        "stallion": [
+          4.0,
+          3.0,
+          1.0
+        ],
+        "mare": [
+          0.0,
+          1.0,
+          0.92
+        ],
+        "draft": [
+          3.0,
+          4.0,
+          1.04
+        ],
+        "filly": [
+          -1.0,
+          2.0,
+          0.78
+        ],
+        "child-colt": [
+          -3.0,
+          1.0,
+          0.78
+        ],
+        "teen-mare": [
+          0.0,
+          1.0,
+          0.88
+        ],
+        "teen-stallion": [
+          3.0,
+          3.0,
+          0.9
+        ]
+      }
+    }
+  },
+  {
+    "id": "conductor-jacket",
+    "label": "列车长制服外套",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "conductor-jacket-side.svg",
+    "viewBox": [
+      -136.0,
+      -61.0,
+      141.0,
+      96.0
+    ],
+    "anchor": [
+      -82.0,
+      -42.0
+    ],
+    "targetWidth": 88.12,
+    "source": {
+      "path": "phase2_targeted/svgs/conductor-jacket-3q.svg",
+      "detail": "Authored 90° side-profile tailored navy conductor waistcoat/jacket with gold buttons, pocket flap, white collar & red tie."
+    },
+    "colorMap": {
+      "primary": [
+        "#405073"
+      ],
+      "primaryOutline": [
+        "#2b354d"
+      ],
+      "secondary": [
+        "#be1f1f",
+        "#841515"
+      ],
+      "accent": [
+        "#f0e486",
+        "#f4eca4",
+        "#dac061"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "mare": [
+        -4.0,
+        -1.0,
+        0.92
+      ],
+      "filly": [
+        -4.0,
+        0.0,
+        0.78
+      ],
+      "draft": [
+        0.0,
+        1.0,
+        1.02
+      ],
+      "teen-mare": [
+        -4.0,
+        0.0,
+        0.88
+      ],
+      "teen-stallion": [
+        0.0,
+        0.0,
+        0.9
+      ],
+      "child-colt": [
+        -6.0,
+        -1.0,
+        0.78
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "conductor-cm-watch",
+    "label": "列车长金色怀表标",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "conductor-cm-watch-3q.svg",
+    "viewBox": [
+      -31.0,
+      -32.0,
+      36.0,
+      36.0
+    ],
+    "anchor": [
+      -13.0,
+      -14.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/808_C10_bp_Conductor_Pony_turnaround.fla",
+      "detail": "CP1_CutieMark f=2 — Bonus Conductor golden pocket watch cutie mark (CP1_CutieMark@2 — round un-squashed frame usable on both side and 3/4)."
+    },
+    "colorMap": {
+      "primary": [
+        "#f0e486",
+        "#dac061"
+      ],
+      "primaryOutline": [
+        "#a58e2b"
+      ]
+    }
+  },
+  {
+    "id": "ocellus-wing-back",
+    "label": "幻形灵透翼(远)",
+    "category": "wing",
+    "slot": "wing-back",
+    "file": "ocellus-wing-back-side.svg",
+    "viewBox": [
+      -27.0,
+      -99.0,
+      79.0,
+      90.0
+    ],
+    "anchor": [
+      14.96,
+      -13.01
+    ],
+    "targetWidth": 52.93,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=109 — Reformed changeling translucent pink insect far wing (side open pose f=109)."
+    },
+    "hidden": true,
+    "inheritCoat": false,
+    "colorMap": {
+      "primary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        -7.0,
+        1.0
+      ],
+      "stallion": [
+        4.0,
+        -5.0,
+        1.05
+      ],
+      "draft": [
+        2.0,
+        -7.0,
+        1.08
+      ],
+      "filly": [
+        2.0,
+        -5.0,
+        0.78
+      ],
+      "child-colt": [
+        3.0,
+        -4.0,
+        0.78
+      ],
+      "teen-mare": [
+        2.0,
+        -6.0,
+        0.92
+      ],
+      "teen-stallion": [
+        3.0,
+        -5.0,
+        0.94
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-wing-back-3q.svg",
+      "viewBox": [
+        -59.0,
+        -96.0,
+        43.0,
+        85.0
+      ],
+      "anchor": [
+        14.96,
+        -13.01
+      ],
+      "targetWidth": 28.81,
+      "baseOffsets": {
+        "mare": [
+          2.0,
+          -7.0,
+          1.0
+        ],
+        "stallion": [
+          4.0,
+          -5.0,
+          1.05
+        ],
+        "draft": [
+          2.0,
+          -7.0,
+          1.08
+        ],
+        "filly": [
+          2.0,
+          -5.0,
+          0.78
+        ],
+        "child-colt": [
+          3.0,
+          -4.0,
+          0.78
+        ],
+        "teen-mare": [
+          2.0,
+          -6.0,
+          0.92
+        ],
+        "teen-stallion": [
+          3.0,
+          -5.0,
+          0.94
+        ]
+      }
+    }
+  },
+  {
+    "id": "ocellus-wing",
+    "label": "幻形灵薄纱透翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "ocellus-wing-side.svg",
+    "viewBox": [
+      -26.0,
+      -95.0,
+      88.0,
+      89.0
+    ],
+    "anchor": [
+      14.96,
+      -13.01
+    ],
+    "targetWidth": 58.96,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=109 — Reformed changeling translucent pink insect near wing with veins & sparkle dots (side open pose f=109)."
+    },
+    "inheritCoat": false,
+    "linkedBack": "ocellus-wing-back",
+    "colorMap": {
+      "primary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        -7.0,
+        1.0
+      ],
+      "stallion": [
+        4.0,
+        -5.0,
+        1.05
+      ],
+      "draft": [
+        2.0,
+        -7.0,
+        1.08
+      ],
+      "filly": [
+        2.0,
+        -5.0,
+        0.78
+      ],
+      "child-colt": [
+        3.0,
+        -4.0,
+        0.78
+      ],
+      "teen-mare": [
+        2.0,
+        -6.0,
+        0.92
+      ],
+      "teen-stallion": [
+        3.0,
+        -5.0,
+        0.94
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-wing-3q.svg",
+      "viewBox": [
+        -26.0,
+        -87.0,
+        88.0,
+        83.0
+      ],
+      "anchor": [
+        14.96,
+        -13.01
+      ],
+      "targetWidth": 58.96,
+      "baseOffsets": {
+        "mare": [
+          2.0,
+          -7.0,
+          1.0
+        ],
+        "stallion": [
+          4.0,
+          -5.0,
+          1.05
+        ],
+        "draft": [
+          2.0,
+          -7.0,
+          1.08
+        ],
+        "filly": [
+          2.0,
+          -5.0,
+          0.78
+        ],
+        "child-colt": [
+          3.0,
+          -4.0,
+          0.78
+        ],
+        "teen-mare": [
+          2.0,
+          -6.0,
+          0.92
+        ],
+        "teen-stallion": [
+          3.0,
+          -5.0,
+          0.94
+        ]
+      }
+    }
+  },
+  {
+    "id": "ocellus-antler-horn",
+    "label": "幻形灵分叉鹿角",
+    "category": "horn",
+    "slot": "horn",
+    "file": "ocellus-antler-horn-side.svg",
+    "viewBox": [
+      -135.0,
+      -175.0,
+      38.0,
+      82.0
+    ],
+    "anchor": [
+      -87.04,
+      -125.01
+    ],
+    "targetWidth": 25.46,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=108 — Reformed changeling forked antler horn (OCLS_horn@2, side profile)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#b1dce6"
+      ],
+      "coatOutline": [
+        "#4ea19e"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        3.0,
+        5.0,
+        1.0
+      ],
+      "stallion": [
+        6.0,
+        6.0,
+        1.05
+      ],
+      "draft": [
+        4.0,
+        4.0,
+        1.08
+      ],
+      "filly": [
+        3.0,
+        5.0,
+        0.8
+      ],
+      "child-colt": [
+        0.0,
+        -8.0,
+        0.8
+      ],
+      "teen-mare": [
+        3.0,
+        5.0,
+        0.94
+      ],
+      "teen-stallion": [
+        5.0,
+        5.0,
+        0.92
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-antler-horn-3q.svg",
+      "viewBox": [
+        -108.0,
+        -176.0,
+        36.0,
+        83.0
+      ],
+      "anchor": [
+        -87.04,
+        -125.01
+      ],
+      "targetWidth": 24.12,
+      "baseOffsets": {
+        "mare": [
+          -10.0,
+          6.5,
+          1.0
+        ],
+        "stallion": [
+          -6.0,
+          6.0,
+          1.05
+        ],
+        "draft": [
+          -7.0,
+          4.0,
+          1.08
+        ],
+        "filly": [
+          -6.0,
+          5.0,
+          0.8
+        ],
+        "child-colt": [
+          -8.0,
+          -7.0,
+          0.8
+        ],
+        "teen-mare": [
+          -7.0,
+          5.0,
+          0.94
+        ],
+        "teen-stallion": [
+          -3.0,
+          8.0,
+          0.92
+        ]
+      }
+    }
+  },
+  {
+    "id": "ocellus-tail",
+    "label": "幻形灵薄纱鳍尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "ocellus-tail-side.svg",
+    "viewBox": [
+      36.0,
+      -18.0,
+      77.0,
+      91.0
+    ],
+    "anchor": [
+      90.96,
+      -17.01
+    ],
+    "targetWidth": 51.59,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=108 — Reformed changeling translucent finned tail (OCLS_tail@2 with natural rig angle, side)."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        6.0,
+        4.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-tail-3q.svg",
+      "viewBox": [
+        29.0,
+        -27.0,
+        84.0,
+        97.0
+      ],
+      "anchor": [
+        90.96,
+        -17.01
+      ],
+      "targetWidth": 56.28,
+      "baseOffsets": {
+        "mare": [
+          6.0,
+          4.0,
+          1.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "ocellus-shell",
+    "label": "幻形灵珊瑚背甲",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "ocellus-shell-side.svg",
+    "viewBox": [
+      -29.0,
+      -36.0,
+      80.0,
+      39.0
+    ],
+    "anchor": [
+      -29.01,
+      -29.52
+    ],
+    "targetWidth": 53.6,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=108 — Reformed changeling coral carapace/shell (OCLS_shell@3, side) aligned to dorsal back ridge. Flash mask L02 flattened to W3C <clipPath>."
+    },
+    "colorMap": {
+      "primary": [
+        "#ec5858"
+      ],
+      "primaryOutline": [
+        "#aa3939"
+      ],
+      "secondary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        -9.0,
+        1.0
+      ],
+      "stallion": [
+        8.0,
+        -6.0,
+        1.12
+      ],
+      "draft": [
+        8.0,
+        -6.0,
+        1.16
+      ],
+      "filly": [
+        2.0,
+        -7.0,
+        0.78
+      ],
+      "child-colt": [
+        0.0,
+        -7.0,
+        0.78
+      ],
+      "teen-mare": [
+        2.0,
+        -8.0,
+        0.92
+      ],
+      "teen-stallion": [
+        6.0,
+        -6.0,
+        0.96
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "ocellus-mane-front",
+    "label": "幻形灵薄纱额冠",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "ocellus-mane-front-side.svg",
+    "viewBox": [
+      -102.0,
+      -160.0,
+      112.0,
+      59.0
+    ],
+    "anchor": [
+      -67.04,
+      -131.01
+    ],
+    "targetWidth": 75.04,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=108 — Bonus Ocellus translucent scalloped head fin crest (OCLS_hair@2, side); skull subtracted via W3C <mask> so crest hugs crown cleanly."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        1.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-mane-front-3q.svg",
+      "viewBox": [
+        -81.0,
+        -161.0,
+        91.0,
+        65.0
+      ],
+      "anchor": [
+        -67.04,
+        -131.01
+      ],
+      "targetWidth": 60.97,
+      "baseOffsets": {
+        "mare": [
+          -4.0,
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "ocellus-mane-back",
+    "label": "幻形灵薄纱颈鳍",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "ocellus-mane-back-side.svg",
+    "viewBox": [
+      -40.0,
+      -111.0,
+      53.0,
+      99.0
+    ],
+    "anchor": [
+      -19.04,
+      -109.01
+    ],
+    "targetWidth": 35.51,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/801_C09_Ocellus.fla",
+      "detail": "~OCLS_character f=108 — Bonus Ocellus translucent neck fin mane (OCLS_mane@1, side)."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "colorMap": {
+      "primary": [
+        "#ff9999"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "ocellus-mane-back-3q.svg",
+      "viewBox": [
+        -24.0,
+        -108.0,
+        37.0,
+        85.0
+      ],
+      "anchor": [
+        -19.04,
+        -109.01
+      ],
+      "targetWidth": 24.79,
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  }
+]

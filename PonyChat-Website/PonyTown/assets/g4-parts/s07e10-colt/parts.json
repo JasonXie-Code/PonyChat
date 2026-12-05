@@ -1,0 +1,338 @@
+[
+  {
+    "id": "s7-eye-child-colt",
+    "label": "小公马亮眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-child-colt.svg",
+    "viewBox": [
+      -88.0,
+      -32.0,
+      47.0,
+      51.0
+    ],
+    "anchor": [
+      -64.5,
+      -6.5
+    ],
+    "targetWidth": 31.63,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-eye-child-colt)."
+    }
+  },
+  {
+    "id": "s7-mouth-colt-smile",
+    "label": "小公马微笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-smile.svg",
+    "viewBox": [
+      -107.0,
+      -2.0,
+      77.0,
+      39.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 51.82,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-smile)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-colt-open",
+    "label": "小公马张嘴笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-open.svg",
+    "viewBox": [
+      -108.0,
+      -2.0,
+      79.0,
+      41.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 53.17,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-open)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-colt-laugh",
+    "label": "小公马大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-laugh.svg",
+    "viewBox": [
+      -108.0,
+      -2.0,
+      78.0,
+      47.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 52.49,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-laugh)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-colt-grin",
+    "label": "小公马露齿笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-grin.svg",
+    "viewBox": [
+      -108.0,
+      -2.0,
+      81.0,
+      40.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 54.51,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-grin)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-colt-blep",
+    "label": "小公马吐舌",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-blep.svg",
+    "viewBox": [
+      -108.0,
+      -2.0,
+      79.0,
+      40.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 53.17,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-blep)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-colt-pout",
+    "label": "小公马嘟嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-colt-pout.svg",
+    "viewBox": [
+      -107.0,
+      -2.0,
+      77.0,
+      39.0
+    ],
+    "anchor": [
+      -68.5,
+      17.5
+    ],
+    "targetWidth": 51.82,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-mouth-colt-pout)."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#a5ebd5"
+      ],
+      "coatOutline": [
+        "#64c8aa"
+      ]
+    }
+  },
+  {
+    "id": "s7-colt-mane-front",
+    "label": "小公马碎刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-colt-mane-front.svg",
+    "viewBox": [
+      -103.0,
+      -94.0,
+      121.0,
+      84.0
+    ],
+    "anchor": [
+      -65.52,
+      -60.0
+    ],
+    "targetWidth": 81.43,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-colt-mane-front)."
+    },
+    "colorMap": {
+      "primary": [
+        "#56a9c5"
+      ],
+      "primaryOutline": [
+        "#3c7d91"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/child-colt/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-colt-mane-back",
+    "label": "小公马短后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-colt-mane-back.svg",
+    "viewBox": [
+      -108.0,
+      -65.0,
+      138.0,
+      88.0
+    ],
+    "anchor": [
+      -22.74,
+      -42.0
+    ],
+    "targetWidth": 92.87,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-colt-mane-back)."
+    },
+    "colorMap": {
+      "primary": [
+        "#56a9c5"
+      ],
+      "primaryOutline": [
+        "#3c7d91"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/child-colt/mane-back-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-colt-tail",
+    "label": "小公马翘短尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-colt-tail.svg",
+    "viewBox": [
+      17.0,
+      2.0,
+      57.0,
+      59.0
+    ],
+    "anchor": [
+      29.0,
+      26.0
+    ],
+    "targetWidth": 38.36,
+    "baseTypes": [
+      "child-colt"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/corrected/710_C08_Students.fla",
+      "detail": "S07E10 710_C08_Students ~YMS_Character f=104 (s7-colt-tail)."
+    },
+    "colorMap": {
+      "primary": [
+        "#56a9c5"
+      ],
+      "primaryOutline": [
+        "#3c7d91"
+      ]
+    }
+  }
+]

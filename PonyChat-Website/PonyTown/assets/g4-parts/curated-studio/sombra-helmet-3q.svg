@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-136.0 -155.0 118.0 90.0"><defs>
+<linearGradient id="sombra3q_band" gradientUnits="userSpaceOnUse" x1="-124" y1="-98" x2="-34" y2="-74">
+<stop offset="0" stop-color="#515151"/>
+<stop offset="0.26" stop-color="#b7b7b7"/>
+<stop offset="0.50" stop-color="#d0d0d0"/>
+<stop offset="0.76" stop-color="#848484"/>
+<stop offset="1" stop-color="#404040"/>
+</linearGradient>
+<linearGradient id="sombra3q_blade1" gradientUnits="userSpaceOnUse" x1="-94" y1="-152" x2="-60" y2="-98">
+<stop offset="0" stop-color="#d0d0d0"/>
+<stop offset="0.38" stop-color="#848484"/>
+<stop offset="0.80" stop-color="#5e5e5e"/>
+<stop offset="1" stop-color="#404040"/>
+</linearGradient>
+<linearGradient id="sombra3q_blade2" gradientUnits="userSpaceOnUse" x1="-64" y1="-142" x2="-24" y2="-84">
+<stop offset="0" stop-color="#d0d0d0"/>
+<stop offset="0.35" stop-color="#848484"/>
+<stop offset="0.78" stop-color="#5e5e5e"/>
+<stop offset="1" stop-color="#404040"/>
+</linearGradient>
+</defs>
+<g>
+<!-- Far-left curved scimitar crown blade (foreshortened, curving up-back cleanly clear of unicorn horn!) -->
+<path d="M-121.0 -90.5 Q-130.5 -104.0 -132.5 -121.0 Q-122.5 -112.0 -114.0 -98.0 Z" fill="#5e5e5e" stroke="#222222" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M-119.5 -93.0 Q-126.5 -104.5 -129.0 -116.5 Q-122.0 -108.5 -116.5 -97.5 Z" fill="#a6a6a6"/>
+<!-- Tall center-back sweeping Sombra scimitar spire (sweeping gracefully up & backward behind horn!) -->
+<path d="M-93.5 -104.0 Q-89.5 -132.5 -64.5 -151.5 Q-72.0 -126.5 -67.5 -101.0 Z" fill="url(#sombra3q_blade1)" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M-90.5 -105.0 Q-86.0 -129.0 -68.0 -145.5 Q-78.0 -126.5 -78.5 -103.5 Z" fill="#c4c4c4"/>
+<path d="M-78.0 -103.0 Q-76.0 -120.5 -68.5 -139.0 Q-71.5 -120.0 -70.0 -102.0 Z" fill="#515151"/>
+<!-- Iconic near-side sweeping curved steel horn-blade arching back over temple & ear -->
+<path d="M-68.0 -101.0 Q-53.5 -126.5 -21.5 -138.0 Q-35.0 -114.0 -39.5 -86.0 Z" fill="url(#sombra3q_blade2)" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M-64.5 -100.5 Q-51.0 -122.0 -26.5 -133.0 Q-42.0 -116.0 -49.5 -94.0 Z" fill="#c4c4c4"/>
+<path d="M-50.0 -93.5 Q-40.5 -109.5 -28.0 -125.0 Q-37.5 -108.5 -41.5 -89.0 Z" fill="#515151"/>
+<!-- Sculpted 3/4 metallic crown circlet band with explicit curved horn U-recess at (-106, -98) -->
+<path d="M-123.0 -88.5 Q-116.5 -95.0 -110.5 -96.5 Q-104.5 -91.5 -94.5 -102.5 Q-77.0 -107.0 -56.5 -97.0 Q-43.5 -90.5 -35.0 -78.5 L-41.5 -68.5 Q-51.0 -79.5 -64.5 -85.0 Q-85.0 -92.5 -103.5 -86.5 Q-114.5 -83.5 -121.5 -79.5 Z" fill="url(#sombra3q_band)" stroke="#222222" stroke-width="2.6" stroke-linejoin="round"/>
+<!-- Sleek metallic highlight & dark bevel edge along brow-band -->
+<path d="M-120.5 -84.5 Q-103.5 -91.5 -82.0 -95.5 Q-60.0 -94.5 -39.5 -75.0" fill="none" stroke="#d0d0d0" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M-120.0 -80.8 Q-103.0 -87.5 -82.0 -91.0 Q-61.5 -90.0 -42.0 -71.5" fill="none" stroke="#404040" stroke-width="1.8" stroke-linecap="round"/>
+<!-- Front dark steel prow bezel framing the crimson crystal right below the horn socket -->
+<path d="M-113.5 -85.5 Q-109.5 -95.5 -102.5 -96.5 Q-95.0 -95.0 -92.0 -84.5 L-103.0 -76.0 Z" fill="#5e5e5e" stroke="#1e1e1e" stroke-width="2.3" stroke-linejoin="round"/>
+<path d="M-111.0 -86.2 Q-107.8 -93.8 -102.5 -94.5 Q-97.0 -93.2 -94.5 -85.2 L-103.0 -78.8 Z" fill="#848484"/>
+<!-- Faceted Crimson Crystal Gem (#e32e11 / #a51d0e) -->
+<polygon points="-102.5,-93.5 -96.5,-86.0 -103.0,-79.5 -109.5,-86.5" fill="#a51d0e" stroke="#404040" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="-102.5,-93.5 -100.0,-86.5 -103.0,-79.5 -109.5,-86.5" fill="#e32e11"/>
+<polygon points="-102.5,-92.0 -101.0,-87.0 -106.0,-86.5" fill="#ff745c"/>
+<!-- Near-side sculpted metallic temple rivet boss (matching Sombra side-helmet side boss!) -->
+<ellipse cx="-53.5" cy="-83.0" rx="4.5" ry="5.8" transform="rotate(-18 -53.5 -83)" fill="#848484" stroke="#222222" stroke-width="1.9"/>
+<ellipse cx="-54.4" cy="-84.5" rx="1.9" ry="2.7" transform="rotate(-18 -54.4 -84.5)" fill="#d0d0d0"/>
+</g></svg>

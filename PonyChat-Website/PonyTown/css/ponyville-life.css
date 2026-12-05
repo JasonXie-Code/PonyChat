@@ -1,0 +1,22 @@
+.act-ico canvas {
+  display: block;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+#ponyville-sign-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+  max-width: calc(100vw - 16px);
+  padding: 6px 10px;
+  border: 2px solid #694022;
+  background: #f5d49a;
+  box-shadow: inset 0 0 0 2px #e5ae69, 2px 2px #36241899;
+  color: #39231a;
+  font: 700 12px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  white-space: nowrap;
+}

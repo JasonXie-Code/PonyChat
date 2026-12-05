@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>小马谷 S1–S3 完整像素地图 · PonyChat</title>
+  <link rel="stylesheet" href="css/ponyville-life.css?v=20261203">
+  <link rel="stylesheet" href="css/ponyville-map.css?v=20261205-realtime-world">
+  <link rel="stylesheet" href="css/ponyville-bowling.css?v=20261204-lane">
+  <link rel="stylesheet" href="css/ponyville-multiplayer.css?v=20261205-mp">
+  <script src="js/ponychat-icons.js?v=20261205"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- TOP-LEFT: ANDROID BACK + LIVE ZONE BADGE, SPEED TOGGLE & COORDINATES -->
+  <div id="hud-top-left">
+    <div class="top-left-row">
+      <button id="btn-android-back" title="返回 PonyChat 游戏中心">← 返回</button>
+      <button id="btn-android-rotate" title="切换横屏 / 竖屏"><i data-icon="rotate"></i>旋转</button>
+      <button id="btn-exit-interior" hidden title="离开当前室内，返回小马谷大地图"><i data-icon="door"></i>返回小马谷</button>
+      <div class="hud-glass zone-pill">
+        <span id="zone-icon"><i data-icon="home"></i></span>
+        <span id="zone-name">小马谷市政厅广场</span>
+        <span class="canon-tag">S1–S3 经典</span>
+      </div>
+    </div>
+    <div class="sub-pills">
+      <span id="world-clock-pill" class="mini-pill world-clock-pill" title="小马谷实时昼夜（每 30 分钟轮回）"><i data-icon="sun"></i><span>晴昼</span></span>
+      <button id="speed-pill" class="mini-pill trot" title="切换小跑 / 漫步" data-desktop-hint="Shift"><i data-icon="bolt"></i>小跑 90px/s</button>
+      <details class="character-status">
+        <summary id="active-char-pill" class="mini-pill" title="显示当前位置坐标"><i data-icon="user"></i>紫悦</summary>
+        <span id="coord-pill" class="mini-pill">(2538, 2014) · 47.0%, 53.0%</span>
+      </details>
+      <button id="held-item-pill" class="mini-pill" hidden title="放下嘴衔小物件" data-desktop-hint="Q"></button>
+      <button id="mp-status-pill" class="mini-pill" type="button" title="查看联机玩家与账号状态">
+        <span class="mp-dot" aria-hidden="true"></span>
+        <span id="mp-online-count">未连接</span>
+        <span>·</span>
+        <span id="mp-identity-label">未登录</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTTOM-LEFT VIRTUAL THUMB JOYSTICK (TOUCH / ANDROID APP) -->
+  <button id="interact-prompt" type="button" hidden></button>
+  <div id="touch-joystick" aria-label="虚拟方向摇杆">
+    <div class="joy-ring"></div>
+    <div id="touch-stick-knob"></div>
+  </div>
+
+  <!-- TOP-RIGHT: QUICK NAV & SEASON/TIME/ZOOM -->
+  <div id="hud-top-right">
+    <div class="tool-row tool-row-primary">
+      <button id="btn-landmarks" class="hud-btn" title="打开地标快速传送" data-desktop-hint="M"><i data-icon="map"></i>地标</button>
+      <button id="btn-chars" class="hud-btn" title="切换 27 位认证角色或原创小马"><i data-icon="user"></i>角色</button>
+      <a href="pony-creator.html" class="hud-btn accent-pink" title="前往像素捏小马工坊"><i data-icon="palette"></i>捏小马</a>
+      <a href="certified-characters.html" class="hud-btn desktop-nav-btn" title="查看 27 位认证角色图鉴"><i data-icon="star"></i>图鉴</a>
+      <button id="btn-more-tools" class="hud-btn" type="button" aria-expanded="false" aria-controls="hud-extra-tools" title="展开季节、音乐、拍照与缩放"><i data-icon="sliders"></i>更多</button>
+    </div>
+
+    <div id="hud-extra-tools" class="tool-row tool-row-extra">
+      <a href="certified-characters.html" class="hud-btn mobile-nav-btn" title="查看 27 位认证角色图鉴"><i data-icon="star"></i>图鉴</a>
+      <div class="zoom-group" id="season-bar" role="group" aria-label="切换季节">
+        <button class="zoom-step season-btn" data-season="spring" title="春季樱花花海" aria-label="春季" aria-pressed="false"><i data-icon="flower"></i></button>
+        <button class="zoom-step season-btn active" data-season="summer" title="经典盛夏绿野" aria-label="夏季" aria-pressed="true"><i data-icon="sun"></i></button>
+        <button class="zoom-step season-btn" data-season="autumn" title="金秋枫叶丰收" aria-label="秋季" aria-pressed="false"><i data-icon="leaf"></i></button>
+        <button class="zoom-step season-btn" data-season="winter" title="暖冬雪景小镇" aria-label="冬季" aria-pressed="false"><i data-icon="snowflake"></i></button>
+      </div>
+      <button id="btn-bgm" class="hud-btn" title="打开音乐控制面板 · 音量与开关" data-desktop-hint="N"><i data-icon="music"></i>音乐</button>
+      <button id="btn-photo" class="hud-btn" title="纯净拍照模式：隐藏全部界面" data-desktop-hint="Tab"><i data-icon="camera"></i>拍照</button>
+      <div class="zoom-group" role="group" aria-label="视角缩放" title="视角缩放 (1x–5x)" data-desktop-hint="滚轮 / +/-">
+        <button id="btn-zoom-out" class="zoom-step" aria-label="缩小视角">−</button>
+        <span id="zoom-label">3x</span>
+        <button id="btn-zoom-in" class="zoom-step" aria-label="放大视角">+</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- LANDMARK FAST-TRAVEL DRAWER -->
+  <aside id="drawer-landmarks" class="drawer hud-glass">
+    <div class="drawer-head">
+      <h2><i data-icon="map"></i>小马谷 S1–S3 地标传送</h2>
+      <button id="close-landmarks" class="drawer-close" title="关闭" data-desktop-hint="Esc">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="sec-title"><i data-icon="star"></i>主角六马之家 (Mane 6 Homes)</div>
+      <div id="landmarks-m6" class="lm-list"></div>
+      <div class="sec-title"><i data-icon="home"></i>经典小镇地标与周边秘境</div>
+      <div id="landmarks-town" class="lm-list"></div>
+    </div>
+  </aside>
+
+  <!-- CHARACTER SWITCHER DRAWER (27 CERTIFIED + SAVED CUSTOM OCs) -->
+  <aside id="drawer-chars" class="drawer hud-glass">
+    <div class="drawer-head">
+      <h2><i data-icon="user"></i>切换角色 · 27 认证 + 原创 OC</h2>
+      <button id="close-chars" class="drawer-close" title="关闭" data-desktop-hint="Esc">×</button>
+    </div>
+    <div class="drawer-body">
+      <a href="pony-creator.html" class="cta-creator"><i data-icon="palette"></i>去捏一只新小马 (Pony Creator)</a>
+      <div class="char-tabs">
+        <button class="char-tab active" data-filter="all">全部</button>
+        <button class="char-tab" data-filter="custom"><i data-icon="star"></i>原创 OC (<span id="oc-tab-count">0</span>)</button>
+        <button class="char-tab" data-filter="1">核心主角</button>
+        <button class="char-tab" data-filter="2">皇家镇民</button>
+        <button class="char-tab" data-filter="3">小马驹</button>
+        <button class="char-tab" data-filter="residents"><i data-icon="home"></i>镇民 (<span id="res-tab-count">138</span>)</button>
+      </div>
+      <div id="chars-grid"></div>
+    </div>
+  </aside>
+
+  <!-- BGM MUSIC CONTROL DRAWER (ONLINE 128K OPUS STREAMING + VOLUME + JUKEBOX) -->
+  <aside id="drawer-bgm" class="drawer hud-glass" aria-label="背景音乐控制面板">
+    <div class="drawer-head">
+      <h2><i data-icon="music"></i>小马谷原声音乐控制</h2>
+      <button id="close-bgm" class="drawer-close" title="关闭" data-desktop-hint="Esc">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="bgm-card">
+        <div class="bgm-top-row">
+          <button id="bgm-toggle-btn" type="button" class="bgm-switch-btn"><i data-icon="volume-on"></i>音乐已开启</button>
+          <button id="bgm-prev-btn" type="button" class="bgm-step-btn" title="上一首（当前场景歌单）"><i data-icon="skip-back"></i></button>
+          <button id="bgm-next-btn" type="button" class="bgm-step-btn" title="下一首（当前场景歌单）"><i data-icon="skip-forward"></i></button>
+        </div>
+        <div class="bgm-vol-row">
+          <button id="bgm-mute-ico" type="button" class="bgm-vol-ico" title="一键静音 / 恢复"><i data-icon="volume-on"></i></button>
+          <input id="bgm-volume" type="range" min="0" max="100" value="55" aria-label="背景音乐音量">
+          <span id="bgm-volume-label">55%</span>
+        </div>
+        <div class="bgm-now">
+          <span id="bgm-eq" class="bgm-eq"><i></i><i></i><i></i></span>
+          <div class="bgm-now-meta">
+            <div id="bgm-now-title" class="bgm-now-title">等待播放 · 点击地图任意处自动淡入</div>
+            <div id="bgm-now-sub" class="bgm-now-sub">Opus 128k 在线按需加载 · 78 首 SIM + Pony Town 混搭配乐</div>
+          </div>
+        </div>
+        <div class="bgm-style-row" role="group" aria-label="配乐风格偏好">
+          <button id="bgm-style-hybrid" type="button" class="bgm-style-btn active" title="默认：Pony Town 古典交响作大世界四季底色，SIM 负责热闹商街与个性角色">✨ 智能混搭</button>
+          <button id="bgm-style-ponytown" type="button" class="bgm-style-btn" title="全场景仅使用 Pony Town 古典交响与柔和弦乐">🎻 古典交响</button>
+          <button id="bgm-style-sim" type="button" class="bgm-style-btn" title="全场景仅使用 Pony Waifu SIM 现代流行原声">🎸 SIM 流行</button>
+        </div>
+        <div class="bgm-mode-row">
+          <button id="bgm-mode-auto" type="button" class="bgm-mode-btn active"><i data-icon="map"></i>随场景轮播</button>
+          <button id="bgm-mode-manual" type="button" class="bgm-mode-btn"><i data-icon="headphones"></i>单曲锁定</button>
+        </div>
+        <div id="bgm-scene-pool" class="bgm-scene-pool">
+          <div class="bgm-pool-head">
+            <span id="bgm-pool-label" class="bgm-pool-label">本场景歌单</span>
+            <button id="bgm-order-btn" type="button" class="bgm-order-btn" title="切换当前场景多曲随机洗牌或顺序轮播">🔀 随机轮播</button>
+          </div>
+          <div id="bgm-pool-chips" class="bgm-pool-chips"></div>
+        </div>
+      </div>
+
+      <div class="char-tabs">
+        <button class="bgm-cat-tab char-tab active" data-cat="all">全部 (78)</button>
+        <button class="bgm-cat-tab char-tab" data-cat="src:ponytown">Pony Town (42)</button>
+        <button class="bgm-cat-tab char-tab" data-cat="src:sim">SIM (36)</button>
+        <button class="bgm-cat-tab char-tab" data-cat="landmarks"><i data-icon="home"></i>地标</button>
+        <button class="bgm-cat-tab char-tab" data-cat="world"><i data-icon="sunset"></i>四季昼夜</button>
+        <button class="bgm-cat-tab char-tab" data-cat="special"><i data-icon="sparkles"></i>彩蛋</button>
+      </div>
+      <div id="bgm-track-list" class="bgm-list"></div>
+    </div>
+  </aside>
+
+  <!-- MULTIPLAYER & ACCOUNT STATUS DRAWER -->
+  <aside id="drawer-multiplayer" class="drawer hud-glass" aria-label="多人联机与账号状态">
+    <div class="drawer-head">
+      <h2>小马谷联机 · 账号状态</h2>
+      <button id="close-multiplayer" class="drawer-close" title="关闭" data-desktop-hint="Esc">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="mp-account-card">
+        <div id="mp-drawer-name" class="mp-account-name">尚未登录</div>
+        <div id="mp-drawer-meta" class="mp-account-meta">请登录 PonyChat 账号或选择访客身份进入</div>
+        <div class="mp-account-actions">
+          <button id="btn-mp-switch-account" type="button" class="auth-btn auth-btn-subtle">切换账号 / 登录</button>
+          <button id="btn-mp-save-now" type="button" class="auth-btn auth-btn-subtle" hidden>立即保存</button>
+        </div>
+      </div>
+      <div class="sec-title"><i data-icon="user"></i>同场景在线小马 (<span id="mp-room-count">0</span>)</div>
+      <div id="mp-player-list" class="mp-player-list"></div>
+    </div>
+  </aside>
+
+  <!-- ENTRY LOGIN GATE MODAL (PONYCHAT ACCOUNT OR GUEST WITHOUT SAVING) -->
+  <div id="entry-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="auth-card">
+      <button id="btn-auth-close" type="button" class="auth-close-btn" title="关闭" hidden>×</button>
+      <div class="auth-header">
+        <span class="auth-badge">S1–S3 像素小马谷 · 多人联机</span>
+        <h1 id="auth-modal-title" class="auth-title">欢迎来到小马谷</h1>
+        <p class="auth-sub">登录 PonyChat 账号可云端保存角色与原创 OC，也可以访客身份直接体验联机。</p>
+        <div id="auth-online-hint" class="auth-online-hint" hidden></div>
+      </div>
+
+      <div id="auth-quick-box" class="auth-quick-box" hidden>
+        <div class="auth-quick-label">检测到已登录的 PonyChat 账号：<strong id="auth-quick-name"></strong></div>
+        <div class="auth-quick-actions">
+          <button id="btn-auth-quick-enter" type="button" class="auth-btn auth-btn-primary">继续进入小马谷</button>
+          <button id="btn-auth-quick-switch" type="button" class="auth-btn auth-btn-subtle">换号</button>
+        </div>
+      </div>
+
+      <form id="auth-login-form" autocomplete="on">
+        <div class="auth-section-title">登录 PonyChat 账号（保存资料）</div>
+        <div class="auth-field">
+          <input id="auth-username" class="auth-input" type="text" maxlength="32" autocomplete="username" placeholder="PonyChat 用户名">
+        </div>
+        <div class="auth-field">
+          <input id="auth-password" class="auth-input" type="password" maxlength="64" autocomplete="current-password" placeholder="密码">
+        </div>
+        <div id="auth-error-msg" class="auth-error" hidden></div>
+        <button id="btn-auth-login" type="submit" class="auth-btn auth-btn-primary">登录 PonyChat 账号并进入</button>
+      </form>
+
+      <div class="auth-divider">或</div>
+
+      <div>
+        <div class="auth-section-title"><i data-icon="leaf"></i>访客身份登录（不保存资料）</div>
+        <div class="auth-field">
+          <input id="auth-guest-name" class="auth-input" type="text" maxlength="20" placeholder="临时访客昵称（可选，留空自动生成）">
+        </div>
+        <button id="btn-auth-guest" type="button" class="auth-btn auth-btn-guest">以访客身份进入（不保存资料）</button>
+        <p class="auth-guest-note">提示：访客模式同样支持多人实时互动与聊天，但退出后不会保存原创小马、角色选择或位置进度。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM-CENTER: COMPACT PONY TOWN ACTION BAR, EXPRESSION PICKER & CHAT INPUT -->
+  <div id="hud-bottom">
+    <details id="minimap-card" class="hud-glass">
+      <summary id="btn-minimap-toggle">小地图</summary>
+      <div id="minimap-body">
+        <canvas id="minimap-canvas" width="216" height="152" aria-label="小马谷全图，左键传送，右键寻路"></canvas>
+        <div class="minimap-tip" data-desktop-label="左键传送 · 右键寻路">点按快速传送</div>
+      </div>
+    </details>
+    <div id="expr-popover" class="hud-glass" role="menu" aria-label="选择表情">
+      <button class="expr-opt active" data-expr="normal" title="默认微笑">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">微笑</span>
+      </button>
+      <button class="expr-opt" data-expr="happy" title="开心弯眼">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">开心</span>
+      </button>
+      <button class="expr-opt" data-expr="laugh" title="张嘴大笑">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">大笑</span>
+      </button>
+      <button class="expr-opt" data-expr="sleep" title="闭眼睡觉 (Zzz)">
+        <span class="expr-ico"><i data-icon="zzz"></i></span>
+        <span class="expr-lbl">睡觉</span>
+      </button>
+      <button class="expr-opt" data-expr="angry" title="皱眉生气">
+        <span class="expr-ico"><i data-icon="angry"></i></span>
+        <span class="expr-lbl">生气</span>
+      </button>
+      <button class="expr-opt" data-expr="sad" title="撇嘴委屈">
+        <span class="expr-ico"><i data-icon="frown"></i></span>
+        <span class="expr-lbl">委屈</span>
+      </button>
+      <button class="expr-opt" data-expr="surprised" title="瞪眼惊讶">
+        <span class="expr-ico"><i data-icon="eye"></i></span>
+        <span class="expr-lbl">惊讶</span>
+      </button>
+      <button class="expr-opt" data-expr="sneeze" title="打喷嚏（站/坐/趴/行走均可触发，带水雾特效）">
+        <span class="expr-ico"><i data-icon="wind"></i></span>
+        <span class="expr-lbl">喷嚏</span>
+      </button>
+      <button class="expr-opt" data-expr="yawn" title="打哈欠（站/坐/趴/行走均可触发）">
+        <span class="expr-ico"><i data-icon="meh"></i></span>
+        <span class="expr-lbl">哈欠</span>
+      </button>
+      <button class="expr-opt" data-expr="wink" title="开心眨眼（站/坐/趴/行走均可触发）">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">眨眼</span>
+      </button>
+      <button class="expr-opt" data-expr="silly_wink" title="调皮吐舌眨眼（站/坐/趴/行走均可触发）">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">吐舌</span>
+      </button>
+      <button class="expr-opt" data-expr="chew" title="可爱空口咀嚼（站/坐/趴/行走均可触发）">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">咀嚼</span>
+      </button>
+      <div class="pop-sep"></div>
+      <button class="expr-opt ov-opt" data-overlay="blush" title="叠加脸红特效">
+        <span class="expr-ico"><i data-icon="heart"></i></span>
+        <span class="expr-lbl">脸红</span>
+      </button>
+      <button class="expr-opt ov-opt" data-overlay="tears" title="叠加眼角含泪">
+        <span class="expr-ico"><i data-icon="droplet"></i></span>
+        <span class="expr-lbl">含泪</span>
+      </button>
+      <button class="expr-opt ov-opt" data-overlay="cry" title="叠加动态流泪哭泣">
+        <span class="expr-ico"><i data-icon="cloud-rain"></i></span>
+        <span class="expr-lbl">哭泣</span>
+      </button>
+      <button class="expr-opt ov-opt" data-overlay="hearts" title="叠加头顶飘动爱心">
+        <span class="expr-ico"><i data-icon="heart"></i></span>
+        <span class="expr-lbl">爱心</span>
+      </button>
+      <button class="expr-opt ov-opt" data-overlay="sleepZzz" title="叠加动态像素 Zzz">
+        <span class="expr-ico"><i data-icon="zzz"></i></span>
+        <span class="expr-lbl">Zzz</span>
+      </button>
+      <div class="pop-sep"></div>
+      <button class="expr-opt ear-opt active" data-ear="up" title="耳朵完全立起" data-desktop-hint="Y 循环">
+        <span class="expr-ico"><i data-icon="chevron-up"></i></span>
+        <span class="expr-lbl">完全立起</span>
+      </button>
+      <button class="expr-opt ear-opt" data-ear="half" title="耳朵耷拉一半" data-desktop-hint="Y 循环">
+        <span class="expr-ico">◀️</span>
+        <span class="expr-lbl">耷拉一半</span>
+      </button>
+      <button class="expr-opt ear-opt" data-ear="down" title="耳朵完全耷拉贴着脑袋侧面" data-desktop-hint="Y 循环">
+        <span class="expr-ico"><i data-icon="chevron-down"></i></span>
+        <span class="expr-lbl">完全贴头</span>
+      </button>
+      <button class="expr-opt ear-flick-opt" data-ear-flick="1" title="触发抖耳朵动画" data-desktop-hint="T">
+        <span class="expr-ico"><i data-icon="sparkles"></i></span>
+        <span class="expr-lbl">抖耳朵</span>
+      </button>
+    </div>
+
+    <div id="action-popover" class="hud-glass" role="menu" aria-label="官方动作">
+      <button class="expr-opt emote-opt" data-action="kiss" title="亲亲（站/坐/趴/飞自动适配）" data-desktop-hint="K">
+        <span class="expr-ico"><i data-icon="heart"></i></span>
+        <span class="expr-lbl">亲亲</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="dance" title="小马舞（站/坐/趴/飞自动适配）" data-desktop-hint="V">
+        <span class="expr-ico"><i data-icon="sparkles"></i></span>
+        <span class="expr-lbl">小马舞</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="dance_party" title="抬蹄挥手狂欢舞">
+        <span class="expr-ico"><i data-icon="sparkles"></i></span>
+        <span class="expr-lbl">狂欢</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="applause" title="前蹄鼓掌">
+        <span class="expr-ico"><i data-icon="sparkles"></i></span>
+        <span class="expr-lbl">鼓掌</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="laugh_anim" title="抖肩大笑">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">大笑</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="nod" title="点头">
+        <span class="expr-ico"><i data-icon="smile"></i></span>
+        <span class="expr-lbl">点头</span>
+      </button>
+      <button class="expr-opt emote-opt" data-action="head_shake" title="摇头">
+        <span class="expr-ico"><i data-icon="rotate"></i></span>
+        <span class="expr-lbl">摇头</span>
+      </button>
+    </div>
+
+    <div class="hud-glass action-dock">
+      <button id="act-gait" class="act-btn" title="切换小跑 (90px/s) / 漫步 (45px/s)" data-desktop-hint="Shift">
+        <span class="act-key">⇧</span>
+        <span class="act-ico"><i data-icon="bolt"></i></span>
+        <span class="act-lbl">小跑</span>
+      </button>
+      <button id="act-sit" class="act-btn" title="坐下 / 靠近长椅自动坐上长椅" data-desktop-hint="C">
+        <span class="act-key">C</span>
+        <span class="act-ico"><i data-icon="home"></i></span>
+        <span class="act-lbl">坐下</span>
+      </button>
+      <button id="act-lie" class="act-btn" title="趴下休息" data-desktop-hint="X">
+        <span class="act-key">X</span>
+        <span class="act-ico"><i data-icon="zzz"></i></span>
+        <span class="act-lbl">趴下</span>
+      </button>
+      <button id="act-hop" class="act-btn" title="开心跳跃" data-desktop-hint="Space">
+        <span class="act-key">␣</span>
+        <span class="act-ico"><i data-icon="sparkles"></i></span>
+        <span class="act-lbl">跳跃</span>
+      </button>
+      <button id="act-fly" class="act-btn" title="飞马 / 天角兽起飞滑翔" data-desktop-hint="G" style="display:none;">
+        <span class="act-key">G</span>
+        <span class="act-ico"><i data-icon="feather"></i></span>
+        <span class="act-lbl">飞翔</span>
+      </button>
+      <button id="act-boop" class="act-btn" title="击蹄互动！站/坐/趴/飞全姿态适配" data-desktop-hint="B">
+        <span class="act-key">B</span>
+        <span class="act-ico"><i data-icon="heart"></i></span>
+        <span class="act-lbl">击蹄</span>
+      </button>
+      <button id="act-emote" class="act-btn" title="官方小马动作（亲亲/跳舞/鼓掌/喷嚏/哈欠/眨眼/点头等）" data-desktop-hint="V">
+        <span class="act-key">V</span>
+        <span class="act-ico"><i data-icon="sparkles"></i></span>
+        <span class="act-lbl">动作</span>
+      </button>
+      <button id="act-headturn" class="act-btn" title="回头看！身体不动仅头部转向" data-desktop-hint="H">
+        <span class="act-key">H</span>
+        <span class="act-ico"><i data-icon="rotate"></i></span>
+        <span class="act-lbl">回头</span>
+      </button>
+      <button id="act-magic" class="act-btn" title="独角兽 / 天角兽施法魔法发光开关" data-desktop-hint="F" style="display:none;">
+        <span class="act-key">F</span>
+        <span class="act-ico"><i data-icon="wand"></i></span>
+        <span class="act-lbl">施法</span>
+      </button>
+      <button id="act-expr" class="act-btn" title="选择表情（微笑/开心/大笑/睡觉/生气/委屈/惊讶）" data-desktop-hint="E">
+        <span class="act-key">E</span>
+        <span class="act-ico"><i data-icon="smile"></i></span>
+        <span class="act-lbl">表情</span>
+      </button>
+
+      <div class="dock-sep"></div>
+
+      <div class="chat-box">
+        <input id="chat-input" type="text" maxlength="80" placeholder="输入气泡聊天...">
+        <button id="btn-chat-send">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="photo-exit-pill" class="hud-btn" hidden title="退出纯净拍照模式" data-desktop-hint="Tab / Esc" data-desktop-label="退出拍照模式 (Tab)"><i data-icon="camera"></i>退出拍照模式</button>
+
+  <!-- EXACT REQUIRED SCRIPT LOAD ORDER -->
+  <script src="js/ponytown-exact.js?v=20261204t"></script>
+  <script src="js/ponytown-parts.js?v=20261204t"></script>
+  <script src="js/ponytown-hair-pack.js?v=20261204t"></script>
+  <script src="js/ponytown-actions.js?v=20261204t"></script>
+  <script src="js/certified-ponies.js?v=20261206-greetings12"></script>
+  <script src="js/ponyville-residents.js?v=20261206-p0p1"></script>
+  <script src="js/ponyville-sprite-tools.js?v=20261204t"></script>
+  <script src="js/ponyville-facades.js?v=20261204t"></script>
+  <script src="js/ponyville-landmark-homes.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-farm-homes.js?v=20261204t"></script>
+  <script src="js/ponyville-civic-buildings.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-transport-sprites.js?v=20261205-bridges-fix"></script>
+  <script src="js/ponyville-cottages.js?v=20261204t"></script>
+  <script src="js/ponyville-garden-sprites.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-market-sprites.js?v=20261205-night-mp"></script>
+  <script src="js/ponyville-neighborhood-sprites.js?v=20261205-leisure5"></script>
+  <script src="js/ponyville-street-furniture.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-buildings.js?v=20261205-leisure"></script>
+  <script src="js/ponyville-terrain.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-fallback-sprites.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-ground-chunks.js?v=20261206-mapopt2"></script>
+  <script src="js/ponyville-landmark-yards.js?v=20261206-mapopt2"></script>
+  <script src="js/ponyville-vegetation.js?v=20261204-thickets"></script>
+  <script src="js/ponyville-population.js?v=20261206-mapopt2"></script>
+  <script src="js/ponyville-world.js?v=20261205-night-mp"></script>
+  <script src="js/ponyville-interior-sprites.js?v=20261204t"></script>
+  <script src="js/ponyville-interior-sprites-ext.js?v=20261204w"></script>
+  <script src="js/ponyville-interiors.js?v=20261206-leisure1"></script>
+  <script src="js/ponyville-interiors-civic.js?v=20261206-p0p1"></script>
+  <script src="js/ponyville-interiors-cottages.js?v=20261206-leisure16"></script>
+  <script src="js/ponyville-interiors-leisure.js?v=20261206-leisure1"></script>
+  <script src="js/ponyville-navigation.js?v=20261204t"></script>
+  <script src="js/ponyville-life.js?v=20261204t"></script>
+  <script src="js/ponyville-actors.js?v=20261206-greetings12"></script>
+  <script src="js/ponyville-effects.js?v=20261204t"></script>
+  <script src="js/ponyville-ambient.js?v=20261204t"></script>
+  <script src="js/ponyville-bgm.js?v=20261206-leisure1"></script>
+  <script src="js/ponyville-bowling-game.js?v=20261205-realtime-world"></script>
+  <script src="js/ponyville-bowling-render.js?v=20261205-realtime-world"></script>
+  <script src="js/ponyville-bowling-audio.js?v=20261205-realtime-world"></script>
+  <script src="js/ponyville-view.js?v=20261206-multibox"></script>
+  <script src="js/ponyville-bowling.js?v=20261205-realtime-world"></script>
+  <script src="js/ponyville-controls.js?v=20261206-mapopt"></script>
+  <script src="js/ponyville-auth.js?v=20261206-p0p4"></script>
+  <script src="js/ponyville-multiplayer.js?v=20261206-multibox"></script>
+  <script src="js/ponyville-app.js?v=20261206-multibox"></script>
+</body>
+</html>

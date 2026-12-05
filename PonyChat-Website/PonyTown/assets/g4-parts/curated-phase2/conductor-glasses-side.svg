@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-155.0 -126.0 83.0 47.0"><defs>
+<clipPath id="cg_lens_clip"><ellipse cx="-122.5" cy="-102.5" rx="18.0" ry="20.5"/></clipPath>
+</defs>
+<g>
+<!-- Small front nose-bridge curve onto muzzle -->
+<path d="M-140.5 -106.5 Q-146.0 -110.0 -151.0 -106.0" fill="none" stroke="#333333" stroke-width="2.6" stroke-linecap="round"/>
+<!-- Sleek dark temple arm running back horizontally to stallion ear -->
+<path d="M-104.5 -105.5 L-82.5 -106.5 Q-77.5 -106.5 -76.0 -101.5" fill="none" stroke="#333333" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Translucent teal glass fill + authentic CP1_Glasses diagonal studio reflection stripe -->
+<g clip-path="url(#cg_lens_clip)">
+  <ellipse cx="-122.5" cy="-102.5" rx="18.0" ry="20.5" fill="#66bbba" fill-opacity="0.247"/>
+  <polygon points="-132.5,-124.0 -116.5,-124.0 -136.0,-80.0 -143.0,-88.0" fill="#9bd2d1" fill-opacity="0.28"/>
+</g>
+<!-- Crisp teal round spectacle rim -->
+<ellipse cx="-122.5" cy="-102.5" rx="18.0" ry="20.5" fill="none" stroke="#428193" stroke-width="3.0"/>
+<!-- Metallic temple hinge tab -->
+<rect x="-106.0" y="-107.6" width="4.6" height="3.8" rx="1.2" fill="#497881"/>
+</g></svg>

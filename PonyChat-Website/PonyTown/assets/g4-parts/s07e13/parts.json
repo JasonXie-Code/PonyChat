@@ -1,0 +1,4233 @@
+[
+  {
+    "id": "s7-eye-pear-butter",
+    "label": "金梨星眸",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-pear-butter.svg",
+    "viewBox": [
+      -114.0,
+      -81.0,
+      55.0,
+      61.0
+    ],
+    "anchor": [
+      -86.5,
+      -50.5
+    ],
+    "targetWidth": 36.85,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "iris": [
+        "#1c6c63",
+        "#2bf9a2",
+        "#3cdbcb",
+        "#4dff4d",
+        "#c7fad8"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-eye-pear-happy",
+    "label": "开心笑眼 ^_^",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-pear-happy.svg",
+    "viewBox": [
+      -121.0,
+      -77.0,
+      62.0,
+      59.0
+    ],
+    "anchor": [
+      -86.5,
+      -50.5
+    ],
+    "targetWidth": 41.54,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        3,
+        1,
+        0.92
+      ]
+    }
+  },
+  {
+    "id": "s7-eye-pear-gentle",
+    "label": "温柔半眯眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-pear-gentle.svg",
+    "viewBox": [
+      -114.0,
+      -78.0,
+      55.0,
+      58.0
+    ],
+    "anchor": [
+      -86.5,
+      -50.5
+    ],
+    "targetWidth": 36.85,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "iris": [
+        "#1c6c63",
+        "#2bf9a2",
+        "#3cdbcb",
+        "#4dff4d",
+        "#c7fad8"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-eye-pear-cool",
+    "label": "酷飒半闭眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-pear-cool.svg",
+    "viewBox": [
+      -114.0,
+      -77.0,
+      55.0,
+      57.0
+    ],
+    "anchor": [
+      -86.5,
+      -50.5
+    ],
+    "targetWidth": 36.85,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "iris": [
+        "#1c6c63",
+        "#2bf9a2",
+        "#3cdbcb",
+        "#4dff4d",
+        "#c7fad8"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-eye-granny",
+    "label": "清新大眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-granny.svg",
+    "viewBox": [
+      -113.0,
+      -81.0,
+      55.0,
+      61.0
+    ],
+    "anchor": [
+      -86.5,
+      -50.5
+    ],
+    "targetWidth": 36.85,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "iris": [
+        "#4dff4d",
+        "#f0575a",
+        "#f8fdbd",
+        "#face61",
+        "#fdab3f"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-eye-stallion",
+    "label": "标准公马眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-stallion.svg",
+    "viewBox": [
+      -151.0,
+      -143.0,
+      62.0,
+      67.0
+    ],
+    "anchor": [
+      -120.0,
+      -109.5
+    ],
+    "targetWidth": 38.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "iris": [
+        "#4dff4d",
+        "#582f1d",
+        "#b67c43",
+        "#cea71e",
+        "#f1de9e"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-eye-bright-mac",
+    "label": "辉麦元气眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-bright-mac.svg",
+    "viewBox": [
+      -95.0,
+      -141.0,
+      56.0,
+      54.0
+    ],
+    "anchor": [
+      -67.0,
+      -114.0
+    ],
+    "targetWidth": 31.64,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "iris": [
+        "#287a16",
+        "#31841f",
+        "#40942c",
+        "#459931",
+        "#4ba037",
+        "#4dff4d",
+        "#57b043",
+        "#5fb94b",
+        "#61bc4d"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-eye-filly",
+    "label": "幼马亮眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7-eye-filly.svg",
+    "viewBox": [
+      -88.0,
+      -31.0,
+      55.0,
+      57.0
+    ],
+    "anchor": [
+      -60.5,
+      -2.5
+    ],
+    "targetWidth": 36.02,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "iris": [
+        "#4dff4c",
+        "#ee585b",
+        "#fcaa3f",
+        "#ffc757",
+        "#ffe37d",
+        "#fffffe"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-smile",
+    "label": "甜美微笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-smile.svg",
+    "viewBox": [
+      -141.0,
+      -44.0,
+      74.0,
+      43.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 49.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-soft",
+    "label": "温柔浅笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-soft.svg",
+    "viewBox": [
+      -141.0,
+      -44.0,
+      77.0,
+      43.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 51.59,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-laugh",
+    "label": "开心大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-laugh.svg",
+    "viewBox": [
+      -141.0,
+      -49.0,
+      74.0,
+      50.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 49.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-grin",
+    "label": "自信露齿笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-grin.svg",
+    "viewBox": [
+      -141.0,
+      -45.0,
+      74.0,
+      46.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 49.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-blep",
+    "label": "俏皮吐舌",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-blep.svg",
+    "viewBox": [
+      -141.0,
+      -45.0,
+      74.0,
+      45.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 49.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-calm",
+    "label": "安静抿嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-calm.svg",
+    "viewBox": [
+      -141.0,
+      -45.0,
+      77.0,
+      46.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 51.59,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-surprised",
+    "label": "惊讶 O 嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-surprised.svg",
+    "viewBox": [
+      -144.0,
+      -44.0,
+      78.0,
+      48.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 52.26,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-smirk",
+    "label": "得意大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-smirk.svg",
+    "viewBox": [
+      -142.0,
+      -40.0,
+      75.0,
+      40.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 50.25,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-pout",
+    "label": "嘟嘴委屈",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-pout.svg",
+    "viewBox": [
+      -141.0,
+      -44.0,
+      74.0,
+      43.0
+    ],
+    "anchor": [
+      -104.0,
+      -22.5
+    ],
+    "targetWidth": 49.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion",
+    "label": "公马微笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion.svg",
+    "viewBox": [
+      -190.0,
+      -131.0,
+      110.0,
+      80.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 68.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft",
+    "label": "辉麦阳光笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft.svg",
+    "viewBox": [
+      -134.0,
+      -139.0,
+      102.0,
+      83.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 57.63,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly",
+    "label": "幼马甜笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly.svg",
+    "viewBox": [
+      -105.0,
+      -1.0,
+      66.0,
+      41.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.23,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-freckles-pear",
+    "label": "金梨淡雀斑",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "s7-freckles-pear.svg",
+    "viewBox": [
+      -76.0,
+      -44.0,
+      14.0,
+      17.0
+    ],
+    "anchor": [
+      -64.0,
+      -30.0
+    ],
+    "targetWidth": 9.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fffae6"
+      ]
+    },
+    "baseTypes": [
+      "mare",
+      "stallion",
+      "draft",
+      "filly",
+      "teen-mare",
+      "teen-stallion",
+      "child-colt"
+    ]
+  },
+  {
+    "id": "s7-blush-soft",
+    "label": "官方柔粉腮红",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "s7-blush-soft.svg",
+    "viewBox": [
+      -14.0,
+      -8.0,
+      28.0,
+      16.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 22.14,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#ffb8e0"
+      ]
+    }
+  },
+  {
+    "id": "s7-pb-mane-front",
+    "label": "金梨卷刘海·侧辫",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-pb-mane-front.svg",
+    "viewBox": [
+      -150.0,
+      -144.0,
+      153.0,
+      215.0
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 102.51,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "layerOverride": "above-horn-under-ear",
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "secondary": [
+        "#f07e2b"
+      ],
+      "accent": [
+        "#389486",
+        "#4fd2b8"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "bases-3q/mare/mane-front-3q.svg",
+      "nativeSpace": true,
+      "layerOverride": "above-horn-under-ear"
+    }
+  },
+  {
+    "id": "s7-pb-mane-back",
+    "label": "金梨蓬松后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-pb-mane-back.svg",
+    "viewBox": [
+      -175.0,
+      -108.0,
+      179.0,
+      178.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 119.93,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "secondary": [
+        "#f07e2b"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "bases-3q/mare/mane-back-3q.svg",
+      "nativeSpace": true,
+      "layerOverride": "default"
+    }
+  },
+  {
+    "id": "s7-pb-tail",
+    "label": "金梨束带大卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-pb-tail.svg",
+    "viewBox": [
+      10.0,
+      -47.0,
+      139.0,
+      181.0
+    ],
+    "anchor": [
+      72.0,
+      10.0
+    ],
+    "targetWidth": 93.13,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "secondary": [
+        "#f07e2b"
+      ],
+      "accent": [
+        "#389486",
+        "#4fd2b8"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-granny-mane-front",
+    "label": "年轻史密斯蓬松刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-granny-mane-front.svg",
+    "viewBox": [
+      -148.0,
+      -143.0,
+      123.0,
+      85.0
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 82.41,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fbfbd9"
+      ],
+      "primaryOutline": [
+        "#d8c67e"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        0,
+        0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "s7-granny-mane-front-3q.svg",
+      "viewBox": [
+        -134.62,
+        -140.65,
+        108.35,
+        73.15
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#fbfbd9"
+        ],
+        "primaryOutline": [
+          "#d8c67e"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-granny-mane-back",
+    "label": "年轻史密斯短后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-granny-mane-back.svg",
+    "viewBox": [
+      -83.0,
+      -147.0,
+      92.0,
+      139.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 61.64,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fbfbd9"
+      ],
+      "primaryOutline": [
+        "#d8c67e"
+      ],
+      "secondary": [
+        "#b73233",
+        "#f1575f"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        -3.0,
+        -2.0,
+        1.0
+      ]
+    },
+    "variant3q": {
+      "file": "s7-granny-mane-back-3q.svg",
+      "viewBox": [
+        -59.32,
+        -158.28,
+        56.73,
+        125.53
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#fbfbd9"
+        ],
+        "primaryOutline": [
+          "#d8c67e"
+        ],
+        "secondary": [
+          "#b73233",
+          "#f1575f"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-granny-tail",
+    "label": "年轻史密斯柔顺尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-granny-tail.svg",
+    "viewBox": [
+      15.0,
+      -38.0,
+      107.0,
+      141.0
+    ],
+    "anchor": [
+      72.0,
+      10.0
+    ],
+    "targetWidth": 71.69,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d8c67e"
+      ],
+      "secondary": [
+        "#fbfbd9"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-pearmare-mane-front",
+    "label": "梨园少女波浪刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-pearmare-mane-front.svg",
+    "viewBox": [
+      -170.0,
+      -142.0,
+      145.0,
+      82.0
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 97.15,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d88452"
+      ],
+      "primaryOutline": [
+        "#a94736"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "s7-pearmare-mane-front-3q.svg",
+      "viewBox": [
+        -163.5,
+        -143.05,
+        140.73,
+        73.76
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#d88452"
+        ],
+        "primaryOutline": [
+          "#a94736"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pearmare-mane-back",
+    "label": "梨园少女麻花后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-pearmare-mane-back.svg",
+    "viewBox": [
+      -101.0,
+      -74.0,
+      92.0,
+      204.0
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 61.64,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d88452"
+      ],
+      "primaryOutline": [
+        "#a94736"
+      ],
+      "secondary": [
+        "#477a25",
+        "#7dab29"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        5,
+        -4,
+        0.95
+      ]
+    },
+    "variant3q": {
+      "file": "s7-pearmare-mane-back-3q.svg",
+      "viewBox": [
+        -119.86,
+        -95.79,
+        140.88,
+        223.6
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#d88452"
+        ],
+        "primaryOutline": [
+          "#a94736"
+        ],
+        "secondary": [
+          "#477a25",
+          "#7dab29"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pearmare-tail",
+    "label": "梨园少女卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-pearmare-tail.svg",
+    "viewBox": [
+      5.0,
+      -22.0,
+      125.0,
+      154.0
+    ],
+    "anchor": [
+      72.0,
+      10.0
+    ],
+    "targetWidth": 83.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d88452"
+      ],
+      "primaryOutline": [
+        "#a94736"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "s7-pearmare-bow",
+    "label": "梨园蝴蝶结发饰",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-pearmare-bow.svg",
+    "viewBox": [
+      -35.0,
+      -96.0,
+      49.0,
+      76.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 32.83,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#7dab29"
+      ],
+      "primaryOutline": [
+        "#477a25",
+        "#6d9524"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        -5,
+        -2,
+        1.0,
+        0
+      ],
+      "stallion": [
+        -11,
+        4,
+        0.98,
+        0
+      ],
+      "draft": [
+        -12,
+        5,
+        1.02,
+        0
+      ],
+      "filly": [
+        -8,
+        3,
+        0.82,
+        0
+      ],
+      "teen-mare": [
+        -6,
+        1,
+        0.9,
+        0
+      ],
+      "teen-stallion": [
+        -10,
+        4,
+        0.86,
+        0
+      ],
+      "child-colt": [
+        -7.5,
+        4.0,
+        0.82,
+        0
+      ]
+    },
+    "variant3q": {
+      "file": "s7-pearmare-bow-3q.svg",
+      "viewBox": [
+        -46.0,
+        -96.0,
+        69.0,
+        77.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 46.23,
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          -4.0,
+          5.0,
+          0.98
+        ],
+        "draft": [
+          -5.0,
+          6.0,
+          1.02
+        ],
+        "filly": [
+          -4.0,
+          4.0,
+          0.84
+        ],
+        "child-colt": [
+          -3.0,
+          5.0,
+          0.84
+        ],
+        "teen-mare": [
+          -2.0,
+          2.0,
+          0.92
+        ],
+        "teen-stallion": [
+          -2.0,
+          7.0,
+          0.86
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-brm-mane-front",
+    "label": "辉麦帅气碎刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-brm-mane-front.svg",
+    "viewBox": [
+      -153.0,
+      -192.0,
+      148.0,
+      75.0
+    ],
+    "anchor": [
+      -68.0,
+      -158.0
+    ],
+    "targetWidth": 83.62,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "primaryOutline": [
+        "#c72327"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ],
+    "variant3q": {
+      "file": "bases-3q/draft/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-brm-mane-back",
+    "label": "辉麦火焰后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-brm-mane-back.svg",
+    "viewBox": [
+      -33.0,
+      -142.0,
+      49.0,
+      155.0
+    ],
+    "anchor": [
+      -20.0,
+      -128.0
+    ],
+    "targetWidth": 27.68,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "primaryOutline": [
+        "#c72327"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ],
+    "variant3q": {
+      "file": "bases-3q/draft/mane-back-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-brm-tail",
+    "label": "辉麦飞扬短尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-brm-tail.svg",
+    "viewBox": [
+      76.0,
+      -46.0,
+      113.0,
+      151.0
+    ],
+    "anchor": [
+      106.0,
+      -10.0
+    ],
+    "targetWidth": 63.84,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "primaryOutline": [
+        "#c72327"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-brm-hat",
+    "label": "辉麦西部牛仔帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-brm-hat.svg",
+    "viewBox": [
+      -111.0,
+      -243.0,
+      132.0,
+      162.0
+    ],
+    "anchor": [
+      -50.0,
+      -164.0
+    ],
+    "targetWidth": 74.58,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d4a972"
+      ],
+      "primaryOutline": [
+        "#a38056"
+      ]
+    },
+    "baseOffsets": {
+      "draft": [
+        -1,
+        4,
+        1.12,
+        0
+      ],
+      "mare": [
+        -5,
+        8,
+        1.08,
+        0
+      ],
+      "stallion": [
+        -4,
+        8,
+        1.14,
+        0
+      ],
+      "filly": [
+        -5,
+        9,
+        0.94,
+        0
+      ],
+      "teen-mare": [
+        -5,
+        8,
+        1.02,
+        0
+      ],
+      "teen-stallion": [
+        -4,
+        7,
+        1.04,
+        0
+      ],
+      "child-colt": [
+        -4.5,
+        10.0,
+        0.94,
+        0
+      ]
+    },
+    "variant3q": {
+      "file": "s7-brm-hat-3q.svg",
+      "viewBox": [
+        -92.33,
+        -222.86,
+        134.75,
+        175.46
+      ],
+      "anchor": [
+        -50.0,
+        -164.0
+      ],
+      "targetWidth": 76.13,
+      "layerOverride": "behind-head",
+      "colorMap": {
+        "primary": [
+          "#d4a972"
+        ],
+        "primaryOutline": [
+          "#a38056"
+        ]
+      },
+      "baseOffsets": {
+        "draft": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "mare": [
+          -5.0,
+          1.0,
+          0.95,
+          -6.0
+        ],
+        "stallion": [
+          -2.0,
+          -2.0,
+          0.98,
+          -6.0
+        ],
+        "filly": [
+          -5.0,
+          2.0,
+          0.83,
+          -8.0
+        ],
+        "child-colt": [
+          -3.0,
+          3.5,
+          0.83,
+          -8.0
+        ],
+        "teen-mare": [
+          -5.0,
+          3.0,
+          0.91,
+          -6.0
+        ],
+        "teen-stallion": [
+          0.0,
+          2.0,
+          0.87,
+          0.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-ygp-mane-front",
+    "label": "大梨背头卷刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-ygp-mane-front.svg",
+    "viewBox": [
+      -185.0,
+      -196.0,
+      121.0,
+      77.0
+    ],
+    "anchor": [
+      -120.0,
+      -152.0
+    ],
+    "targetWidth": 75.62,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#83582e"
+      ],
+      "primaryOutline": [
+        "#614027"
+      ],
+      "secondary": [
+        "#ac6d28"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "bases-3q/stallion/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-ygp-mane-back",
+    "label": "大梨波浪后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-ygp-mane-back.svg",
+    "viewBox": [
+      -108.0,
+      -183.0,
+      68.0,
+      127.0
+    ],
+    "anchor": [
+      -70.0,
+      -124.0
+    ],
+    "targetWidth": 42.5,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#83582e"
+      ],
+      "primaryOutline": [
+        "#614027"
+      ],
+      "secondary": [
+        "#ac6d28"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "bases-3q/stallion/mane-back-3q.svg",
+      "nativeSpace": true,
+      "layerOverride": "default"
+    }
+  },
+  {
+    "id": "s7-ygp-tail",
+    "label": "大梨短卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-ygp-tail.svg",
+    "viewBox": [
+      11.0,
+      -64.0,
+      103.0,
+      113.0
+    ],
+    "anchor": [
+      72.0,
+      -14.0
+    ],
+    "targetWidth": 64.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#ac6d28"
+      ],
+      "primaryOutline": [
+        "#614027",
+        "#83582e"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-burntoak-mane-front",
+    "label": "橡木硬朗前鬃",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-burntoak-mane-front.svg",
+    "viewBox": [
+      -174.0,
+      -209.0,
+      136.0,
+      119.0
+    ],
+    "anchor": [
+      -120.0,
+      -152.0
+    ],
+    "targetWidth": 85.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#b4b4b4"
+      ],
+      "primaryOutline": [
+        "#828282"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "s7-burntoak-mane-front-3q.svg",
+      "viewBox": [
+        -176.54,
+        -201.75,
+        118.97,
+        83.53
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#b4b4b4"
+        ],
+        "primaryOutline": [
+          "#828282"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-burntoak-mane-back",
+    "label": "橡木浓密后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-burntoak-mane-back.svg",
+    "viewBox": [
+      -85.0,
+      -119.0,
+      40.0,
+      68.0
+    ],
+    "anchor": [
+      -70.0,
+      -124.0
+    ],
+    "targetWidth": 25.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#b4b4b4"
+      ],
+      "primaryOutline": [
+        "#828282"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "s7-burntoak-mane-back-3q.svg",
+      "viewBox": [
+        -92.65,
+        -156.8,
+        57.05,
+        112.4
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#b4b4b4"
+        ],
+        "primaryOutline": [
+          "#828282"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-burntoak-tail",
+    "label": "橡木粗犷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-burntoak-tail.svg",
+    "viewBox": [
+      9.0,
+      -63.0,
+      75.0,
+      85.0
+    ],
+    "anchor": [
+      72.0,
+      -14.0
+    ],
+    "targetWidth": 46.88,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#b4b4b4"
+      ],
+      "primaryOutline": [
+        "#828282"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "baseOffsets": {
+      "stallion": [
+        8.0,
+        2.0,
+        1.12
+      ],
+      "draft": [
+        6.0,
+        4.0,
+        1.12
+      ]
+    }
+  },
+  {
+    "id": "s7-burntoak-bandana",
+    "label": "西部方巾领结",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "s7-burntoak-bandana.svg",
+    "viewBox": [
+      -142.0,
+      -56.0,
+      88.0,
+      85.0
+    ],
+    "anchor": [
+      -82.0,
+      -42.0
+    ],
+    "targetWidth": 55.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#677ac7"
+      ],
+      "primaryOutline": [
+        "#465888"
+      ]
+    },
+    "baseOffsets": {
+      "stallion": [
+        0,
+        0,
+        1.0,
+        0
+      ],
+      "draft": [
+        -1,
+        2,
+        1.12,
+        0
+      ],
+      "mare": [
+        0,
+        1,
+        0.86,
+        -6
+      ],
+      "filly": [
+        2,
+        2,
+        0.58,
+        -6
+      ],
+      "teen-mare": [
+        1,
+        2,
+        0.76,
+        -6
+      ],
+      "teen-stallion": [
+        0,
+        2,
+        0.88,
+        -2
+      ],
+      "child-colt": [
+        0.0,
+        1.0,
+        0.58,
+        -6
+      ]
+    },
+    "layerOverride": "above-mane",
+    "variant3q": {
+      "file": "s7-burntoak-bandana-3q.svg",
+      "viewBox": [
+        -121.0,
+        -24.0,
+        47.0,
+        54.0
+      ],
+      "anchor": [
+        -82.0,
+        -42.0
+      ],
+      "targetWidth": 29.38,
+      "layerOverride": "above-mane",
+      "baseOffsets": {
+        "stallion": [
+          -4.0,
+          -7.0,
+          1.0
+        ],
+        "draft": [
+          -4.0,
+          -5.0,
+          1.12
+        ],
+        "mare": [
+          -5.0,
+          -5.0,
+          0.86
+        ],
+        "filly": [
+          -3.0,
+          -4.0,
+          0.64
+        ],
+        "child-colt": [
+          -4.0,
+          -4.0,
+          0.64
+        ],
+        "teen-mare": [
+          -4.0,
+          -5.0,
+          0.78
+        ],
+        "teen-stallion": [
+          -3.0,
+          -5.0,
+          0.88
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pearstal-mane-front",
+    "label": "梨园公马蓬松刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-pearstal-mane-front.svg",
+    "viewBox": [
+      -200.0,
+      -186.0,
+      142.0,
+      90.0
+    ],
+    "anchor": [
+      -120.0,
+      -152.0
+    ],
+    "targetWidth": 88.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f0d957"
+      ],
+      "primaryOutline": [
+        "#d6a229"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "s7-pearstal-mane-front-3q.svg",
+      "viewBox": [
+        -189.73,
+        -183.24,
+        125.83,
+        90.64
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#f0d957"
+        ],
+        "primaryOutline": [
+          "#d6a229"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pearstal-mane-back",
+    "label": "梨园公马尖后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-pearstal-mane-back.svg",
+    "viewBox": [
+      -82.0,
+      -154.0,
+      47.0,
+      101.0
+    ],
+    "anchor": [
+      -70.0,
+      -124.0
+    ],
+    "targetWidth": 29.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f0d957"
+      ],
+      "primaryOutline": [
+        "#d6a229"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ],
+    "variant3q": {
+      "file": "s7-pearstal-mane-back-3q.svg",
+      "viewBox": [
+        -85.96,
+        -132.76,
+        41.35,
+        78.57
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#f0d957"
+        ],
+        "primaryOutline": [
+          "#d6a229"
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pearstal-tail",
+    "label": "梨园公马蓬松尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-pearstal-tail.svg",
+    "viewBox": [
+      8.0,
+      -66.0,
+      79.0,
+      54.0
+    ],
+    "anchor": [
+      72.0,
+      -14.0
+    ],
+    "targetWidth": 49.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f0d957"
+      ],
+      "primaryOutline": [
+        "#d6a229"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-ab-mane-front",
+    "label": "苹果丽丽刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7-ab-mane-front.svg",
+    "viewBox": [
+      -122.0,
+      -88.0,
+      126.0,
+      120.0
+    ],
+    "anchor": [
+      -60.0,
+      -68.0
+    ],
+    "targetWidth": 82.53,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74160"
+      ],
+      "primaryOutline": [
+        "#c62452"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "variant3q": {
+      "file": "bases-3q/filly/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-ab-mane-back",
+    "label": "苹果丽丽波浪后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7-ab-mane-back.svg",
+    "viewBox": [
+      -40.0,
+      -6.0,
+      54.0,
+      77.0
+    ],
+    "anchor": [
+      -18.0,
+      -46.0
+    ],
+    "targetWidth": 35.37,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74160"
+      ],
+      "primaryOutline": [
+        "#c62452",
+        "#c41e5a"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ],
+    "variant3q": {
+      "file": "bases-3q/filly/mane-back-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7-ab-tail",
+    "label": "苹果丽丽俏皮尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7-ab-tail.svg",
+    "viewBox": [
+      22.0,
+      -9.0,
+      99.0,
+      127.0
+    ],
+    "anchor": [
+      54.0,
+      48.0
+    ],
+    "targetWidth": 64.84,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f74160"
+      ],
+      "primaryOutline": [
+        "#c62452",
+        "#c41e5a"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-ab-bow",
+    "label": "丽丽大蝴蝶结",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-ab-bow.svg",
+    "viewBox": [
+      -32.0,
+      -143.0,
+      104.0,
+      125.0
+    ],
+    "anchor": [
+      -44.0,
+      -72.0
+    ],
+    "targetWidth": 68.12,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f46091"
+      ],
+      "primaryOutline": [
+        "#c92866"
+      ],
+      "secondary": [
+        "#ed438d"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        0,
+        0,
+        1.0,
+        0
+      ],
+      "mare": [
+        -5,
+        6,
+        0.82,
+        0
+      ],
+      "stallion": [
+        -5,
+        8,
+        0.84,
+        0
+      ],
+      "draft": [
+        -4,
+        9,
+        0.88,
+        0
+      ],
+      "teen-mare": [
+        -5,
+        6,
+        0.78,
+        0
+      ],
+      "teen-stallion": [
+        -5,
+        8,
+        0.76,
+        0
+      ],
+      "child-colt": [
+        0.5,
+        1.0,
+        1.0,
+        0
+      ]
+    },
+    "variant3q": {
+      "file": "s7-ab-bow-3q.svg",
+      "viewBox": [
+        -41.0,
+        -143.0,
+        117.0,
+        121.0
+      ],
+      "anchor": [
+        -44.0,
+        -72.0
+      ],
+      "targetWidth": 76.64,
+      "baseOffsets": {
+        "filly": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "child-colt": [
+          1.0,
+          2.0,
+          0.98
+        ],
+        "mare": [
+          -4.0,
+          5.0,
+          0.84
+        ],
+        "stallion": [
+          -4.0,
+          7.0,
+          0.86
+        ],
+        "draft": [
+          -3.0,
+          8.0,
+          0.88
+        ],
+        "teen-mare": [
+          -4.0,
+          5.0,
+          0.8
+        ],
+        "teen-stallion": [
+          0.0,
+          10.0,
+          0.78
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-ab-saddlebag",
+    "label": "小马鞍包",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "s7-ab-saddlebag.svg",
+    "viewBox": [
+      -25.0,
+      27.0,
+      61.0,
+      70.0
+    ],
+    "anchor": [
+      -16.0,
+      46.0
+    ],
+    "targetWidth": 39.95,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#acd075"
+      ],
+      "primaryOutline": [
+        "#739232"
+      ],
+      "secondary": [
+        "#249f9f"
+      ],
+      "accent": [
+        "#846c48",
+        "#ca9b71",
+        "#f4c451"
+      ]
+    },
+    "baseOffsets": {
+      "filly": [
+        11,
+        9,
+        0.757,
+        0
+      ],
+      "mare": [
+        24,
+        10,
+        0.96,
+        0
+      ],
+      "stallion": [
+        35,
+        14,
+        1.06,
+        0
+      ],
+      "draft": [
+        37,
+        14,
+        1.14,
+        0
+      ],
+      "teen-mare": [
+        21,
+        9,
+        0.88,
+        0
+      ],
+      "teen-stallion": [
+        31,
+        13,
+        0.94,
+        0
+      ],
+      "child-colt": [
+        9.0,
+        8.0,
+        0.757,
+        0
+      ]
+    },
+    "rigBone": "torso"
+  },
+  {
+    "id": "s7-pear-ear-flower",
+    "label": "耳侧小黄花",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-pear-ear-flower.svg",
+    "viewBox": [
+      -77.0,
+      -119.0,
+      32.0,
+      41.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 21.44,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fcdb4e"
+      ],
+      "primaryOutline": [
+        "#e0b936",
+        "#c49322"
+      ],
+      "secondary": [
+        "#ffc125"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0,
+        0,
+        1.0,
+        0
+      ],
+      "stallion": [
+        2,
+        8,
+        1.04,
+        0
+      ],
+      "draft": [
+        2,
+        9,
+        1.06,
+        0
+      ],
+      "filly": [
+        0,
+        7,
+        0.86,
+        0
+      ],
+      "teen-mare": [
+        0,
+        4,
+        0.95,
+        0
+      ],
+      "teen-stallion": [
+        1,
+        8,
+        0.88,
+        0
+      ],
+      "child-colt": [
+        0.5,
+        8.0,
+        0.86,
+        0
+      ]
+    },
+    "layerOverride": "above-ear",
+    "variant3q": {
+      "file": "s7-pear-ear-flower-3q.svg",
+      "viewBox": [
+        -76.0,
+        -119.0,
+        40.0,
+        40.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 26.8,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          2.0,
+          7.0,
+          1.04
+        ],
+        "draft": [
+          2.0,
+          8.0,
+          1.06
+        ],
+        "filly": [
+          1.0,
+          6.0,
+          0.86
+        ],
+        "child-colt": [
+          1.0,
+          7.0,
+          0.86
+        ],
+        "teen-mare": [
+          0.0,
+          3.0,
+          0.95
+        ],
+        "teen-stallion": [
+          4.0,
+          10.0,
+          0.88
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pear-buttercups",
+    "label": "满鬓毛茛花环",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-pear-buttercups.svg",
+    "viewBox": [
+      -177.0,
+      -161.0,
+      133.0,
+      81.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 89.11,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f3e85c",
+        "#e4d045"
+      ],
+      "primaryOutline": [
+        "#536020",
+        "#859625",
+        "#697928",
+        "#d5c245",
+        "#c49322",
+        "#aab522"
+      ],
+      "secondary": [
+        "#e0be36",
+        "#e6c822"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        0,
+        4,
+        1.0,
+        0
+      ],
+      "stallion": [
+        4,
+        9,
+        0.94,
+        0
+      ],
+      "draft": [
+        6,
+        9,
+        0.98,
+        0
+      ],
+      "filly": [
+        5,
+        7,
+        0.78,
+        0
+      ],
+      "teen-mare": [
+        2,
+        5,
+        0.92,
+        0
+      ],
+      "teen-stallion": [
+        3,
+        7,
+        0.86,
+        0
+      ],
+      "child-colt": [
+        5.5,
+        8.0,
+        0.78,
+        0
+      ]
+    },
+    "layerOverride": "above-ear",
+    "variant3q": {
+      "file": "s7-pear-buttercups-3q.svg",
+      "viewBox": [
+        -174.0,
+        -161.0,
+        189.0,
+        151.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 126.63,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "stallion": [
+          3.0,
+          6.0,
+          0.96
+        ],
+        "draft": [
+          5.0,
+          7.0,
+          1.0
+        ],
+        "filly": [
+          2.0,
+          5.0,
+          0.8
+        ],
+        "child-colt": [
+          2.0,
+          6.0,
+          0.8
+        ],
+        "teen-mare": [
+          1.0,
+          3.0,
+          0.92
+        ],
+        "teen-stallion": [
+          5.0,
+          9.0,
+          0.86
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pear-buttercups-full",
+    "label": "金梨满鬓毛茛花环(全套)",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-pear-buttercups-full.svg",
+    "viewBox": [
+      -181.0,
+      -159.0,
+      197.0,
+      226.0
+    ],
+    "anchor": [
+      -68.0,
+      -108.0
+    ],
+    "targetWidth": 131.99,
+    "baseTypes": [
+      "mare"
+    ],
+    "layerOverride": "above-ear",
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        -1.5,
+        0.96,
+        0
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 713_C28 complete Pear Butter buttercups wreath (crown + YAP_manecomp + YAP_Hair_1_comp blossoms)."
+    },
+    "colorMap": {
+      "primary": [
+        "#f3e85c",
+        "#e4d045"
+      ],
+      "primaryOutline": [
+        "#536020",
+        "#859625",
+        "#697928",
+        "#d5c245",
+        "#c49322",
+        "#aab522"
+      ],
+      "secondary": [
+        "#e0be36",
+        "#e6c822"
+      ]
+    },
+    "variant3q": {
+      "file": "s7-pear-buttercups-3q.svg",
+      "viewBox": [
+        -174.0,
+        -161.0,
+        189.0,
+        151.0
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 126.63,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-pear-winter-scarf",
+    "label": "金梨冬季条纹围巾",
+    "category": "accessory",
+    "slot": "neck",
+    "file": "s7-pear-winter-scarf.svg",
+    "viewBox": [
+      -49.0,
+      -74.0,
+      200.0,
+      212.0
+    ],
+    "anchor": [
+      83.0,
+      -35.84
+    ],
+    "targetWidth": 67.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#e7f5ed"
+      ],
+      "primaryOutline": [
+        "#aeddbe",
+        "#63b695"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        11,
+        2,
+        0.76,
+        0
+      ],
+      "stallion": [
+        13,
+        6,
+        0.94,
+        -4
+      ],
+      "draft": [
+        14,
+        4,
+        1.02,
+        -4
+      ],
+      "filly": [
+        6,
+        -1,
+        0.54,
+        0
+      ],
+      "teen-mare": [
+        10,
+        2,
+        0.66,
+        0
+      ],
+      "teen-stallion": [
+        11,
+        5,
+        0.78,
+        -2
+      ],
+      "child-colt": [
+        4.0,
+        -2.0,
+        0.54,
+        0
+      ]
+    },
+    "layerOverride": "above-mane",
+    "variant3q": {
+      "file": "s7-pear-winter-scarf-3q.svg",
+      "viewBox": [
+        -49.0,
+        -74.0,
+        200.0,
+        212.0
+      ],
+      "anchor": [
+        83.0,
+        -35.84
+      ],
+      "targetWidth": 67.0,
+      "layerOverride": "above-mane",
+      "baseOffsets": {
+        "mare": [
+          11,
+          2,
+          0.76,
+          0
+        ],
+        "stallion": [
+          13,
+          6,
+          0.94,
+          -4
+        ],
+        "draft": [
+          14,
+          4,
+          1.02,
+          -4
+        ],
+        "filly": [
+          6,
+          -1,
+          0.54,
+          0
+        ],
+        "teen-mare": [
+          10,
+          2,
+          0.66,
+          0
+        ],
+        "teen-stallion": [
+          11,
+          5,
+          0.78,
+          -2
+        ],
+        "child-colt": [
+          4.0,
+          -2.0,
+          0.54,
+          0
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-chef-hat",
+    "label": "高顶厨师帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "s7-chef-hat.svg",
+    "viewBox": [
+      -104.0,
+      -137.0,
+      160.0,
+      121.0
+    ],
+    "anchor": [
+      -24.0,
+      -30.52
+    ],
+    "targetWidth": 62.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "baseOffsets": {
+      "mare": [
+        -6,
+        9,
+        1.02,
+        0
+      ],
+      "stallion": [
+        -6,
+        11,
+        1.08,
+        0
+      ],
+      "draft": [
+        -6,
+        12,
+        1.18,
+        0
+      ],
+      "filly": [
+        -5,
+        9,
+        0.88,
+        0
+      ],
+      "teen-mare": [
+        -6,
+        9,
+        0.96,
+        0
+      ],
+      "teen-stallion": [
+        -6,
+        10,
+        0.98,
+        0
+      ],
+      "child-colt": [
+        -4.5,
+        10.0,
+        0.88,
+        0
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#efede8"
+      ],
+      "primaryOutline": [
+        "#b5afa9"
+      ]
+    },
+    "layerOverride": "above-ear",
+    "variant3q": {
+      "file": "s7-chef-hat-3q.svg",
+      "viewBox": [
+        -85.0,
+        -131.0,
+        168.0,
+        132.0
+      ],
+      "anchor": [
+        -4.0,
+        -24.0
+      ],
+      "targetWidth": 65.0,
+      "layerOverride": "above-ear",
+      "baseOffsets": {
+        "mare": [
+          -2.0,
+          14.0,
+          0.98
+        ],
+        "stallion": [
+          -1.0,
+          16.0,
+          1.04
+        ],
+        "draft": [
+          0.0,
+          18.0,
+          1.12
+        ],
+        "filly": [
+          -2.0,
+          14.0,
+          0.84
+        ],
+        "child-colt": [
+          -1.0,
+          15.0,
+          0.84
+        ],
+        "teen-mare": [
+          -2.0,
+          14.0,
+          0.92
+        ],
+        "teen-stallion": [
+          2.0,
+          18.0,
+          0.92
+        ]
+      }
+    }
+  },
+  {
+    "id": "s7-cm-pear-butter",
+    "label": "金梨果酱罐",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-butter.svg",
+    "viewBox": [
+      -7.0,
+      -16.0,
+      25.0,
+      32.0
+    ],
+    "anchor": [
+      5.5,
+      0.0
+    ],
+    "targetWidth": 20.31,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#99c0c4",
+        "#eeffff"
+      ],
+      "secondary": [
+        "#ffcc93"
+      ],
+      "accent": [
+        "#bbd43a",
+        "#e05045",
+        "#c4372d",
+        "#e86960"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-apple-bloom",
+    "label": "可爱军团苹果盾",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-apple-bloom.svg",
+    "viewBox": [
+      -15.0,
+      -12.0,
+      29.0,
+      29.0
+    ],
+    "anchor": [
+      -0.5,
+      2.5
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#a83267",
+        "#bf5d95"
+      ],
+      "secondary": [
+        "#f6b8d2",
+        "#f74160"
+      ],
+      "accent": [
+        "#9e279b",
+        "#ff40fb"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-granny",
+    "label": "经典苹果派",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-granny.svg",
+    "viewBox": [
+      -21.0,
+      -17.0,
+      38.0,
+      34.0
+    ],
+    "anchor": [
+      -2.0,
+      0.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fcba63"
+      ],
+      "primaryOutline": [
+        "#ba8247",
+        "#e6a95a",
+        "#d49853"
+      ],
+      "secondary": [
+        "#a5b0a0",
+        "#9ba697",
+        "#b3bfae"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-burnt-oak",
+    "label": "橡树叶徽章",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-burnt-oak.svg",
+    "viewBox": [
+      -20.0,
+      -26.0,
+      31.0,
+      42.0
+    ],
+    "anchor": [
+      -4.5,
+      -5.0
+    ],
+    "targetWidth": 19.19,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#9c8367"
+      ],
+      "primaryOutline": [
+        "#423c35",
+        "#867057"
+      ],
+      "secondary": [
+        "#9a9c67",
+        "#ada47e",
+        "#988d61"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-01",
+    "label": "梨子布丁",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-01.svg",
+    "viewBox": [
+      -15.0,
+      -16.0,
+      30.0,
+      32.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 24.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#ecda74"
+      ],
+      "primaryOutline": [
+        "#6d4b37",
+        "#94841c",
+        "#c2964a",
+        "#a89c7d"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-02",
+    "label": "粉樱梨花",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-02.svg",
+    "viewBox": [
+      -19.0,
+      -19.0,
+      38.0,
+      38.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#fa93a6"
+      ],
+      "secondary": [
+        "#8aa273"
+      ],
+      "accent": [
+        "#ffcc00"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-03",
+    "label": "抹茶梨杯蛋糕",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-03.svg",
+    "viewBox": [
+      -15.0,
+      -19.0,
+      30.0,
+      38.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 20.53,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#c3dc61"
+      ],
+      "primaryOutline": [
+        "#776a39",
+        "#61562b",
+        "#66b82f",
+        "#837640"
+      ],
+      "secondary": [
+        "#3b792d"
+      ],
+      "accent": [
+        "#483f30"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-04",
+    "label": "奶油梨蛋糕",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-04.svg",
+    "viewBox": [
+      -16.0,
+      -19.0,
+      32.0,
+      39.0
+    ],
+    "anchor": [
+      0.0,
+      0.5
+    ],
+    "targetWidth": 21.33,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#d7d05e"
+      ],
+      "primaryOutline": [
+        "#927f4b",
+        "#b3ab2e",
+        "#9b9443",
+        "#6c5c3d"
+      ],
+      "secondary": [
+        "#d4c188",
+        "#6e5747"
+      ],
+      "accent": [
+        "#3b792d"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-05",
+    "label": "青柠梨叶花",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-05.svg",
+    "viewBox": [
+      -16.0,
+      -20.0,
+      32.0,
+      40.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 20.8,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#2b8560"
+      ],
+      "secondary": [
+        "#67d4a7"
+      ],
+      "accent": [
+        "#4996c2"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-06",
+    "label": "双梨果实",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-06.svg",
+    "viewBox": [
+      -14.0,
+      -20.0,
+      28.0,
+      40.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 18.2,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#87923d",
+        "#75882a"
+      ],
+      "primaryOutline": [
+        "#6c5c3d"
+      ],
+      "secondary": [
+        "#5d882a",
+        "#51af42"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-07",
+    "label": "双味小蛋糕",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-07.svg",
+    "viewBox": [
+      -18.0,
+      -18.0,
+      36.0,
+      36.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#f0e9bb"
+      ],
+      "primaryOutline": [
+        "#4a321e",
+        "#604834",
+        "#9b7d55"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-pear-08",
+    "label": "金梨烤派",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-pear-08.svg",
+    "viewBox": [
+      -18.0,
+      -12.0,
+      36.0,
+      24.0
+    ],
+    "anchor": [
+      0.0,
+      0.0
+    ],
+    "targetWidth": 26.0,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#6a6b69"
+      ],
+      "secondary": [
+        "#d7b15f",
+        "#ae8b40",
+        "#443622"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-bright-mac",
+    "label": "辉麦星辉青苹果",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-bright-mac.svg",
+    "viewBox": [
+      -28.0,
+      -31.0,
+      61.0,
+      66.0
+    ],
+    "anchor": [
+      2.5,
+      2.0
+    ],
+    "targetWidth": 25.88,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 official DHX studio rig."
+    },
+    "colorMap": {
+      "primary": [
+        "#a6d96c"
+      ],
+      "primaryOutline": [
+        "#67963d",
+        "#4f7234"
+      ],
+      "secondary": [
+        "#fdeac4",
+        "#f4b800",
+        "#65482e",
+        "#ffffea",
+        "#8e744f"
+      ]
+    }
+  },
+  {
+    "id": "s7-cm-young-grand-pear",
+    "label": "年轻大梨青梨标",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "s7-cm-young-grand-pear.svg",
+    "viewBox": [
+      -17.0,
+      -31.0,
+      30.0,
+      43.0
+    ],
+    "anchor": [
+      -2.0,
+      -9.5
+    ],
+    "targetWidth": 18.14,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 713_C04 YGP_CutieMark f=1 single large green pear."
+    },
+    "colorMap": {
+      "primary": [
+        "#5bb93c"
+      ],
+      "primaryOutline": [
+        "#538938"
+      ],
+      "secondary": [
+        "#ebf2d2",
+        "#b4ac49"
+      ]
+    }
+  },
+  {
+    "id": "s7-mouth-stallion-open",
+    "label": "公马张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-open.svg",
+    "viewBox": [
+      -191.0,
+      -132.0,
+      111.0,
+      89.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 69.38,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@3."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion-laugh",
+    "label": "公马大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-laugh.svg",
+    "viewBox": [
+      -193.0,
+      -133.0,
+      113.0,
+      97.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 70.62,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@5."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion-grin",
+    "label": "公马露齿笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-grin.svg",
+    "viewBox": [
+      -190.0,
+      -132.0,
+      110.0,
+      85.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 68.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@14."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion-pout",
+    "label": "公马嘟嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-pout.svg",
+    "viewBox": [
+      -190.0,
+      -131.0,
+      110.0,
+      80.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 68.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@40."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion-blep",
+    "label": "公马吐舌",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-blep.svg",
+    "viewBox": [
+      -190.0,
+      -132.0,
+      110.0,
+      85.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 68.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@23."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-stallion-sad-open",
+    "label": "公马委屈张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-stallion-sad-open.svg",
+    "viewBox": [
+      -190.0,
+      -132.0,
+      110.0,
+      85.0
+    ],
+    "anchor": [
+      -135.0,
+      -91.0
+    ],
+    "targetWidth": 68.75,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C04_Younger_Grand_Pear.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~YGP_Character@110 -> ~YGP_Head@110 -> YGP_Mouth_side@41."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f7d673"
+      ],
+      "coatOutline": [
+        "#ba8f36"
+      ]
+    },
+    "baseTypes": [
+      "stallion"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-open",
+    "label": "辉麦张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-open.svg",
+    "viewBox": [
+      -135.0,
+      -139.0,
+      102.0,
+      86.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 57.63,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@3."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-laugh",
+    "label": "辉麦大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-laugh.svg",
+    "viewBox": [
+      -134.0,
+      -139.0,
+      101.0,
+      86.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 57.06,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@5."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-grin",
+    "label": "辉麦露齿笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-grin.svg",
+    "viewBox": [
+      -136.0,
+      -139.0,
+      103.0,
+      86.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 58.19,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@14."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-pout",
+    "label": "辉麦嘟嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-pout.svg",
+    "viewBox": [
+      -136.0,
+      -139.0,
+      103.0,
+      87.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 58.19,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@40."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-blep",
+    "label": "辉麦吐舌",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-blep.svg",
+    "viewBox": [
+      -136.0,
+      -139.0,
+      103.0,
+      86.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 58.19,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@23."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-draft-sad-open",
+    "label": "辉麦委屈张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-draft-sad-open.svg",
+    "viewBox": [
+      -137.0,
+      -139.0,
+      104.0,
+      86.0
+    ],
+    "anchor": [
+      -83.0,
+      -97.5
+    ],
+    "targetWidth": 58.76,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C16_Young_Adult_Bright_Mac.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: BRM_Character@110 -> BRM_Head@110 -> BRM_Mouth_Side3@41."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ],
+      "fetlock": [
+        "#d5bf97"
+      ]
+    },
+    "baseTypes": [
+      "draft"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-open",
+    "label": "幼马张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-open.svg",
+    "viewBox": [
+      -106.0,
+      1.0,
+      67.0,
+      41.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.89,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@3."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-laugh",
+    "label": "幼马大笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-laugh.svg",
+    "viewBox": [
+      -107.0,
+      1.0,
+      68.0,
+      43.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 44.54,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@5."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-grin",
+    "label": "幼马露齿笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-grin.svg",
+    "viewBox": [
+      -106.0,
+      1.0,
+      67.0,
+      41.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.89,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@15."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-pout",
+    "label": "幼马嘟嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-pout.svg",
+    "viewBox": [
+      -106.0,
+      1.0,
+      67.0,
+      39.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.89,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@40."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-blep",
+    "label": "幼马吐舌",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-blep.svg",
+    "viewBox": [
+      -106.0,
+      1.0,
+      67.0,
+      41.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.89,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@23."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  },
+  {
+    "id": "s7-mouth-filly-sad-open",
+    "label": "幼马委屈张嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7-mouth-filly-sad-open.svg",
+    "viewBox": [
+      -106.0,
+      1.0,
+      67.0,
+      40.0
+    ],
+    "anchor": [
+      -72.0,
+      19.5
+    ],
+    "targetWidth": 43.89,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z (713_C01_Apple_Bloom_with_Saddle_Bags.fla)",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official S07E13 DHX studio mouth: ~AB_Character@204 -> ~AB_Head@104 -> AB_Mouth_side@42."
+    },
+    "inheritCoat": true,
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "coatOutline": [
+        "#dbc779"
+      ]
+    },
+    "baseTypes": [
+      "filly"
+    ]
+  }
+]

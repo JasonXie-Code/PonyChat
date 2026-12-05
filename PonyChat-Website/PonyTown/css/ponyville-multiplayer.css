@@ -1,0 +1,347 @@
+/* =========================================================================
+   Ponyville Multiplayer & Entry Auth Gate Overlay
+   ========================================================================= */
+
+#entry-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 35%, rgba(28, 38, 66, 0.72), rgba(10, 14, 24, 0.88));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+#entry-auth-overlay[hidden],
+#entry-auth-overlay:not(.open) {
+  display: none;
+}
+
+.auth-card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 22px 22px 20px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(28, 34, 52, 0.96), rgba(19, 24, 38, 0.97));
+  border: 1px solid rgba(198, 220, 255, 0.24);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #f4f7ff;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+
+.auth-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #dce6ff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.auth-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.auth-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8ce8ff;
+  background: rgba(82, 186, 255, 0.16);
+  border: 1px solid rgba(140, 232, 255, 0.28);
+  margin-bottom: 8px;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #fff8e6;
+}
+
+.auth-sub {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: rgba(220, 232, 255, 0.78);
+  line-height: 1.45;
+}
+
+.auth-online-hint {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: #9ff5c4;
+}
+
+.auth-quick-box {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(114, 198, 255, 0.12);
+  border: 1px solid rgba(140, 224, 255, 0.30);
+}
+
+.auth-quick-label {
+  font-size: 12px;
+  color: rgba(226, 240, 255, 0.85);
+  margin-bottom: 8px;
+}
+
+.auth-quick-label strong {
+  color: #ffe985;
+}
+
+.auth-quick-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #cde0ff;
+  margin: 0 0 8px;
+}
+
+.auth-field {
+  margin-bottom: 10px;
+}
+
+.auth-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(206, 224, 255, 0.22);
+  background: rgba(11, 16, 28, 0.72);
+  color: #ffffff;
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-input:focus {
+  border-color: #88cfff;
+  box-shadow: 0 0 0 2px rgba(136, 207, 255, 0.22);
+}
+
+.auth-error {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #ffd0d6;
+  background: rgba(235, 68, 90, 0.18);
+  border: 1px solid rgba(255, 118, 136, 0.34);
+}
+
+.auth-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+}
+
+.auth-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.auth-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.auth-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-btn-primary {
+  background: linear-gradient(135deg, #6c7bff, #9a6bff);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(112, 116, 255, 0.34);
+}
+
+.auth-btn-guest {
+  background: rgba(255, 255, 255, 0.10);
+  color: #eaf2ff;
+  border: 1px solid rgba(210, 228, 255, 0.24);
+}
+
+.auth-btn-subtle {
+  width: auto;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6e4ff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+  color: rgba(206, 222, 255, 0.52);
+  font-size: 11.5px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(206, 222, 255, 0.16);
+}
+
+.auth-guest-note {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: rgba(255, 214, 150, 0.85);
+  line-height: 1.4;
+}
+
+/* HUD Online / Account Pill & Multiplayer Drawer */
+#mp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+#mp-status-pill .mp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8896b3;
+  display: inline-block;
+}
+
+#mp-status-pill.online .mp-dot {
+  background: #4ef09a;
+  box-shadow: 0 0 6px rgba(78, 240, 154, 0.85);
+}
+
+#mp-status-pill.guest {
+  border-color: rgba(255, 212, 130, 0.38);
+}
+
+.mp-account-card {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(212, 228, 255, 0.16);
+  margin-bottom: 12px;
+}
+
+.mp-account-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff6d6;
+}
+
+.mp-account-meta {
+  font-size: 11.5px;
+  color: rgba(218, 232, 255, 0.76);
+  margin-top: 3px;
+}
+
+.mp-account-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mp-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mp-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(212, 228, 255, 0.12);
+}
+
+.mp-player-info {
+  min-width: 0;
+}
+
+.mp-player-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f4f8ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-player-sub {
+  font-size: 11px;
+  color: rgba(196, 214, 246, 0.72);
+}
+
+.mp-goto-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 224, 255, 0.34);
+  background: rgba(102, 198, 255, 0.16);
+  color: #c8f0ff;
+  font-size: 11.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mp-goto-btn:hover {
+  background: rgba(102, 198, 255, 0.28);
+}
+
+.mp-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(206, 220, 248, 0.65);
+}
+
+@media (max-height: 540px) {
+  .auth-card {
+    padding: 14px 16px;
+  }
+  .auth-title {
+    font-size: 17px;
+  }
+  .auth-header {
+    margin-bottom: 10px;
+  }
+  .auth-divider {
+    margin: 10px 0 8px;
+  }
+}

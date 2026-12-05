@@ -1,0 +1,582 @@
+[
+  {
+    "id": "s7b-eye-pear",
+    "label": "婴儿睫毛大眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7b-eye-pear.svg",
+    "viewBox": [
+      -65.0,
+      -50.0,
+      28.0,
+      32.0
+    ],
+    "anchor": [
+      -51.5,
+      -31.0
+    ],
+    "targetWidth": 32.2,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "iris": [
+        "#43859a",
+        "#14289a"
+      ]
+    }
+  },
+  {
+    "id": "s7b-mouth-pear-0",
+    "label": "婴儿微笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-0.svg",
+    "viewBox": [
+      -79.0,
+      -27.0,
+      51.0,
+      24.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 58.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e",
+        "#dbc779"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-mouth-pear-2",
+    "label": "婴儿抿嘴笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-2.svg",
+    "viewBox": [
+      -79.0,
+      -28.0,
+      51.0,
+      25.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 58.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-mouth-pear-5",
+    "label": "婴儿张嘴笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-5.svg",
+    "viewBox": [
+      -80.0,
+      -30.0,
+      52.0,
+      28.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 59.8,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e",
+        "#dbc779"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-mouth-pear-12",
+    "label": "婴儿嘟嘴",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-12.svg",
+    "viewBox": [
+      -79.0,
+      -28.0,
+      51.0,
+      25.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 58.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-mouth-pear-19",
+    "label": "婴儿开心笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-19.svg",
+    "viewBox": [
+      -79.0,
+      -29.0,
+      51.0,
+      26.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 58.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-mouth-pear-23",
+    "label": "婴儿吐舌笑",
+    "category": "face",
+    "slot": "mouth",
+    "file": "s7b-mouth-pear-23.svg",
+    "viewBox": [
+      -79.0,
+      -28.0,
+      51.0,
+      25.0
+    ],
+    "anchor": [
+      -53.5,
+      -15.0
+    ],
+    "targetWidth": 58.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#ffe7c1"
+      ],
+      "coatOutline": [
+        "#edb67e"
+      ]
+    },
+    "inheritCoat": true
+  },
+  {
+    "id": "s7b-freckles-pear",
+    "label": "婴儿面颊雀斑",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "s7b-freckles-pear.svg",
+    "viewBox": [
+      -48.0,
+      -27.0,
+      18.0,
+      13.0
+    ],
+    "anchor": [
+      -39.5,
+      -17.0
+    ],
+    "targetWidth": 20.7,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#de9c5a"
+      ]
+    }
+  },
+  {
+    "id": "s7b-pear-mane-front",
+    "label": "梨果幼驹卷刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7b-pear-mane-front.svg",
+    "viewBox": [
+      -92.0,
+      -148.0,
+      128.0,
+      101.0
+    ],
+    "anchor": [
+      -47.5,
+      -67.0
+    ],
+    "targetWidth": 147.2,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "outline": [
+        "#f07e2b"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/baby-pear/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7b-pear-mane-back",
+    "label": "梨果幼驹后卷毛",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7b-pear-mane-back.svg",
+    "viewBox": [
+      -14.0,
+      -65.0,
+      38.0,
+      44.0
+    ],
+    "anchor": [
+      -19.5,
+      -55.0
+    ],
+    "targetWidth": 43.7,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "outline": [
+        "#f07e2b"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/baby-pear/mane-back-3q.svg",
+      "nativeSpace": true,
+      "layerOverride": "default"
+    }
+  },
+  {
+    "id": "s7b-pear-tail",
+    "label": "梨果幼驹卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7b-pear-tail.svg",
+    "viewBox": [
+      17.0,
+      -29.0,
+      40.0,
+      38.0
+    ],
+    "anchor": [
+      23.0,
+      -10.0
+    ],
+    "targetWidth": 46.0,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig PBBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#feae43"
+      ],
+      "outline": [
+        "#f07e2b"
+      ]
+    }
+  },
+  {
+    "id": "s7b-eye-mac",
+    "label": "婴儿圆润大眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "s7b-eye-mac.svg",
+    "viewBox": [
+      -64.0,
+      -45.0,
+      27.0,
+      27.0
+    ],
+    "anchor": [
+      -51.5,
+      -31.0
+    ],
+    "targetWidth": 31.05,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig BMBF_Character f=116"
+    },
+    "colorMap": {
+      "coat": [
+        "#f4f49b"
+      ],
+      "iris": [
+        "#261e0d"
+      ]
+    }
+  },
+  {
+    "id": "s7b-freckles-mac",
+    "label": "婴儿鼻梁雀斑",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "s7b-freckles-mac.svg",
+    "viewBox": [
+      -73.0,
+      -37.0,
+      11.0,
+      11.0
+    ],
+    "anchor": [
+      -39.5,
+      -17.0
+    ],
+    "targetWidth": 12.65,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig BMBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#c8aa44"
+      ]
+    }
+  },
+  {
+    "id": "s7b-mac-mane-front",
+    "label": "麦穗幼驹翘刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "s7b-mac-mane-front.svg",
+    "viewBox": [
+      -91.0,
+      -116.0,
+      92.0,
+      58.0
+    ],
+    "anchor": [
+      -47.5,
+      -67.0
+    ],
+    "targetWidth": 105.8,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig BMBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "outline": [
+        "#c72327"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/baby-mac/mane-front-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7b-mac-mane-back",
+    "label": "麦穗幼驹后翘毛",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "s7b-mac-mane-back.svg",
+    "viewBox": [
+      -22.0,
+      -90.0,
+      44.0,
+      69.0
+    ],
+    "anchor": [
+      -19.5,
+      -55.0
+    ],
+    "targetWidth": 50.6,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig BMBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "outline": [
+        "#c72327"
+      ]
+    },
+    "variant3q": {
+      "file": "bases-3q/baby-mac/mane-back-3q.svg",
+      "nativeSpace": true
+    }
+  },
+  {
+    "id": "s7b-mac-tail",
+    "label": "麦穗幼驹短翘尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "s7b-mac-tail.svg",
+    "viewBox": [
+      16.0,
+      -36.0,
+      36.0,
+      49.0
+    ],
+    "anchor": [
+      23.0,
+      -10.0
+    ],
+    "targetWidth": 41.4,
+    "baseTypes": [
+      "baby-pear",
+      "baby-mac"
+    ],
+    "source": {
+      "path": "g4-assets-raw/animation-sources/s07e13-the-perfect-pear-assets.7z",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "S07E13 foal rig BMBF_Character f=116"
+    },
+    "colorMap": {
+      "primary": [
+        "#f74246"
+      ],
+      "outline": [
+        "#c72327"
+      ]
+    }
+  }
+]

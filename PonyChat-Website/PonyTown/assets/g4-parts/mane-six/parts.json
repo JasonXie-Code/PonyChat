@@ -1,0 +1,2118 @@
+[
+  {
+    "id": "unicorn-horn-standard",
+    "label": "标准独角兽角",
+    "category": "horn",
+    "slot": "horn",
+    "file": "unicorn-horn-standard.svg",
+    "viewBox": [
+      -547.0,
+      -358.0,
+      43.0,
+      49.0
+    ],
+    "anchor": [
+      -513.46,
+      -315.86
+    ],
+    "targetWidth": 24.0,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        5,
+        3,
+        1.12
+      ],
+      "stallion": [
+        9,
+        4,
+        1.155
+      ],
+      "draft": [
+        6,
+        2,
+        1.21
+      ],
+      "filly": [
+        4.0,
+        2.0,
+        0.82
+      ],
+      "teen-mare": [
+        5,
+        3,
+        1.04
+      ],
+      "teen-stallion": [
+        8,
+        4,
+        1.02
+      ],
+      "child-colt": [
+        1.5,
+        -8.5,
+        0.78
+      ]
+    },
+    "colorMap": {
+      "coat": [
+        "#d19fe4"
+      ],
+      "coatOutline": [
+        "#a66bbf"
+      ],
+      "groove": [
+        "#795b8a"
+      ]
+    }
+  },
+  {
+    "id": "alicorn-horn-royal",
+    "label": "皇家天角兽长角",
+    "category": "horn",
+    "slot": "horn",
+    "file": "alicorn-horn-royal.svg",
+    "viewBox": [
+      -547.0,
+      -358.0,
+      43.0,
+      49.0
+    ],
+    "anchor": [
+      -513.46,
+      -315.86
+    ],
+    "targetWidth": 30.0,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        3.5,
+        1.02
+      ],
+      "stallion": [
+        6,
+        6,
+        1.05
+      ],
+      "draft": [
+        6,
+        5,
+        1.08
+      ],
+      "filly": [
+        4,
+        5,
+        0.89
+      ],
+      "teen-mare": [
+        4,
+        5,
+        0.94
+      ],
+      "teen-stallion": [
+        6,
+        5,
+        0.94
+      ],
+      "child-colt": [
+        0.5,
+        -8.5,
+        0.86
+      ]
+    },
+    "colorMap": {
+      "coat": [
+        "#d19fe4"
+      ],
+      "coatOutline": [
+        "#a66bbf"
+      ],
+      "groove": [
+        "#795b8a"
+      ]
+    }
+  },
+  {
+    "id": "pegasus-wing-dynamic-back",
+    "label": "动感天马翼(远)",
+    "category": "wing",
+    "slot": "wing-back",
+    "file": "pegasus-wing-dynamic-back.svg",
+    "viewBox": [
+      -429.0,
+      -325.0,
+      85.0,
+      125.0
+    ],
+    "anchor": [
+      -408.0,
+      -217.0
+    ],
+    "targetWidth": 56.95,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_RD calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        -4,
+        -2,
+        1.0
+      ],
+      "stallion": [
+        -3,
+        0,
+        1.04
+      ],
+      "draft": [
+        -4,
+        -2,
+        1.06
+      ],
+      "filly": [
+        -3,
+        0,
+        0.8
+      ],
+      "teen-mare": [
+        -4.0,
+        -1.5,
+        0.95
+      ],
+      "teen-stallion": [
+        -3.5,
+        -0.5,
+        0.91
+      ],
+      "child-colt": [
+        -2.0,
+        1.0,
+        0.8
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#88c6eb"
+      ],
+      "secondary": [
+        "#6dabdc"
+      ]
+    }
+  },
+  {
+    "id": "pegasus-wing-dynamic-top",
+    "label": "动感天马翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "pegasus-wing-dynamic-top.svg",
+    "viewBox": [
+      -429.0,
+      -325.0,
+      85.0,
+      125.0
+    ],
+    "anchor": [
+      -408.0,
+      -217.0
+    ],
+    "targetWidth": 56.95,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_RD calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "linkedBack": "pegasus-wing-dynamic-back",
+    "baseOffsets": {
+      "mare": [
+        -4,
+        -2,
+        1.0
+      ],
+      "stallion": [
+        -3,
+        0,
+        1.04
+      ],
+      "draft": [
+        -4,
+        -2,
+        1.06
+      ],
+      "filly": [
+        -3,
+        0,
+        0.8
+      ],
+      "teen-mare": [
+        -4.0,
+        -1.5,
+        0.95
+      ],
+      "teen-stallion": [
+        -3.5,
+        -0.5,
+        0.91
+      ],
+      "child-colt": [
+        -2.0,
+        1.0,
+        0.8
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#9edbf8"
+      ],
+      "primaryOutline": [
+        "#6dabdd"
+      ]
+    }
+  },
+  {
+    "id": "pegasus-wing-soft-back",
+    "label": "柔和天马翼(远)",
+    "category": "wing",
+    "slot": "wing-back",
+    "file": "pegasus-wing-soft-back.svg",
+    "viewBox": [
+      -430.0,
+      -331.0,
+      86.0,
+      126.0
+    ],
+    "anchor": [
+      -408.0,
+      -217.0
+    ],
+    "targetWidth": 57.62,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Fluttershy calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "baseOffsets": {
+      "mare": [
+        -4,
+        -2,
+        1.0
+      ],
+      "stallion": [
+        -2,
+        2,
+        1.04
+      ],
+      "draft": [
+        -4,
+        -2,
+        1.06
+      ],
+      "filly": [
+        -3,
+        0,
+        0.8
+      ],
+      "teen-mare": [
+        -4.0,
+        -1.5,
+        0.95
+      ],
+      "teen-stallion": [
+        -3.5,
+        -0.5,
+        0.91
+      ],
+      "child-colt": [
+        -2.0,
+        1.0,
+        0.8
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#f6e688"
+      ],
+      "secondary": [
+        "#ecd464"
+      ]
+    }
+  },
+  {
+    "id": "pegasus-wing-soft-top",
+    "label": "柔和天马翼",
+    "category": "wing",
+    "slot": "wing",
+    "file": "pegasus-wing-soft-top.svg",
+    "viewBox": [
+      -430.0,
+      -330.0,
+      85.0,
+      126.0
+    ],
+    "anchor": [
+      -408.0,
+      -217.0
+    ],
+    "targetWidth": 56.95,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Fluttershy calibrated to S07E13 studio anchor frame."
+    },
+    "inheritCoat": true,
+    "linkedBack": "pegasus-wing-soft-back",
+    "baseOffsets": {
+      "mare": [
+        -4,
+        -2,
+        1.0
+      ],
+      "stallion": [
+        -2,
+        2,
+        1.04
+      ],
+      "draft": [
+        -4,
+        -2,
+        1.06
+      ],
+      "filly": [
+        -3,
+        0,
+        0.8
+      ],
+      "teen-mare": [
+        -4.0,
+        -1.5,
+        0.95
+      ],
+      "teen-stallion": [
+        -3.5,
+        -0.5,
+        0.91
+      ],
+      "child-colt": [
+        -2.0,
+        1.0,
+        0.8
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#fff8ad"
+      ],
+      "primaryOutline": [
+        "#ebd463"
+      ]
+    }
+  },
+  {
+    "id": "m6-eye-twilight",
+    "label": "紫悦星眸",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-twilight.svg",
+    "viewBox": [
+      -518.0,
+      -309.0,
+      55.0,
+      63.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 35.38,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#672f8b",
+        "#652e89",
+        "#5f2d83",
+        "#552a79",
+        "#522976",
+        "#502873",
+        "#4a246c",
+        "#3e1e5f",
+        "#2f144e",
+        "#210a3f",
+        "#ceb3d6",
+        "#8e5da6"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "m6-eye-pinkie",
+    "label": "碧琪元气眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-pinkie.svg",
+    "viewBox": [
+      -515.0,
+      -308.0,
+      55.0,
+      61.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 35.38,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_PinkiePie calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#80d1f5",
+        "#7fcef1",
+        "#78c5e7",
+        "#6cb7d8",
+        "#5ca5c5",
+        "#4993b3",
+        "#438eaf",
+        "#3682a6",
+        "#1d7299",
+        "#186f97",
+        "#a0dcf6"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "m6-eye-rainbow",
+    "label": "云宝飒爽眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-rainbow.svg",
+    "viewBox": [
+      -518.0,
+      -309.0,
+      56.0,
+      61.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 36.02,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_RD calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#bf1d79",
+        "#bd1d78",
+        "#aa1a6c",
+        "#a01964",
+        "#9c1862",
+        "#590d39",
+        "#ffb8e0",
+        "#db53a2"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "m6-eye-fluttershy",
+    "label": "柔柔水灵眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-fluttershy.svg",
+    "viewBox": [
+      -517.0,
+      -305.0,
+      60.0,
+      62.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 38.59,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Fluttershy calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#fdf6ae",
+        "#00ada8",
+        "#00aaa5",
+        "#00a19d",
+        "#009590",
+        "#058581",
+        "#057975",
+        "#047672",
+        "#046b67",
+        "#025b58",
+        "#015350",
+        "#8ad2d5",
+        "#3dbfbb",
+        "#221e1f"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "m6-eye-rarity",
+    "label": "珍奇电眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-rarity.svg",
+    "viewBox": [
+      -517.0,
+      -311.0,
+      63.0,
+      67.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 40.52,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Rarity calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#bbe4f6",
+        "#3a78bb",
+        "#3977b8",
+        "#3670ae",
+        "#2f67a0",
+        "#2c6097",
+        "#2b5c91",
+        "#265382",
+        "#204870",
+        "#77aee8",
+        "#5893d1"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "m6-eye-applejack",
+    "label": "嘉儿翠绿眼",
+    "category": "face",
+    "slot": "eye",
+    "file": "m6-eye-applejack.svg",
+    "viewBox": [
+      -518.0,
+      -308.0,
+      55.0,
+      61.0
+    ],
+    "anchor": [
+      -490.5,
+      -275.5
+    ],
+    "targetWidth": 35.38,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "iris": [
+        "#61bc4d",
+        "#5fb94b",
+        "#57b043",
+        "#4ba037",
+        "#459931",
+        "#40942c",
+        "#31841f",
+        "#287a16",
+        "#ccedc5",
+        "#7ad965"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "twilight-mane-front",
+    "label": "紫悦齐刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "twilight-mane-front.svg",
+    "viewBox": [
+      -547.0,
+      -343.0,
+      108.0,
+      67.0
+    ],
+    "anchor": [
+      -490.0,
+      -329.0
+    ],
+    "targetWidth": 72.36,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "layerOverride": "above-horn-under-ear",
+    "colorMap": {
+      "primary": [
+        "#273873"
+      ],
+      "primaryOutline": [
+        "#16224a"
+      ],
+      "secondary": [
+        "#ed438d"
+      ],
+      "accent": [
+        "#662d8a"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        4.5,
+        2.5,
+        1.04
+      ]
+    },
+    "linkedFar": "twilight-mane-crown",
+    "variant3q": {
+      "file": "twilight-mane-front-3q.svg",
+      "viewBox": [
+        -117.23,
+        -115.15,
+        78.62,
+        59.15
+      ],
+      "nativeSpace": true,
+      "layerOverride": "above-horn-under-ear"
+    }
+  },
+  {
+    "id": "twilight-mane-crown",
+    "label": "紫悦角后顶鬃",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "twilight-mane-crown.svg",
+    "viewBox": [
+      -576.0,
+      -351.0,
+      133.0,
+      56.0
+    ],
+    "anchor": [
+      -442.0,
+      -307.0
+    ],
+    "targetWidth": 89.11,
+    "hidden": true,
+    "layerOverride": "above-face",
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        4.0,
+        2.0,
+        1.04
+      ]
+    },
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "BasicPuppet_Twilight Layer 4 hairBack (twi hair back) behind horn and above skull."
+    },
+    "colorMap": {
+      "primary": [
+        "#273873"
+      ],
+      "primaryOutline": [
+        "#16224a"
+      ]
+    },
+    "variant3q": {
+      "file": "twilight-mane-crown-3q.svg",
+      "viewBox": [
+        -171.08,
+        -132.14,
+        104.08,
+        55.97
+      ],
+      "nativeSpace": true,
+      "layerOverride": "above-face"
+    }
+  },
+  {
+    "id": "twilight-mane-back",
+    "label": "紫悦直长后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "twilight-mane-back.svg",
+    "viewBox": [
+      -478.0,
+      -328.0,
+      66.0,
+      152.0
+    ],
+    "anchor": [
+      -442.0,
+      -307.0
+    ],
+    "targetWidth": 44.22,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#273873"
+      ],
+      "primaryOutline": [
+        "#16224a"
+      ],
+      "secondary": [
+        "#ed438d"
+      ],
+      "accent": [
+        "#662d8a"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        2.0,
+        0.0,
+        1.03
+      ]
+    }
+  },
+  {
+    "id": "twilight-tail",
+    "label": "紫悦双色直尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "twilight-tail.svg",
+    "viewBox": [
+      -378.0,
+      -278.0,
+      159.0,
+      186.0
+    ],
+    "anchor": [
+      -322.0,
+      -231.0
+    ],
+    "targetWidth": 106.53,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Twilight calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#273873"
+      ],
+      "primaryOutline": [
+        "#16224a"
+      ],
+      "secondary": [
+        "#ed438d"
+      ],
+      "accent": [
+        "#662d8a"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        -3.0,
+        1.04
+      ]
+    }
+  },
+  {
+    "id": "pinkie-mane-front",
+    "label": "碧琪蓬松卷刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "pinkie-mane-front.svg",
+    "viewBox": [
+      -582.0,
+      -391.0,
+      187.0,
+      113.0
+    ],
+    "anchor": [
+      -488.0,
+      -329.0
+    ],
+    "targetWidth": 125.29,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_PinkiePie calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#ed458d"
+      ],
+      "primaryOutline": [
+        "#be1c79"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        1.5,
+        1.04
+      ]
+    },
+    "layerOverride": "between-body-head",
+    "variant3q": {
+      "file": "pinkie-mane-front-3q.svg",
+      "viewBox": [
+        -177.17,
+        -160.2,
+        182.14,
+        122.94
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#ed458d"
+        ],
+        "primaryOutline": [
+          "#be1c79"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pinkie-mane-back",
+    "label": "碧琪泡泡卷后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "pinkie-mane-back.svg",
+    "viewBox": [
+      -463.0,
+      -304.0,
+      84.0,
+      119.0
+    ],
+    "anchor": [
+      -440.0,
+      -307.0
+    ],
+    "targetWidth": 56.28,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_PinkiePie calibrated to S07E13 studio anchor frame."
+    },
+    "layerOverride": "above-ear",
+    "colorMap": {
+      "primary": [
+        "#ed458d"
+      ],
+      "primaryOutline": [
+        "#be1c79"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        3.0,
+        1.05
+      ]
+    },
+    "variant3q": {
+      "file": "pinkie-mane-back-3q.svg",
+      "viewBox": [
+        -64.76,
+        -71.79,
+        83.35,
+        112.15
+      ],
+      "nativeSpace": true,
+      "layerOverride": "under-ear",
+      "colorMap": {
+        "primary": [
+          "#ed458d"
+        ],
+        "primaryOutline": [
+          "#be1c79"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pinkie-tail",
+    "label": "碧琪蓬松云朵尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "pinkie-tail.svg",
+    "viewBox": [
+      -381.0,
+      -300.0,
+      154.0,
+      188.0
+    ],
+    "anchor": [
+      -322.0,
+      -231.0
+    ],
+    "targetWidth": 103.18,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_PinkiePie calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#ed458d"
+      ],
+      "primaryOutline": [
+        "#be1c79"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        0.0,
+        0.0,
+        1.05
+      ]
+    }
+  },
+  {
+    "id": "rainbow-mane-front",
+    "label": "云宝彩虹碎刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "rainbow-mane-front.svg",
+    "viewBox": [
+      -170.48,
+      -135.24,
+      148.39,
+      100.05
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 99.4213,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/624_C14_Rainbow_Dash_in_Bomber_Jacket.fla",
+      "detail": "Official S06 Rainbow Dash ~RD_Head_jacket f=110 (90°) + 607_C04 ~RDWB_Head f=0 (45°) hair + ear-back tuft."
+    },
+    "colorMap": {
+      "primary": [
+        "#1e98d5"
+      ],
+      "secondary": [
+        "#f37033",
+        "#ee4144"
+      ],
+      "accent": [
+        "#fdf6ae",
+        "#62bc4d"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "rainbow-mane-front-3q.svg",
+      "viewBox": [
+        -161.07,
+        -133.4,
+        139.75,
+        92.7
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default"
+    }
+  },
+  {
+    "id": "rainbow-mane-back",
+    "label": "云宝彩虹后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "rainbow-mane-back.svg",
+    "viewBox": [
+      -75.54,
+      -63.76,
+      55.15,
+      122.32
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 36.9505,
+    "source": {
+      "path": "g4-assets-raw/animation-sources/targeted-assets-2026-12-05/607_C04_Rainbow_Dash_Wonderbolt_Uniform.fla",
+      "detail": "Official S06 Rainbow Dash ~RDWB_Character f=110 (90°) & f=0 (45°) L11 RDWB_Mane."
+    },
+    "colorMap": {
+      "primary": [
+        "#1e98d5"
+      ],
+      "secondary": [
+        "#62bc4d"
+      ],
+      "accent": [
+        "#662f89"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "rainbow-mane-back-3q.svg",
+      "viewBox": [
+        -73.41,
+        -61.15,
+        49.93,
+        120.78
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default"
+    }
+  },
+  {
+    "id": "rainbow-tail",
+    "label": "云宝彩虹闪电尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "rainbow-tail.svg",
+    "viewBox": [
+      -386.0,
+      -269.0,
+      172.0,
+      175.0
+    ],
+    "anchor": [
+      -322.0,
+      -231.0
+    ],
+    "targetWidth": 115.24,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_RD calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#1e98d5"
+      ],
+      "secondary": [
+        "#f37033",
+        "#ee4144"
+      ],
+      "accent": [
+        "#662f89",
+        "#fdf6ae",
+        "#62bc4d"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "fluttershy-mane-back",
+    "label": "柔柔柔顺垂发（后）",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "fluttershy-mane-back.svg",
+    "viewBox": [
+      -493.45,
+      -312.66,
+      77.05,
+      204.21
+    ],
+    "anchor": [
+      -442.0,
+      -307.0
+    ],
+    "targetWidth": 51.6235,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Official BasicPuppet_Fluttershy L02+L03 (Flut main + flut maneBack) cheek/neck drape."
+    },
+    "colorMap": {
+      "primary": [
+        "#f4b6d1"
+      ],
+      "primaryOutline": [
+        "#e781b3"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        0.5,
+        1.02
+      ]
+    },
+    "layerOverride": "under-ear",
+    "variant3q": {
+      "file": "fluttershy-mane-back-3q.svg",
+      "viewBox": [
+        -81.41,
+        -75.15,
+        76.08,
+        185.3
+      ],
+      "nativeSpace": true,
+      "layerOverride": "under-ear",
+      "colorMap": {
+        "primary": [
+          "#f4b6d1"
+        ],
+        "primaryOutline": [
+          "#e781b3"
+        ]
+      },
+      "linkedFar": "fluttershy-mane-far"
+    }
+  },
+  {
+    "id": "fluttershy-mane-front",
+    "label": "柔柔垂顺长刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "fluttershy-mane-front.svg",
+    "viewBox": [
+      -596.38,
+      -364.34,
+      147.41,
+      207.34
+    ],
+    "anchor": [
+      -490.0,
+      -329.0
+    ],
+    "targetWidth": 98.7647,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Unbroken continuous official BasicPuppet_Fluttershy L42+L43 (Flut hairTip + Flut Hair)."
+    },
+    "colorMap": {
+      "primary": [
+        "#f4b6d1"
+      ],
+      "primaryOutline": [
+        "#e781b3"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        0.5,
+        1.02
+      ]
+    },
+    "layerOverride": "behind-body",
+    "variant3q": {
+      "file": "fluttershy-mane-front-3q.svg",
+      "viewBox": [
+        -169.57,
+        -139.64,
+        160.77,
+        100.28
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#f4b6d1"
+        ],
+        "primaryOutline": [
+          "#e781b3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fluttershy-mane-far",
+    "label": "柔柔远侧长鬓",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "fluttershy-mane-far.svg",
+    "viewBox": [
+      -578.0,
+      -304.0,
+      134.0,
+      148.0
+    ],
+    "anchor": [
+      -442.0,
+      -307.0
+    ],
+    "targetWidth": 89.78,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Fluttershy calibrated to S07E13 studio anchor frame."
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        2.5,
+        0.5,
+        1.02
+      ]
+    },
+    "colorMap": {
+      "primary": [
+        "#f4b6d1"
+      ],
+      "primaryOutline": [
+        "#e781b3"
+      ]
+    },
+    "variant3q": {
+      "file": "fluttershy-mane-far-3q.svg",
+      "viewBox": [
+        -180.31,
+        -122.94,
+        92.95,
+        190.65
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#f4b6d1"
+        ],
+        "primaryOutline": [
+          "#e781b3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fluttershy-tail",
+    "label": "柔柔流线长尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "fluttershy-tail.svg",
+    "viewBox": [
+      -377.0,
+      -281.0,
+      237.0,
+      223.0
+    ],
+    "anchor": [
+      -312.0,
+      -231.0
+    ],
+    "targetWidth": 146.09,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Fluttershy calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#f4b6d1"
+      ],
+      "primaryOutline": [
+        "#e781b3"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "baseOffsets": {
+      "mare": [
+        -8.0,
+        -2.0,
+        0.87
+      ]
+    }
+  },
+  {
+    "id": "rarity-mane-front",
+    "label": "珍奇复古卷刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "rarity-mane-front.svg",
+    "viewBox": [
+      -188.74,
+      -143.61,
+      156.51,
+      116.77
+    ],
+    "anchor": [
+      -86.0,
+      -104.0
+    ],
+    "targetWidth": 104.8617,
+    "source": {
+      "path": "g4-assets-raw/archives/selected/014_C08_Rarity_seamstress.fla",
+      "detail": "Official 014_C08 Rarity ~RY_Head f=110 L35 RY_Hair_02[f=2] (90°) + f=0 L29+L35 (45°) behind skull/eye/horn."
+    },
+    "colorMap": {
+      "primary": [
+        "#4b1768",
+        "#824f9f"
+      ],
+      "secondary": [
+        "#5e4fa0"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "layerOverride": "between-body-head",
+    "variant3q": {
+      "file": "rarity-mane-front-3q.svg",
+      "viewBox": [
+        -183.5,
+        -142.07,
+        145.34,
+        116.67
+      ],
+      "nativeSpace": true,
+      "layerOverride": "between-body-head",
+      "colorMap": {
+        "primary": [
+          "#4b1768",
+          "#4b2568",
+          "#824f9f"
+        ],
+        "secondary": [
+          "#5e4fa0",
+          "#5f50a2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rarity-mane-back",
+    "label": "珍奇华丽卷后鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "rarity-mane-back.svg",
+    "viewBox": [
+      -62.49,
+      -78.24,
+      63.17,
+      142.06
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 42.3239,
+    "source": {
+      "path": "g4-assets-raw/archives/selected/014_C08_Rarity_seamstress.fla",
+      "detail": "Official 014_C08 Rarity ~RY_Character f=110 L08 RY_Mane[f=2] (90°) & f=0 L08 RY_Mane[f=1] (45°) above head, under ear."
+    },
+    "colorMap": {
+      "primary": [
+        "#4b1768",
+        "#83509f",
+        "#7d4b98",
+        "#70408a",
+        "#5b3075"
+      ],
+      "secondary": [
+        "#4b2568",
+        "#5f50a2"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "rarity-mane-back-3q.svg",
+      "viewBox": [
+        -57.4,
+        -82.27,
+        55.51,
+        140.94
+      ],
+      "nativeSpace": true,
+      "layerOverride": "under-ear"
+    },
+    "layerOverride": "under-ear",
+    "linkedFar": "rarity-mane-far"
+  },
+  {
+    "id": "rarity-mane-far",
+    "label": "珍奇远侧颈鬃",
+    "category": "mane",
+    "slot": "mane-far",
+    "file": "rarity-mane-far.svg",
+    "viewBox": [
+      -53.7,
+      -111.55,
+      52.3,
+      123.3
+    ],
+    "anchor": [
+      -38.0,
+      -82.0
+    ],
+    "targetWidth": 35.041,
+    "hidden": true,
+    "baseTypes": [
+      "mare"
+    ],
+    "source": {
+      "path": "g4-assets-raw/archives/selected/014_C08_Rarity_seamstress.fla",
+      "detail": "Official 014_C08 Rarity ~RY_Character f=110 L16 RY_Mane[f=11] (90°) & f=0 L17 RY_Mane[f=10] (45°) far neck hair behind torso/neck."
+    },
+    "colorMap": {
+      "primary": [
+        "#4b1768"
+      ],
+      "secondary": [
+        "#4b2568",
+        "#5f50a2"
+      ]
+    },
+    "variant3q": {
+      "file": "rarity-mane-far-3q.svg",
+      "viewBox": [
+        -98.47,
+        -141.45,
+        96.18,
+        174.42
+      ],
+      "nativeSpace": true,
+      "colorMap": {
+        "primary": [
+          "#4b1768"
+        ],
+        "secondary": [
+          "#5f50a2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rarity-tail",
+    "label": "珍奇大波浪卷尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "rarity-tail.svg",
+    "viewBox": [
+      -384.0,
+      -275.0,
+      166.0,
+      185.0
+    ],
+    "anchor": [
+      -322.0,
+      -231.0
+    ],
+    "targetWidth": 111.22,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Rarity calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#4b1768",
+        "#83509f",
+        "#7d4b98",
+        "#70408a",
+        "#5b3075"
+      ],
+      "secondary": [
+        "#4b2568",
+        "#5f50a2"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "applejack-mane-front",
+    "label": "嘉儿阳光刘海",
+    "category": "mane",
+    "slot": "mane-front",
+    "file": "applejack-mane-front.svg",
+    "viewBox": [
+      -581.0,
+      -358.0,
+      132.0,
+      81.0
+    ],
+    "anchor": [
+      -490.0,
+      -329.0
+    ],
+    "targetWidth": 88.44,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#fdf6ae"
+      ],
+      "secondary": [
+        "#ebd564"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "applejack-mane-front-3q.svg",
+      "viewBox": [
+        -167.45,
+        -140.82,
+        148.95,
+        106.93
+      ],
+      "nativeSpace": true,
+      "layerOverride": "default",
+      "colorMap": {
+        "primary": [
+          "#fdf6ae"
+        ],
+        "secondary": [
+          "#ebd564"
+        ]
+      }
+    }
+  },
+  {
+    "id": "applejack-mane-back",
+    "label": "嘉儿束带马尾鬃",
+    "category": "mane",
+    "slot": "mane-back",
+    "file": "applejack-mane-back.svg",
+    "viewBox": [
+      -495.0,
+      -299.0,
+      88.0,
+      144.0
+    ],
+    "anchor": [
+      -442.0,
+      -307.0
+    ],
+    "targetWidth": 58.96,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#ebd564"
+      ],
+      "secondary": [
+        "#fdf6ae"
+      ],
+      "accent": [
+        "#ee4144"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ],
+    "variant3q": {
+      "file": "applejack-mane-back-3q.svg",
+      "viewBox": [
+        -84.03,
+        -53.71,
+        80.78,
+        114.25
+      ],
+      "nativeSpace": true,
+      "layerOverride": "under-ear",
+      "colorMap": {
+        "primary": [
+          "#ebd564"
+        ],
+        "secondary": [
+          "#fdf6ae"
+        ],
+        "accent": [
+          "#ee4144"
+        ]
+      }
+    }
+  },
+  {
+    "id": "applejack-tail",
+    "label": "嘉儿束带马尾",
+    "category": "tail",
+    "slot": "tail",
+    "file": "applejack-tail.svg",
+    "viewBox": [
+      -382.0,
+      -269.0,
+      132.0,
+      180.0
+    ],
+    "anchor": [
+      -322.0,
+      -231.0
+    ],
+    "targetWidth": 88.44,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#fdf6ae"
+      ],
+      "secondary": [
+        "#ebd564"
+      ],
+      "accent": [
+        "#ee4144"
+      ]
+    },
+    "baseTypes": [
+      "mare"
+    ]
+  },
+  {
+    "id": "applejack-stetson",
+    "label": "嘉儿牛仔帽",
+    "category": "accessory",
+    "slot": "hat",
+    "file": "applejack-stetson.svg",
+    "viewBox": [
+      -528.0,
+      -407.0,
+      133.0,
+      160.0
+    ],
+    "anchor": [
+      -472.0,
+      -333.0
+    ],
+    "targetWidth": 89.11,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#cc9a58"
+      ],
+      "primaryOutline": [
+        "#b48850"
+      ],
+      "secondary": [
+        "#ca964f"
+      ]
+    },
+    "baseOffsets": {
+      "mare": [
+        -3.0,
+        6.0,
+        1.02,
+        -5
+      ],
+      "stallion": [
+        -3.0,
+        10.0,
+        1.08,
+        -7
+      ],
+      "draft": [
+        -2.0,
+        11.0,
+        1.12,
+        -5
+      ],
+      "filly": [
+        -6.0,
+        9.0,
+        0.88,
+        -5
+      ],
+      "teen-mare": [
+        -3.0,
+        8.0,
+        0.96,
+        -5
+      ],
+      "teen-stallion": [
+        -3.0,
+        8.0,
+        0.94,
+        -5
+      ],
+      "child-colt": [
+        -1.0,
+        4.0,
+        0.9,
+        -5
+      ]
+    },
+    "variant3q": {
+      "file": "applejack-stetson-3q.svg",
+      "viewBox": [
+        -139.11,
+        -179.82,
+        143.74,
+        160.1
+      ],
+      "anchor": [
+        -68.0,
+        -108.0
+      ],
+      "targetWidth": 96.31,
+      "layerOverride": "behind-head",
+      "colorMap": {
+        "primary": [
+          "#cc9a58"
+        ],
+        "primaryOutline": [
+          "#b48850"
+        ]
+      },
+      "baseOffsets": {
+        "mare": [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        "stallion": [
+          4.0,
+          -3.0,
+          1.03,
+          0.0
+        ],
+        "draft": [
+          7.0,
+          -1.0,
+          1.05,
+          8.0
+        ],
+        "filly": [
+          1.0,
+          1.0,
+          0.87,
+          -2.0
+        ],
+        "child-colt": [
+          3.5,
+          2.5,
+          0.87,
+          -2.0
+        ],
+        "teen-mare": [
+          1.0,
+          2.0,
+          0.96,
+          0.0
+        ],
+        "teen-stallion": [
+          7.0,
+          1.0,
+          0.91,
+          8.0
+        ]
+      }
+    }
+  },
+  {
+    "id": "applejack-freckles",
+    "label": "嘉儿三点雀斑",
+    "category": "face",
+    "slot": "face-mark",
+    "file": "applejack-freckles.svg",
+    "viewBox": [
+      -478.0,
+      -266.0,
+      16.0,
+      17.0
+    ],
+    "anchor": [
+      -468.0,
+      -255.0
+    ],
+    "targetWidth": 10.72,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 part from Basic Puppets/BasicPuppet_Applejack calibrated to S07E13 studio anchor frame."
+    },
+    "colorMap": {
+      "primary": [
+        "#ffffff"
+      ]
+    },
+    "baseTypes": [
+      "mare",
+      "stallion",
+      "draft",
+      "filly",
+      "teen-mare",
+      "teen-stallion",
+      "child-colt"
+    ]
+  },
+  {
+    "id": "twilight-cutie-mark",
+    "label": "魔法六芒星",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "twilight-cutie-mark.svg",
+    "viewBox": [
+      -409.0,
+      -226.0,
+      44.0,
+      59.0
+    ],
+    "anchor": [
+      -387.0,
+      -196.5
+    ],
+    "targetWidth": 20.14,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_Twilight."
+    },
+    "colorMap": {
+      "primary": [
+        "#ec448c"
+      ]
+    }
+  },
+  {
+    "id": "pinkie-cutie-mark",
+    "label": "派对三气球",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "pinkie-cutie-mark.svg",
+    "viewBox": [
+      -405.0,
+      -230.0,
+      40.0,
+      67.0
+    ],
+    "anchor": [
+      -385.0,
+      -196.5
+    ],
+    "targetWidth": 16.12,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_PinkiePie."
+    },
+    "colorMap": {
+      "primary": [
+        "#80d1f5"
+      ],
+      "secondary": [
+        "#fdf6ae"
+      ]
+    }
+  },
+  {
+    "id": "rainbow-cutie-mark",
+    "label": "彩虹闪电云",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "rainbow-cutie-mark.svg",
+    "viewBox": [
+      -403.0,
+      -228.0,
+      36.0,
+      64.0
+    ],
+    "anchor": [
+      -385.0,
+      -196.0
+    ],
+    "targetWidth": 17.5,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_RD."
+    },
+    "colorMap": {
+      "primary": [
+        "#1998d5"
+      ],
+      "secondary": [
+        "#ffe96b"
+      ],
+      "accent": [
+        "#ee4043"
+      ]
+    }
+  },
+  {
+    "id": "fluttershy-cutie-mark",
+    "label": "三只粉蝴蝶",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "fluttershy-cutie-mark.svg",
+    "viewBox": [
+      -402.0,
+      -219.0,
+      38.0,
+      43.0
+    ],
+    "anchor": [
+      -383.0,
+      -197.5
+    ],
+    "targetWidth": 26.3,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_Fluttershy."
+    },
+    "colorMap": {
+      "primary": [
+        "#f4b6d1"
+      ],
+      "secondary": [
+        "#6cc9c6"
+      ]
+    }
+  },
+  {
+    "id": "rarity-cutie-mark",
+    "label": "三颗蓝钻石",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "rarity-cutie-mark.svg",
+    "viewBox": [
+      -400.0,
+      -229.0,
+      32.0,
+      60.0
+    ],
+    "anchor": [
+      -384.0,
+      -199.0
+    ],
+    "targetWidth": 14.4,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_Rarity."
+    },
+    "colorMap": {
+      "primary": [
+        "#7ed2f6"
+      ],
+      "primaryOutline": [
+        "#1998d5"
+      ]
+    }
+  },
+  {
+    "id": "applejack-cutie-mark",
+    "label": "三颗红苹果",
+    "category": "cutie-mark",
+    "slot": "cutie-mark",
+    "file": "applejack-cutie-mark.svg",
+    "viewBox": [
+      -409.0,
+      -227.0,
+      45.0,
+      46.0
+    ],
+    "anchor": [
+      -386.5,
+      -204.0
+    ],
+    "targetWidth": 26.41,
+    "source": {
+      "path": "g4-assets-raw/community/mlp-fim-flash-resource-v2.4-cs5.fla",
+      "url": "https://archive.org/details/MLP-FLA-Collection",
+      "detail": "Canonical Mane 6 cutie mark from Basic Puppets/BasicPuppet_Applejack."
+    },
+    "colorMap": {
+      "primary": [
+        "#ee4043"
+      ],
+      "secondary": [
+        "#61bb4c"
+      ]
+    }
+  }
+]

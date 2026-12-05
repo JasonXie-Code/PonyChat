@@ -1,0 +1,588 @@
+[
+  {
+    "id": "pear-butter",
+    "label": "金梨果酱 (S07E13)",
+    "base": "mare",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-pb-mane-front",
+      "mane-back": "s7-pb-mane-back",
+      "tail": "s7-pb-tail",
+      "eye": "s7-eye-pear-butter",
+      "mouth": "s7-mouth-smile",
+      "face-mark": "s7-freckles-pear",
+      "cutie-mark": "s7-cm-pear-butter"
+    },
+    "colors": {
+      "coat": "#ffe7c1",
+      "coatOutline": "#edb67e"
+    }
+  },
+  {
+    "id": "pear-butter-flower",
+    "label": "金梨 · 耳侧黄花",
+    "base": "mare",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-pb-mane-front",
+      "mane-back": "s7-pb-mane-back",
+      "tail": "s7-pb-tail",
+      "eye": "s7-eye-pear-happy",
+      "mouth": "s7-mouth-laugh",
+      "hat": "s7-pear-ear-flower",
+      "face-mark": "s7-freckles-pear",
+      "cutie-mark": "s7-cm-pear-butter"
+    },
+    "colors": {
+      "coat": "#ffe7c1",
+      "coatOutline": "#edb67e"
+    }
+  },
+  {
+    "id": "pear-butter-winter",
+    "label": "金梨 · 花环与围巾",
+    "base": "mare",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-pb-mane-front",
+      "mane-back": "s7-pb-mane-back",
+      "tail": "s7-pb-tail",
+      "eye": "s7-eye-pear-gentle",
+      "mouth": "s7-mouth-soft",
+      "hat": "s7-pear-buttercups-full",
+      "neck": "s7-pear-winter-scarf",
+      "cutie-mark": "s7-cm-pear-butter"
+    },
+    "colors": {
+      "coat": "#ffe7c1",
+      "coatOutline": "#edb67e"
+    }
+  },
+  {
+    "id": "bright-mac",
+    "label": "辉麦 Bright Mac",
+    "base": "draft",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-brm-mane-front",
+      "mane-back": "s7-brm-mane-back",
+      "tail": "s7-brm-tail",
+      "eye": "s7-eye-bright-mac",
+      "mouth": "s7-mouth-draft",
+      "hat": "s7-brm-hat",
+      "cutie-mark": "s7-cm-bright-mac"
+    },
+    "colors": {
+      "coat": "#f4f49b",
+      "coatOutline": "#dbc779"
+    }
+  },
+  {
+    "id": "apple-bloom",
+    "label": "苹果丽丽 (幼马)",
+    "base": "filly",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-ab-mane-front",
+      "mane-back": "s7-ab-mane-back",
+      "tail": "s7-ab-tail",
+      "eye": "s7-eye-filly",
+      "mouth": "s7-mouth-filly",
+      "hat": "s7-ab-bow",
+      "neck": "s7-ab-saddlebag",
+      "cutie-mark": "s7-cm-apple-bloom"
+    },
+    "colors": {
+      "coat": "#f4f49b",
+      "coatOutline": "#dbc779"
+    }
+  },
+  {
+    "id": "sweetie-belle",
+    "label": "甜心宝贝 (幼马)",
+    "base": "filly",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "sweetie-belle-bangs",
+      "mane-back": "sweetie-belle-mane",
+      "tail": "sweetie-belle-tail",
+      "eye": "s7-eye-filly",
+      "mouth": "s7-mouth-filly",
+      "horn": "unicorn-horn-standard"
+    },
+    "colors": {
+      "coat": "#f1eef5",
+      "coatOutline": "#c3bcd0",
+      "eye": "#72c258"
+    }
+  },
+  {
+    "id": "scootaloo",
+    "label": "醒目露露 (幼马)",
+    "base": "filly",
+    "species": "pegasus",
+    "parts": {
+      "mane-front": "scootaloo-bangs",
+      "mane-back": "scootaloo-mane",
+      "tail": "scootaloo-tail",
+      "eye": "s7-eye-filly",
+      "mouth": "s7-mouth-filly",
+      "wing": "filly-pegasus-wing-top",
+      "cutie-mark": "s7-cm-scootaloo"
+    },
+    "colors": {
+      "coat": "#f8b75c",
+      "coatOutline": "#d8832c",
+      "eye": "#8e51b5"
+    }
+  },
+  {
+    "id": "young-grand-pear",
+    "label": "年轻大梨 (公马)",
+    "base": "stallion",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-ygp-mane-front",
+      "mane-back": "s7-ygp-mane-back",
+      "tail": "s7-ygp-tail",
+      "eye": "s7-eye-stallion",
+      "mouth": "s7-mouth-stallion",
+      "cutie-mark": "s7-cm-young-grand-pear"
+    },
+    "colors": {
+      "coat": "#f7d673",
+      "coatOutline": "#ba8f36"
+    }
+  },
+  {
+    "id": "twilight-sparkle",
+    "label": "紫悦 Twilight",
+    "base": "mare",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "twilight-mane-front",
+      "mane-back": "twilight-mane-back",
+      "tail": "twilight-tail",
+      "eye": "m6-eye-twilight",
+      "mouth": "s7-mouth-smile",
+      "horn": "unicorn-horn-standard",
+      "cutie-mark": "twilight-cutie-mark"
+    },
+    "colors": {
+      "coat": "#d19fe4",
+      "coatOutline": "#a66bbf"
+    }
+  },
+  {
+    "id": "pinkie-pie",
+    "label": "碧琪 Pinkie Pie",
+    "base": "mare",
+    "species": "earth",
+    "parts": {
+      "mane-front": "pinkie-mane-front",
+      "mane-back": "pinkie-mane-back",
+      "tail": "pinkie-tail",
+      "eye": "m6-eye-pinkie",
+      "mouth": "s7-mouth-laugh",
+      "cutie-mark": "pinkie-cutie-mark"
+    },
+    "colors": {
+      "coat": "#f6b7d2",
+      "coatOutline": "#e980b3"
+    }
+  },
+  {
+    "id": "rainbow-dash",
+    "label": "云宝 Rainbow Dash",
+    "base": "mare",
+    "species": "pegasus",
+    "parts": {
+      "mane-front": "rainbow-mane-front",
+      "mane-back": "rainbow-mane-back",
+      "tail": "rainbow-tail",
+      "eye": "m6-eye-rainbow",
+      "mouth": "s7-mouth-grin",
+      "wing": "pegasus-wing-dynamic-top",
+      "cutie-mark": "rainbow-cutie-mark"
+    },
+    "colors": {
+      "coat": "#9edbf8",
+      "coatOutline": "#6dabdd"
+    }
+  },
+  {
+    "id": "fluttershy",
+    "label": "柔柔 Fluttershy",
+    "base": "mare",
+    "species": "pegasus",
+    "parts": {
+      "mane-front": "fluttershy-mane-front",
+      "tail": "fluttershy-tail",
+      "eye": "m6-eye-fluttershy",
+      "mouth": "s7-mouth-soft",
+      "wing": "pegasus-wing-soft-top",
+      "cutie-mark": "fluttershy-cutie-mark",
+      "mane-back": "fluttershy-mane-back"
+    },
+    "colors": {
+      "coat": "#fff8ad",
+      "coatOutline": "#ebd463"
+    }
+  },
+  {
+    "id": "rarity",
+    "label": "珍奇 Rarity",
+    "base": "mare",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "rarity-mane-front",
+      "mane-back": "rarity-mane-back",
+      "tail": "rarity-tail",
+      "eye": "m6-eye-rarity",
+      "mouth": "s7-mouth-smile",
+      "horn": "unicorn-horn-standard",
+      "cutie-mark": "rarity-cutie-mark"
+    },
+    "colors": {
+      "coat": "#eceff1",
+      "coatOutline": "#bec2c3"
+    }
+  },
+  {
+    "id": "applejack",
+    "label": "苹果嘉儿 Applejack",
+    "base": "mare",
+    "species": "earth",
+    "parts": {
+      "mane-front": "applejack-mane-front",
+      "mane-back": "applejack-mane-back",
+      "tail": "applejack-tail",
+      "eye": "m6-eye-applejack",
+      "mouth": "s7-mouth-smile",
+      "hat": "applejack-stetson",
+      "face-mark": "applejack-freckles",
+      "cutie-mark": "applejack-cutie-mark"
+    },
+    "colors": {
+      "coat": "#fbba64",
+      "coatOutline": "#f26f31"
+    }
+  },
+  {
+    "id": "starlight-glimmer",
+    "label": "星光熠熠 Starlight",
+    "base": "mare",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "starlight-s6-mane-front-side",
+      "mane-back": "starlight-s6-mane-back-side",
+      "tail": "starlight-s6-tail-side",
+      "eye": "m6-eye-twilight",
+      "mouth": "s7-mouth-smile",
+      "horn": "unicorn-horn-standard",
+      "cutie-mark": "starlight-cm-side"
+    },
+    "colors": {
+      "coat": "#f0bdf6",
+      "coatOutline": "#b982ca",
+      "eye": "#3d64b8"
+    }
+  },
+  {
+    "id": "king-sombra",
+    "label": "黑晶王 King Sombra",
+    "base": "stallion",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "sombra-mane-front-left",
+      "mane-back": "sombra-mane-back-left",
+      "tail": "sombra-tail-left",
+      "eye": "s7-eye-stallion",
+      "mouth": "s7-mouth-stallion",
+      "horn": "sombra-curved-horn",
+      "hat": "sombra-helmet-left",
+      "neck": "sombra-neck-armor-left"
+    },
+    "colors": {
+      "coat": "#545663",
+      "coatOutline": "#363747",
+      "eye": "#d44c66"
+    }
+  },
+  {
+    "id": "mint-starlight",
+    "label": "薄荷星光天角兽 (OC)",
+    "base": "mare",
+    "species": "alicorn",
+    "parts": {
+      "mane-front": "s7-pb-mane-front",
+      "mane-back": "s7-pb-mane-back",
+      "tail": "s7-pb-tail",
+      "eye": "s7-eye-pear-butter",
+      "mouth": "s7-mouth-smile",
+      "horn": "alicorn-horn-royal",
+      "wing": "celestia-royal-wing-near",
+      "hat": "s7-pear-ear-flower",
+      "cutie-mark": "twilight-cutie-mark"
+    },
+    "colors": {
+      "coat": "#a8e7d4",
+      "coatOutline": "#56ad95",
+      "eye": "#f4a736",
+      "mane": {
+        "mode": "custom",
+        "primary": "#235d73",
+        "secondary": "#ffb84d",
+        "outline": "#113747"
+      }
+    },
+    "tailFollowsMane": true
+  },
+  {
+    "id": "baby-pear-butter",
+    "label": "梨果幼驹 (婴儿)",
+    "base": "baby-pear",
+    "species": "earth",
+    "parts": {
+      "eye": "s7b-eye-pear",
+      "mouth": "s7b-mouth-pear-0",
+      "face-mark": "s7b-freckles-pear",
+      "mane-front": "s7b-pear-mane-front",
+      "mane-back": "s7b-pear-mane-back",
+      "tail": "s7b-pear-tail"
+    },
+    "colors": {
+      "coat": "#ffe7c1",
+      "coatOutline": "#edb67e"
+    }
+  },
+  {
+    "id": "baby-bright-mac",
+    "label": "麦穗幼驹 (婴儿)",
+    "base": "baby-mac",
+    "species": "earth",
+    "parts": {
+      "eye": "s7b-eye-mac",
+      "mouth": "s7b-mouth-pear-0",
+      "face-mark": "s7b-freckles-mac",
+      "mane-front": "s7b-mac-mane-front",
+      "mane-back": "s7b-mac-mane-back",
+      "tail": "s7b-mac-tail"
+    },
+    "colors": {
+      "coat": "#f4f49b",
+      "coatOutline": "#dbc779"
+    }
+  },
+  {
+    "id": "teen-pear-butter",
+    "label": "少女金梨 (青少年)",
+    "base": "teen-mare",
+    "species": "earth",
+    "parts": {
+      "eye": "s7t-eye-pbt",
+      "mouth": "s7t-mouth-pbt-0",
+      "face-mark": "s7t-freckles-pbt",
+      "mane-front": "s7t-pbt-mane-front",
+      "mane-back": "s7t-pbt-mane-back",
+      "tail": "s7t-pbt-tail",
+      "cutie-mark": "s7-cm-pear-butter"
+    },
+    "colors": {
+      "coat": "#ffe7c1",
+      "coatOutline": "#edb67e"
+    }
+  },
+  {
+    "id": "teen-chiffon",
+    "label": "戚风旋涡 (青少年)",
+    "base": "teen-mare",
+    "species": "earth",
+    "parts": {
+      "eye": "s7t-eye-chiffon",
+      "mouth": "s7t-mouth-pbt-18",
+      "mane-front": "s7t-chiffon-mane-front",
+      "mane-back": "s7t-chiffon-mane-back",
+      "tail": "s7t-chiffon-tail",
+      "cutie-mark": "s7t-cm-chiffon"
+    },
+    "colors": {
+      "coat": "#a8def5",
+      "coatOutline": "#4ea3cf"
+    }
+  },
+  {
+    "id": "teen-bright-mac",
+    "label": "少年辉麦 (青少年)",
+    "base": "teen-stallion",
+    "species": "earth",
+    "parts": {
+      "eye": "s7t-eye-bmt",
+      "mouth": "s7t-mouth-bmt-0",
+      "face-mark": "s7t-freckles-bmt",
+      "mane-front": "s7t-bmt-mane-front",
+      "mane-back": "s7t-bmt-mane-back",
+      "tail": "s7t-bmt-tail",
+      "hat": "s7t-bmt-hat",
+      "cutie-mark": "s7-cm-bright-mac"
+    },
+    "colors": {
+      "coat": "#f4f49b",
+      "coatOutline": "#dbc779"
+    }
+  },
+  {
+    "id": "teen-burnt-oak",
+    "label": "少年橡木 (青少年)",
+    "base": "teen-stallion",
+    "species": "earth",
+    "parts": {
+      "eye": "s7t-eye-btk",
+      "mouth": "s7t-mouth-bmt-24",
+      "mane-front": "s7t-btk-mane-front",
+      "mane-back": "s7t-btk-mane-back",
+      "tail": "s7t-btk-tail",
+      "cutie-mark": "s7t-cm-burnt-oak"
+    },
+    "colors": {
+      "coat": "#6b5b50",
+      "coatOutline": "#3b302a"
+    }
+  },
+  {
+    "id": "trixie-lulamoon",
+    "label": "特丽克西 Trixie",
+    "base": "mare",
+    "species": "unicorn",
+    "parts": {
+      "mane-front": "trixie-mane-front",
+      "mane-back": "trixie-mane-back",
+      "tail": "trixie-tail",
+      "eye": "m6-eye-twilight",
+      "mouth": "s7-mouth-smirk",
+      "horn": "unicorn-horn-standard",
+      "hat": "trixie-wizard-hat",
+      "neck": "trixie-starry-cape-full",
+      "cutie-mark": "trixie-cm-wand"
+    },
+    "colors": {
+      "coat": "#68b0e3",
+      "coatOutline": "#417ea8",
+      "eye": "#a64ca6"
+    }
+  },
+  {
+    "id": "rainbow-wonderbolt",
+    "label": "闪电飞马·云宝",
+    "base": "mare",
+    "species": "pegasus",
+    "parts": {
+      "mane-front": "rainbow-mane-front",
+      "mane-back": "rainbow-mane-back",
+      "tail": "rainbow-tail",
+      "eye": "m6-eye-rainbow",
+      "mouth": "s7-mouth-grin",
+      "wing": "pegasus-wing-dynamic-top",
+      "hat": "wb-goggles-up",
+      "neck": "wb-bomber-jacket",
+      "cutie-mark": "rainbow-cutie-mark"
+    },
+    "colors": {
+      "coat": "#9edbf8",
+      "coatOutline": "#6dabdd"
+    }
+  },
+  {
+    "id": "scootaloo-helmet",
+    "label": "醒目露露·头盔装",
+    "base": "filly",
+    "species": "pegasus",
+    "parts": {
+      "mane-front": "scootaloo-bangs",
+      "mane-back": "scootaloo-mane",
+      "tail": "scootaloo-tail",
+      "eye": "s7-eye-filly",
+      "mouth": "s7-mouth-filly",
+      "wing": "filly-pegasus-wing-top",
+      "hat": "scootaloo-helmet",
+      "neck": "scootaloo-saddlebag",
+      "cutie-mark": "s7-cm-scootaloo"
+    },
+    "colors": {
+      "coat": "#f8b75c",
+      "coatOutline": "#d8832c",
+      "eye": "#8e51b5"
+    }
+  },
+  {
+    "id": "conductor-pony",
+    "label": "列车员先生",
+    "base": "stallion",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-ygp-mane-front",
+      "mane-back": "s7-ygp-mane-back",
+      "tail": "s7-ygp-tail",
+      "eye": "s7-eye-stallion",
+      "mouth": "s7-mouth-stallion",
+      "hat": "conductor-cap",
+      "glasses": "conductor-glasses",
+      "face-mark": "conductor-mustache",
+      "neck": "conductor-jacket",
+      "cutie-mark": "conductor-cm-watch"
+    },
+    "colors": {
+      "coat": "#d7d0c4",
+      "coatOutline": "#9a9080",
+      "eye": "#4a7866",
+      "mane": {
+        "mode": "custom",
+        "primary": "#4a4648",
+        "secondary": "#635e61",
+        "outline": "#262326"
+      }
+    },
+    "tailFollowsMane": true
+  },
+  {
+    "id": "ocellus-changeling",
+    "label": "欧西露丝 Ocellus",
+    "base": "mare",
+    "species": "alicorn",
+    "parts": {
+      "mane-front": "ocellus-mane-front",
+      "mane-back": "ocellus-mane-back",
+      "tail": "ocellus-tail",
+      "eye": "m6-eye-fluttershy",
+      "mouth": "s7-mouth-soft",
+      "horn": "ocellus-antler-horn",
+      "wing": "ocellus-wing",
+      "neck": "ocellus-shell"
+    },
+    "colors": {
+      "coat": "#b1dce6",
+      "coatOutline": "#4ea19e",
+      "eye": "#357ab5"
+    },
+    "ear": {
+      "style": "changeling"
+    }
+  },
+  {
+    "id": "child-colt-student",
+    "label": "薄荷小马驹",
+    "base": "child-colt",
+    "species": "earth",
+    "parts": {
+      "mane-front": "s7-colt-mane-front",
+      "mane-back": "s7-colt-mane-back",
+      "tail": "s7-colt-tail",
+      "eye": "s7-eye-child-colt",
+      "mouth": "s7-mouth-colt-smile"
+    },
+    "colors": {
+      "coat": "#a5ebd5",
+      "coatOutline": "#64c8aa"
+    }
+  }
+]
